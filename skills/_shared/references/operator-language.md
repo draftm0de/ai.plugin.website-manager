@@ -5,17 +5,19 @@
 Every skill follows these four rules and does not repeat them in its own text:
 
 1. The language comes from `operator_language` in the output of the helper below and from nowhere else: not from the
-   language of the skill text, of a file or folder name, of the command or of the person's first message. The one
-   exception is a failure of the helper itself, before any language is saved: it uses the language of the person's text.
+   language of the skill text, of a file or folder name, of the command or of the person's first message. The
+   exceptions, both before any language is saved: a failure of the helper itself and a read-only skill (rule 4) use the
+   language of the person's text.
 2. Everything the person reads is written in that language: previews, questions, answer labels, results and every
    finished failure message. Paths, commands and identifiers stay unchanged.
 3. A script that prints text for the person receives the language: pass the operator language to `--language` or
    `--message-language`, whichever the script offers.
-4. While no language is known, resolve it first (below) before anything else is shown.
+4. While no language is known, a skill that writes resolves it first (below) before anything else is shown. A read-only
+   skill asks and saves nothing and uses the language of the person's text, else English.
 
 Details and the helper follow.
 
-Before any domain/setup questions or actions, resolve the operator preference in the
+Before any domain/setup questions or actions, a skill that writes resolves the operator preference in the
 explicitly selected project root, never the installed plugin or a global profile.
 Use the loaded skill's sibling `../_shared/scripts/operator_language.py` with
 `python3 -B "<absolute helper path>" --root "<selected project root>" --skill <name of the calling skill> --message-language <language of the person's text>`.
@@ -44,10 +46,9 @@ language update this preference; merely writing a message in another language do
 not. Preferences in other projects are unaffected. Website/content/documentation
 languages remain independent and must not be changed by this step.
 
-For read-only actions, reading an existing preference remains read-only. If missing,
-ask and save only this communication preference before the read-only domain action;
-never describe the entire invocation as write-free. This gate adds no permission for
-installation, publication or domain operations.
+A read-only action writes nothing, the preference included: it reuses a saved language. If none is saved, it asks
+no language and saves none, and uses the language of the person's text, else English; the first action that writes
+saves the preference. This gate adds no permission for installation, publication or domain operations.
 
 ## Language of all visible text
 

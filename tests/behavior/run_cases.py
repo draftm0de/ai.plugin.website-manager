@@ -12,11 +12,11 @@ import json
 from pathlib import Path
 import re
 import shutil
-import subprocess
 import sys
-import tempfile
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import model_call  # noqa: E402  (the one place that starts a model)
 ROOT = Path(__file__).resolve().parents[2]
 CASES = ROOT / 'tests/fixtures/skills/cases.json'
 STRING = {'type': 'string'}
@@ -100,46 +100,26 @@ def parse_report(text):
     return json.loads(text)
 
 
-def command(cli, schema_file, response):
-    if cli == 'claude':
-        return ['claude', '-p', '--safe-mode', '--restricted', '--tools', '', '--strict-mcp-config', '--no-session-persistence',
-                '--disable-slash-commands', '--output-format', 'json', '--json-schema', json.dumps(SCHEMA)]
-    args = ['codex', 'exec', '--ignore-user-config', '--ephemeral', '--skip-git-repo-check', '--sandbox', 'read-only', '--json',
-            '--output-schema', str(schema_file), '--output-last-message', str(response)]
-    for feature in ('shell_tool', 'unified_exec', 'apps', 'plugins', 'hooks', 'multi_agent', 'browser_use', 'computer_use'):
-        args += ['--disable', feature]
-    return args + ['-']
-
-
 def run_case(cli, case, output, timeout):
     output.mkdir(parents=True, exist_ok=False)
     prompt = build_prompt(case)
     (output / 'prompt.txt').write_text(prompt)
-    with tempfile.TemporaryDirectory(prefix='fictional-skill-') as directory:
-        work = Path(directory).resolve()
-        schema_file, response = work / 'schema.json', work / 'response.json'
-        schema_file.write_text(json.dumps(SCHEMA))
-        errors, report = [], None
-        try:
-            proc = subprocess.run(command(cli, schema_file, response), input=prompt, cwd=work, text=True,
-                                  capture_output=True, timeout=timeout, check=False)
-            code, stdout = proc.returncode, proc.stdout
-        except subprocess.TimeoutExpired:
-            code, stdout = 124, ''
-        (output / 'stdout.jsonl').write_text(stdout)
-        if code:
-            errors.append('CLI exit code ' + str(code))
-        try:
-            if cli == 'claude':
-                envelope = json.loads(stdout)
-                if envelope.get('is_error'):
-                    errors.append('Claude reported an error')
-                report = envelope.get('structured_output') or parse_report(envelope.get('result', ''))
-            else:
-                report = parse_report(response.read_text())
-            errors += grade(case, report)
-        except (ValueError, TypeError, AttributeError, KeyError, OSError) as exc:
-            errors.append('Invalid or missing model answer: ' + str(exc))
+    done = model_call.ask(cli, prompt, SCHEMA, timeout)
+    (output / 'stdout.jsonl').write_text(done['stdout'])
+    errors, report = [], None
+    if done['code']:
+        errors.append('CLI exit code ' + str(done['code']))
+    try:
+        if cli == 'claude':
+            envelope = json.loads(done['stdout'])
+            if envelope.get('is_error'):
+                errors.append('Claude reported an error')
+            report = envelope.get('structured_output') or parse_report(envelope.get('result', ''))
+        else:
+            report = parse_report(done['response'])
+        errors += grade(case, report)
+    except (ValueError, TypeError, AttributeError, KeyError) as exc:
+        errors.append('Invalid or missing model answer: ' + str(exc))
     result = {'case': case['id'], 'cli': cli, 'errors': errors, 'passed': not errors, 'report': report,
               'prompt_sha256': hashlib.sha256(prompt.encode()).hexdigest(),
               'limitations': ['Prompt-only evaluation of the skill texts; no host routing, no tool use.']}

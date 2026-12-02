@@ -30,7 +30,7 @@ def conventions(root):
     sources = [path for path in sorted((root / 'skills').rglob('*.py')) if '__pycache__' not in path.parts and not path.is_symlink()]
     texts = {path: path.read_text(encoding='utf-8', errors='replace') for path in sources}
     for path, text in texts.items():
-        if path.name not in ('messages_base.py', 'messages.py') and any(phrase in text for phrase in LAYOUT_PHRASES):
+        if path.name != 'messages_base.py' and any(phrase in text for phrase in LAYOUT_PHRASES):
             problems.append(str(path.relative_to(root)) + ' builds a failure message itself (the layout lives in messages_base.py)')
     catalogue = '\n'.join(texts.values())
     codes = sorted({code for text in texts.values() for code in CODE_USE.findall(text)})
