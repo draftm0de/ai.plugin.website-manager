@@ -1,16 +1,26 @@
 """edit: backup and state area. Outside the website project and outside the installed plugin, original byte-exact, cleanup only
 of the run's own folder and only for a confirmed end, protected project files untouched."""
+
 import json
 import os
 import shutil
 from pathlib import Path
 
 from tests.support import edit_helpers as t
-from tests.support.edit_helpers import EditCase, GOOD, delta, git, sha, tree
+from tests.support.edit_helpers import GOOD, EditCase, delta, git, sha, tree
 
 NEW = GOOD.replace("Training twice a week.", "Training three times a week.")
-PROTECTED = ("package.json", "package-lock.json", "src/styles/foundation/tokens.css", "rules/seo.md", "rules/accessibility.md", "scripts/seo-check.mjs",
-             "scripts/a11y-check.mjs", "src/layouts/BaseLayout.astro", "src/lib/site.ts")
+PROTECTED = (
+    "package.json",
+    "package-lock.json",
+    "src/styles/foundation/tokens.css",
+    "rules/seo.md",
+    "rules/accessibility.md",
+    "scripts/seo-check.mjs",
+    "scripts/a11y-check.mjs",
+    "src/layouts/BaseLayout.astro",
+    "src/lib/site.ts",
+)
 
 
 class BackupArea(EditCase):
@@ -25,10 +35,14 @@ class BackupArea(EditCase):
         self.assertEqual((folder / "original" / "src/pages/index.astro").read_bytes(), original)
         self.write(st, NEW)
         self.write(st, NEW.replace("Sundays", "Fridays"))
-        self.assertEqual((folder / "original" / "src/pages/index.astro").read_bytes(), original)    # never changed after the first write
+        self.assertEqual(
+            (folder / "original" / "src/pages/index.astro").read_bytes(), original
+        )  # never changed after the first write
         _, d = self.edit("diff", "--state", st)
         self.assertIn('-      <p class="page-header__lead">Training twice a week.</p>', d["diff"])
-        self.assertIn('+      <p class="page-header__lead">Training three times a week.</p>', d["diff"])
+        self.assertIn(
+            '+      <p class="page-header__lead">Training three times a week.</p>', d["diff"]
+        )
         self.assertIn("Fridays", d["diff"])
 
     def test_the_project_gets_no_state_or_backup_file(self):
@@ -38,7 +52,10 @@ class BackupArea(EditCase):
         self.check(st)
         self.finish(st, visual=True)
         self.assertEqual(delta(before, self.snap()), {f"{self.rel}/src/pages/index.astro"})
-        self.assertEqual(t.git(self.root, "status", "--porcelain=v1", "--untracked-files=all").split(), ["M", f"{self.rel}/src/pages/index.astro"])
+        self.assertEqual(
+            t.git(self.root, "status", "--porcelain=v1", "--untracked-files=all").split(),
+            ["M", f"{self.rel}/src/pages/index.astro"],
+        )
 
     def test_two_runs_get_distinct_folders(self):
         a, b = self.begin(), self.begin()
@@ -61,11 +78,21 @@ class BackupArea(EditCase):
         copy.mkdir(parents=True)
         shutil.copytree(t.SKILL, copy / "edit", ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copytree(t.SHARED, copy / "_shared", ignore=shutil.ignore_patterns("__pycache__"))
-        shutil.copy(t.ROOT / "plugin.json", self.tmpdir / "My Plugin" / "plugin.json")     # an installed plugin names itself there
+        shutil.copy(
+            t.ROOT / "plugin.json", self.tmpdir / "My Plugin" / "plugin.json"
+        )  # an installed plugin names itself there
         env = {**self.env, "TMPDIR": str(self.tmpdir / "My Plugin" / "tmp")}
         os.mkdir(self.tmpdir / "My Plugin" / "tmp")
         before_copy = tree(self.tmpdir / "My Plugin")
-        code, d = self.edit("begin", "--root", str(self.root), "--site", self.DOMAIN, env=env, script=copy / "edit" / "scripts" / "edit.py")
+        code, d = self.edit(
+            "begin",
+            "--root",
+            str(self.root),
+            "--site",
+            self.DOMAIN,
+            env=env,
+            script=copy / "edit" / "scripts" / "edit.py",
+        )
         self.assertEqual((code, d["state"]), (1, "refused"), d)
         self.assertIn("inside the installed plugin", d["message"])
         self.assertEqual(tree(self.tmpdir / "My Plugin"), before_copy)
@@ -94,12 +121,19 @@ class BackupArea(EditCase):
         foreign_before = tree(Path(foreign))
         c = self.tmpdir / "c"
         c.write_text(NEW)
-        self.assertEqual(self.edit("write", "--state", foreign, "--content-file", str(c))[0], 0)       # its own project: allowed
+        self.assertEqual(
+            self.edit("write", "--state", foreign, "--content-file", str(c))[0], 0
+        )  # its own project: allowed
         # the same folder presented with another project's state is not accepted: tamper the root, as a confused caller could
         idx = json.loads((Path(foreign) / "index.json").read_text())
         idx["root"] = str(self.root)
         (Path(foreign) / "index.json").write_text(json.dumps(idx))
-        for command in (("write", "--content-file", str(c)), ("check",), ("diff",), ("finish", "--visual-done")):
+        for command in (
+            ("write", "--content-file", str(c)),
+            ("check",),
+            ("diff",),
+            ("finish", "--visual-done"),
+        ):
             self.assertEqual(self.edit(command[0], "--state", foreign, *command[1:])[0], 1, command)
         self.assertEqual(self.index.read_text(), GOOD)
         self.assertTrue(Path(foreign).is_dir())
@@ -126,9 +160,14 @@ class Cleanup(EditCase):
         self.assertEqual(self.index.read_text(), NEW)
 
     def test_nothing_is_removed_unless_the_end_is_confirmed(self):
-        for label, prepare in (("visual open", lambda st: (self.write(st, NEW), self.check(st))),
-                               ("not checked", lambda st: self.write(st, NEW)),
-                               ("failed check", lambda st: (self.write(st, NEW + "<!-- BAD_CHECK -->\n"), self.check(st)))):
+        for label, prepare in (
+            ("visual open", lambda st: (self.write(st, NEW), self.check(st))),
+            ("not checked", lambda st: self.write(st, NEW)),
+            (
+                "failed check",
+                lambda st: (self.write(st, NEW + "<!-- BAD_CHECK -->\n"), self.check(st)),
+            ),
+        ):
             with self.subTest(label):
                 st = self.begin()
                 prepare(st)
@@ -146,7 +185,9 @@ class Cleanup(EditCase):
         code, f = self.finish(st, visual=True)
         self.assertEqual(code, 0)
         self.assertEqual(f["outcome"], "complete")
-        self.assertTrue(f["backup"].startswith("kept (nothing removed); cleanup refused"), f["backup"])
+        self.assertTrue(
+            f["backup"].startswith("kept (nothing removed); cleanup refused"), f["backup"]
+        )
         self.assertEqual((Path(st) / "notes-of-someone.txt").read_text(), "keep me")
         self.assertTrue((Path(st) / "original").is_dir())
 
@@ -171,14 +212,19 @@ class ProtectedProjectFiles(EditCase):
         before = self.snap()
         managed = self.root / ".project/specs/website.managed.json"
         h_managed = sha(managed)
-        schema, manifest = (self.root / ".project/specs/website.schema.json"), (self.root / ".project/specs/website.json")
+        schema, manifest = (
+            (self.root / ".project/specs/website.schema.json"),
+            (self.root / ".project/specs/website.json"),
+        )
         h_schema, h_manifest = sha(schema), sha(manifest)
         st = self.begin()
         self.write(st, NEW)
         self.check(st)
         self.finish(st, visual=True)
         self.assertEqual(delta(before, self.snap()), {f"{self.rel}/src/pages/index.astro"})
-        self.assertEqual((sha(managed), sha(schema), sha(manifest)), (h_managed, h_schema, h_manifest))
+        self.assertEqual(
+            (sha(managed), sha(schema), sha(manifest)), (h_managed, h_schema, h_manifest)
+        )
         self.assertIn("SEO-001 proposed", (rep / "review.md").read_text())
         for rel in PROTECTED:
             self.assertEqual(sha(self.site / rel), before[f"{self.rel}/{rel}"], rel)
@@ -190,9 +236,16 @@ class ProtectedProjectFiles(EditCase):
         c = self.tmpdir / "c"
         c.write_text("overwritten")
         for flag, value in (("--file", "package.json"), ("--path", ".project/specs/website.json")):
-            self.assertEqual(self.edit("write", "--state", st, "--content-file", str(c), flag, value)[0], 1)
+            self.assertEqual(
+                self.edit("write", "--state", st, "--content-file", str(c), flag, value)[0], 1
+            )
         idx = json.loads((Path(st) / "index.json").read_text())
-        for target in ("package.json", "rules/seo.md", ".project/specs/website.managed.json", "../../.project/specs/website.json"):
+        for target in (
+            "package.json",
+            "rules/seo.md",
+            ".project/specs/website.managed.json",
+            "../../.project/specs/website.json",
+        ):
             (Path(st) / "index.json").write_text(json.dumps({**idx, "file": target}))
             self.assertEqual(self.write(st, NEW)[0], 1, target)
         self.assertEqual(delta(before, self.snap()), set())
@@ -200,4 +253,5 @@ class ProtectedProjectFiles(EditCase):
 
 if __name__ == "__main__":
     import unittest
+
     unittest.main()

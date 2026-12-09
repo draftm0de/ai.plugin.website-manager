@@ -4,6 +4,7 @@ is read: an unchanged external file hash cannot show that.
 
 Usage: python3 -I -B edit_spy.py <log file> <edit.py> <edit arguments...>
 The child processes of edit.py (the shared resolver, git, npm) are not covered by the hook."""
+
 import json
 import os
 import runpy
@@ -14,7 +15,11 @@ records = []
 
 
 def hook(event, args):
-    if event in ("open", "os.listdir", "os.scandir") and args and isinstance(args[0], (str, bytes, os.PathLike)):
+    if (
+        event in ("open", "os.listdir", "os.scandir")
+        and args
+        and isinstance(args[0], (str, bytes, os.PathLike))
+    ):
         raw = os.fsdecode(args[0])
         records.append({"event": event, "path": raw, "real": os.path.realpath(raw)})
 

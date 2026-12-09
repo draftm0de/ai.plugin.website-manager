@@ -6,6 +6,7 @@
 Exit codes: 0 resolved, 1 stopped (the finished message on stderr), 2 a question (`ask` and `options` in the JSON).
 The caller starts the server with the returned launch name and opens the url. The skill's own start path is `control.py`.
 """
+
 import json
 import os
 import stat
@@ -13,8 +14,11 @@ import sys
 import tempfile
 from pathlib import Path
 
-for _folder in (Path(__file__).resolve().parent, Path(__file__).resolve().parents[2] / "_shared" / "scripts"):
-    sys.path.insert(0, str(_folder))      # this skill's scripts and the shared package `site_common`
+for _folder in (
+    Path(__file__).resolve().parent,
+    Path(__file__).resolve().parents[2] / "_shared" / "scripts",
+):
+    sys.path.insert(0, str(_folder))  # this skill's scripts and the shared package `site_common`
 
 from messages_base import Failure  # noqa: E402
 from site_common import manifest, sites  # noqa: E402
@@ -41,10 +45,14 @@ def launch_entry(context, component: dict) -> dict:
     """The dev-server entry of a component, rendered from the type's template."""
     template = context.templates("preview") / "launch" / f"{component['type']}.json.tpl"
     if not template.is_file():
-        raise Failure('PLUGIN_INCOMPLETE', path=str(template))
+        raise Failure("PLUGIN_INCOMPLETE", path=str(template))
     name = f"{context.name}-{component['name']}"
-    return json.loads(render(template.read_text(encoding="utf-8"),
-                             {"launch_name": name, "path": component["path"], "port": component["port"]}))
+    return json.loads(
+        render(
+            template.read_text(encoding="utf-8"),
+            {"launch_name": name, "path": component["path"], "port": component["port"]},
+        )
+    )
 
 
 def _checked_launch_file(root: Path) -> Path:
@@ -53,17 +61,20 @@ def _checked_launch_file(root: Path) -> Path:
     not a directory or special file). Nothing behind a link is ever read, overwritten or removed."""
     directory = root / ".claude"
     file = directory / "launch.json"
-    for path, what, ok in ((directory, "directory", stat.S_ISDIR), (file, "regular file", stat.S_ISREG)):
+    for path, what, ok in (
+        (directory, "directory", stat.S_ISDIR),
+        (file, "regular file", stat.S_ISREG),
+    ):
         try:
             mode = os.lstat(path).st_mode
         except FileNotFoundError:
             continue
         except OSError as error:
-            raise Failure('LAUNCH_UNINSPECTABLE', path=str(path), more=str(error)) from error
+            raise Failure("LAUNCH_UNINSPECTABLE", path=str(path), more=str(error)) from error
         if stat.S_ISLNK(mode):
-            raise Failure('LAUNCH_LINK', path=str(path))                       # a broken link counts too
+            raise Failure("LAUNCH_LINK", path=str(path))  # a broken link counts too
         if not ok(mode):
-            raise Failure('LAUNCH_WRONG_KIND', path=str(path), detail=f"not a {what}")
+            raise Failure("LAUNCH_WRONG_KIND", path=str(path), detail=f"not a {what}")
     return file
 
 
@@ -85,7 +96,7 @@ def replace_file(file: Path, text: str) -> None:
     except OSError as error:
         if temp:
             Path(temp).unlink(missing_ok=True)
-        raise Failure('LAUNCH_UNUSABLE', path=str(file), more=str(error)) from error
+        raise Failure("LAUNCH_UNUSABLE", path=str(file), more=str(error)) from error
 
 
 def write_launch(context, root: Path, component: dict, written: list = None) -> str:
@@ -102,16 +113,18 @@ def write_launch(context, root: Path, component: dict, written: list = None) -> 
             if not isinstance(configs, list):
                 raise TypeError
         except (ValueError, KeyError, TypeError):
-            raise Failure('LAUNCH_DAMAGED', path=str(file)) from None
+            raise Failure("LAUNCH_DAMAGED", path=str(file)) from None
         except OSError as error:
-            raise Failure('LAUNCH_UNUSABLE', path=str(file), more=str(error)) from error
+            raise Failure("LAUNCH_UNUSABLE", path=str(file), more=str(error)) from error
     else:
         data, configs = {"version": "0.0.1", "configurations": []}, []
-    if entry in configs:      # identical own entry present: write nothing (contract D2)
+    if entry in configs:  # identical own entry present: write nothing (contract D2)
         return name
     data["configurations"] = [c for c in configs if c.get("name") != name] + [entry]
     file.parent.mkdir(parents=True, exist_ok=True)
-    _checked_launch_file(root)                      # again right before the write (the directory may just have been created)
+    _checked_launch_file(
+        root
+    )  # again right before the write (the directory may just have been created)
     replace_file(file, json.dumps(data, indent=2) + "\n")
     if written is not None:
         written.append(True)
@@ -125,14 +138,21 @@ def run(context, args) -> dict:
     component = result["component"]
     site_dir = root / component["path"]
     if not site_dir.is_dir():
-        raise Failure('SITE_FOLDER_MISSING', path=str(site_dir))
-    notes = manifest.require_consistent(root, component)   # contradictions stop here, before anything is written or started
+        raise Failure("SITE_FOLDER_MISSING", path=str(site_dir))
+    manifest.require_consistent(
+        root, component
+    )  # contradictions stop here, before anything is written or started
     page = args.page if args.page.startswith("/") else "/" + args.page
     return {
-        "site": component["name"], "title": component["title"], "reason": result["reason"],
-        "confirm": result["confirm"], "launch_name": write_launch(context, root, component),
-        "port": component["port"], "url": f"http://localhost:{component['port']}{page}",
-        "needs_install": not (site_dir / "node_modules").is_dir(), "path": component["path"],
+        "site": component["name"],
+        "title": component["title"],
+        "reason": result["reason"],
+        "confirm": result["confirm"],
+        "launch_name": write_launch(context, root, component),
+        "port": component["port"],
+        "url": f"http://localhost:{component['port']}{page}",
+        "needs_install": not (site_dir / "node_modules").is_dir(),
+        "path": component["path"],
     }
 
 
@@ -145,11 +165,17 @@ def main(argv=None, out=None, err=None, context=None) -> int:
             result = run(context, args)
         except (Failure, Ask):
             raise
-        except Exception as error:          # the launch entry is written: whether anything changed is not known
-            raise Failure('FILE_OPERATION_FAILED', changed=changed("unsure", language), more=str(error)) from error
+        except (
+            Exception
+        ) as error:  # the launch entry is written: whether anything changed is not known
+            raise Failure(
+                "FILE_OPERATION_FAILED", changed=changed("unsure", language), more=str(error)
+            ) from error
         stream.write(sites.as_json(result) + "\n")
 
-    return run_command("preview", argv, context.plugin, configure, body, out or sys.stdout, err or sys.stderr, Ask)
+    return run_command(
+        "preview", argv, context.plugin, configure, body, out or sys.stdout, err or sys.stderr, Ask
+    )
 
 
 if __name__ == "__main__":

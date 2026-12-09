@@ -2,16 +2,20 @@ import json
 import unittest
 from pathlib import Path
 
-from tests.support import setup_paths as helpers
 import manifest
 import validate
 from site_common import schema
+
+from tests.support import setup_paths as helpers
 from tests.support.context import CONTEXT
 
 SKILL = helpers.RES
 PLUGIN_SCHEMA_FILE = helpers.SCHEMA_FILE
 SCHEMA = json.loads(PLUGIN_SCHEMA_FILE.read_text())
-GOOD = {"version": 2, "components": [{"name": "a.at", "path": "sites/a.at", "type": "astro-static"}]}
+GOOD = {
+    "version": 2,
+    "components": [{"name": "a.at", "path": "sites/a.at", "type": "astro-static"}],
+}
 
 
 def bad(**change):
@@ -30,16 +34,29 @@ class SchemaTests(unittest.TestCase):
 
     def test_each_rule_catches_its_error(self):
         cases = {
-            "name": "A.at", "port": 80, "port ": "4321", "path": "../x", "type": "hugo",
-            "type ": "astro", "serve": {"mode": "behind-proxy", "network": "public"}, "dockerfile": "Dockerfile",
-            "aliases": ["a", "a"], "title": "", "extra": 1, "environment": "bad env",
+            "name": "A.at",
+            "port": 80,
+            "port ": "4321",
+            "path": "../x",
+            "type": "hugo",
+            "type ": "astro",
+            "serve": {"mode": "behind-proxy", "network": "public"},
+            "dockerfile": "Dockerfile",
+            "aliases": ["a", "a"],
+            "title": "",
+            "extra": 1,
+            "environment": "bad env",
         }
         for key, value in cases.items():
             data = bad(**{key.strip(): value})
             self.assertTrue(schema.validate(data, SCHEMA), key)
 
     def test_removed_top_level_fields_are_rejected(self):
-        for field, value in (("registry", "ghcr.io"), ("retention", {"registry": 5}), ("retention ", {})):
+        for field, value in (
+            ("registry", "ghcr.io"),
+            ("retention", {"registry": 5}),
+            ("retention ", {}),
+        ):
             self.assertTrue(schema.validate({**GOOD, field.strip(): value}, SCHEMA), field)
 
     def test_environment_stays_an_optional_valid_field(self):
@@ -87,15 +104,27 @@ class SetupAndSharedValidatorTests(unittest.TestCase):
     """The setup variant keeps its own signature but must judge the same cases like the shared validator (no drift after the rename)."""
 
     def test_same_verdicts_for_the_same_manifests(self):
-        from site_common import manifest as shared
         import tempfile
+
+        from site_common import manifest as shared
+
         specs = Path(tempfile.mkdtemp()) / "website.schema.json"
         specs.write_text("{}\n")
         base = {"name": "a.at", "path": "sites/a.at", "type": "astro-static"}
-        cases = [GOOD, bad(port=4321), bad(type="astro"), bad(serve={"mode": "x"}), bad(port=80), bad(aliases=["a", "a"]),
-                 {"version": 2, "components": [base, {**base, "path": "sites/b"}]},
-                 {"version": 2, "components": [{**base, "port": 4321}, {**base, "name": "b.at", "port": 4321}]},
-                 {"version": 2, "components": [base, {**base, "name": "b.at", "aliases": ["a.at"]}]}]
+        cases = [
+            GOOD,
+            bad(port=4321),
+            bad(type="astro"),
+            bad(serve={"mode": "x"}),
+            bad(port=80),
+            bad(aliases=["a", "a"]),
+            {"version": 2, "components": [base, {**base, "path": "sites/b"}]},
+            {
+                "version": 2,
+                "components": [{**base, "port": 4321}, {**base, "name": "b.at", "port": 4321}],
+            },
+            {"version": 2, "components": [base, {**base, "name": "b.at", "aliases": ["a.at"]}]},
+        ]
         for index, data in enumerate(cases):
             ours = manifest.problems(CONTEXT, json.loads(json.dumps(data)), specs, ["astro-static"])
             theirs = shared.problems(CONTEXT, json.loads(json.dumps(data)), specs)
@@ -103,9 +132,13 @@ class SetupAndSharedValidatorTests(unittest.TestCase):
 
     def test_both_use_the_one_plugin_schema_file(self):
         from site_common import manifest as shared
+
         self.assertEqual(manifest.plugin_schema(CONTEXT), shared.plugin_schema(CONTEXT))
         self.assertEqual(CONTEXT.schema, PLUGIN_SCHEMA_FILE)
-        self.assertEqual((manifest.SPECS, manifest.FILE, manifest.SCHEMA), (shared.SPECS, shared.FILE, shared.SCHEMA))
+        self.assertEqual(
+            (manifest.SPECS, manifest.FILE, manifest.SCHEMA),
+            (shared.SPECS, shared.FILE, shared.SCHEMA),
+        )
 
     def test_effective_ports_and_next_port(self):
         components = [{"name": "a"}, {"name": "b", "port": 4400}, {"name": "c"}]
@@ -113,6 +146,7 @@ class SetupAndSharedValidatorTests(unittest.TestCase):
         self.assertEqual(manifest.next_port(components), 4401)
         self.assertEqual(manifest.next_port([]), 4321)
         from messages_base import Failure
+
         with self.assertRaisesRegex(Failure, "PORT_EXHAUSTED"):
             manifest.next_port([{"name": "x", "port": 65535}])
 

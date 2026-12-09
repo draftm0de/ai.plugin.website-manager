@@ -6,6 +6,7 @@ signal, `inspect` continues with the page check and reports the process as `unkn
 not created by status/stop/inspect. Only fictional data; the "external" area, the processes and signals are the tests' own: signals are
 intercepted by a spy (never delivered), the process behind the planted record is a bystander started by the test itself.
 """
+
 import json
 import os
 import subprocess
@@ -15,12 +16,13 @@ import time
 import unittest
 from pathlib import Path
 
+import control
+
 from tests.integration.preview.test_inspect import SITE_TS, Serve
 from tests.support import preview_helpers as helpers
+from tests.support.context import CONTEXT
 from tests.support.preview_process import AccessSpy, ControlBase, run
 from tests.unit.preview.test_launch_links import CASES, LaunchLinkCases, tree
-import control
-from tests.support.context import CONTEXT
 
 
 class StateAreaBase(ControlBase):
@@ -31,17 +33,32 @@ class StateAreaBase(ControlBase):
         self.state = self.tmp / "state"
 
     def bystander(self):
-        proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)  # preview-test-bystander"], start_new_session=True)
+        proc = subprocess.Popen(
+            [sys.executable, "-c", "import time; time.sleep(60)  # preview-test-bystander"],
+            start_new_session=True,
+        )
         self.addCleanup(proc.wait)
         self.addCleanup(proc.terminate)
         time.sleep(0.2)
         return proc
 
     def record(self, root, pid, info, log):
-        return {"start_id": "fictional", "project_root": str(root.resolve()), "site": "site.test",
-                "working_dir": str((root / "sites" / "site.test").resolve()), "launch_name": "website-manager-site.test", "port": self.port,
-                "host_server_id": None, "pid": pid, "pgid": info["pgid"], "process_start_time": info["start"],
-                "command_line_at_start": info["command"], "started_at": "2026-01-01T00:00:00+00:00", "surface": "terminal", "log": str(log)}
+        return {
+            "start_id": "fictional",
+            "project_root": str(root.resolve()),
+            "site": "site.test",
+            "working_dir": str((root / "sites" / "site.test").resolve()),
+            "launch_name": "website-manager-site.test",
+            "port": self.port,
+            "host_server_id": None,
+            "pid": pid,
+            "pgid": info["pgid"],
+            "process_start_time": info["start"],
+            "command_line_at_start": info["command"],
+            "started_at": "2026-01-01T00:00:00+00:00",
+            "surface": "terminal",
+            "log": str(log),
+        }
 
     def plant(self, root, kind, live):
         """Put a record and a log into the EXTERNAL area and make the controller's state path lead there through a symlink.
@@ -52,7 +69,7 @@ class StateAreaBase(ControlBase):
             area = self.external / project_hash
             area.mkdir()
             self.state.symlink_to(self.external, target_is_directory=True)
-        else:                                    # project-link
+        else:  # project-link
             self.state.mkdir(mode=0o700)
             area = self.external
             (self.state / project_hash).symlink_to(area, target_is_directory=True)
@@ -62,10 +79,15 @@ class StateAreaBase(ControlBase):
         else:
             gone = subprocess.Popen([sys.executable, "-c", "pass"])
             gone.wait()
-            pid, info = gone.pid, {"pgid": gone.pid, "start": "Thu Jan  1 00:00:00 2026", "command": "x"}
+            pid, info = (
+                gone.pid,
+                {"pgid": gone.pid, "start": "Thu Jan  1 00:00:00 2026", "command": "x"},
+            )
         log_name = "preview-site.test-fictional.log"
         (area / log_name).write_text("log line from the external area\n")
-        (area / "preview-site.test.json").write_text(json.dumps(self.record(root, pid, info, self.state / project_hash / log_name)))
+        (area / "preview-site.test.json").write_text(
+            json.dumps(self.record(root, pid, info, self.state / project_hash / log_name))
+        )
         return pid, info
 
 
@@ -79,7 +101,9 @@ class StateAreaLinkTests(StateAreaBase):
         self.assertEqual(self.spawned, [])
         if pid is not None:
             now = control.proc_info(pid)
-            self.assertTrue(now and now["start"] == info["start"], "the bystander is gone or replaced")
+            self.assertTrue(
+                now and now["start"] == info["start"], "the bystander is gone or replaced"
+            )
 
     def test_status_stop_and_start_end_as_unsafe_state_for_every_link_and_record_kind(self):
         for kind in self.KINDS:
@@ -94,11 +118,15 @@ class StateAreaLinkTests(StateAreaBase):
                             code, out = run(root, verb, "--timeout", "3")
                         self.assertEqual((code, out["state"]), (1, "unsafe-state"), out)
                         self.assertIn("symlink", out["detail"])
-                        self.assertIn("is a link, a foreign entry or open to other users", out["message"])
+                        self.assertIn(
+                            "is a link, a foreign entry or open to other users", out["message"]
+                        )
                         self.check_untouched(spy, before, pid if live else None, info)
                         self.assertFalse(control.port_bound(self.port))
 
-    def test_inspect_continues_with_the_page_but_reads_no_state_and_reports_the_process_unknown(self):
+    def test_inspect_continues_with_the_page_but_reads_no_state_and_reports_the_process_unknown(
+        self,
+    ):
         for kind in self.KINDS:
             for live in (True, False):
                 with self.subTest(kind=kind, live=live):
@@ -115,7 +143,9 @@ class StateAreaLinkTests(StateAreaBase):
                             code, out = run(root, "inspect", "--expect", "Hello visitors")
                     finally:
                         server.close()
-                    self.assertEqual((code, out["state"], out["process"]), (0, "page-confirmed", "unknown"), out)
+                    self.assertEqual(
+                        (code, out["state"], out["process"]), (0, "page-confirmed", "unknown"), out
+                    )
                     self.check_untouched(spy, before, pid if live else None, info)
 
     def test_inspect_without_a_page_reports_not_reachable_and_still_touches_nothing(self):
@@ -124,7 +154,9 @@ class StateAreaLinkTests(StateAreaBase):
         before = tree_files(self.external)
         with AccessSpy(self.external) as spy:
             code, out = run(root, "inspect", "--expect", "x")
-        self.assertEqual((code, out["state"], out["process"]), (1, "page-not-reachable", "unknown"), out)
+        self.assertEqual(
+            (code, out["state"], out["process"]), (1, "page-not-reachable", "unknown"), out
+        )
         self.check_untouched(spy, before, pid, info)
 
     def test_a_stale_record_behind_a_link_is_not_cleaned_up_and_its_log_is_not_read(self):
@@ -157,6 +189,7 @@ class StateAreaLinkTests(StateAreaBase):
     def tearDownStateArea(self):
         """Fresh state area for the next sub-case."""
         import shutil
+
         if self.state.is_symlink() or self.state.is_file():
             self.state.unlink()
         elif self.state.exists():
@@ -172,8 +205,12 @@ class MissingStateAreaTests(StateAreaBase):
             self.assertEqual(run(root, "status")[1]["state"], "not-running")
             self.assertEqual(run(root, "stop")[1]["state"], "not-running")
             code, out = run(root, "inspect", "--expect", "x")
-        self.assertEqual((out["state"], out["process"]), ("page-not-reachable", "not-managed-by-this-skill"))
-        self.assertFalse(self.state.exists(), "status/stop/inspect must not create the state directory")
+        self.assertEqual(
+            (out["state"], out["process"]), ("page-not-reachable", "not-managed-by-this-skill")
+        )
+        self.assertFalse(
+            self.state.exists(), "status/stop/inspect must not create the state directory"
+        )
         self.assertEqual(spy.signals, [])
         self.assertEqual(self.spawned, [])
 
@@ -198,6 +235,7 @@ class LaunchLinksThroughTheControllerTests(ControlBase):
 
     def test_start_refuses_unsafe_launch_locations_and_starts_no_dev_server(self):
         import signal
+
         signal.alarm(60)
         self.addCleanup(signal.alarm, 0)
         for name in CASES:
@@ -208,25 +246,40 @@ class LaunchLinksThroughTheControllerTests(ControlBase):
                 (site / ".fake").write_text("ok")
                 # use the controller's fixed test port: alpha.example has port 4321 in ONE_SITE, so write a manifest with our free port
                 spec = root / ".project" / "specs" / "website.json"
-                spec.write_text(json.dumps({"version": 2, "components": [helpers._static("alpha.example", port=self.port)]}))
+                spec.write_text(
+                    json.dumps(
+                        {
+                            "version": 2,
+                            "components": [helpers._static("alpha.example", port=self.port)],
+                        }
+                    )
+                )
                 before_project, before_external = tree(root), tree(external)
                 with AccessSpy(external) as spy:
                     code, out = run(root, "start", "--timeout", "3")
                 self.assertEqual(code, 1, out)
-                self.assertTrue(isinstance(out, str) and out.startswith("The preview action could not be completed, because "), out)
+                self.assertTrue(
+                    isinstance(out, str)
+                    and out.startswith("The preview action could not be completed, because "),
+                    out,
+                )
                 self.assertNotIn("Traceback", out)
                 self.assertEqual(spy.hits, [])
                 self.assertEqual(self.spawned, [], "a dev server was started")
                 self.assertFalse(control.port_bound(self.port))
                 self.assertEqual(tree(external), before_external)
                 self.assertEqual(tree(root), before_project)
-                self.assertEqual(list(self.tmp.glob("state/*/preview-*")), [], "record or log written")
+                self.assertEqual(
+                    list(self.tmp.glob("state/*/preview-*")), [], "record or log written"
+                )
 
     def test_start_with_a_normal_launch_file_keeps_independent_entries(self):
         root = self.project()
         launch = root / ".claude" / "launch.json"
         launch.parent.mkdir()
-        launch.write_text(json.dumps({"version": "0.0.1", "configurations": [{"name": "other", "port": 1}]}))
+        launch.write_text(
+            json.dumps({"version": "0.0.1", "configurations": [{"name": "other", "port": 1}]})
+        )
         code, out = run(root, "start", "--timeout", "20")
         self.assertEqual(out["state"], "running-new", out)
         names = [c["name"] for c in json.loads(launch.read_text())["configurations"]]
@@ -237,13 +290,21 @@ class LaunchLinksThroughTheControllerTests(ControlBase):
 def tree_files(root):
     """Names and content hashes of the files below root, links not followed, special files not opened."""
     import hashlib
+
     result = {}
     for current, dirs, files in os.walk(root):
         for name in dirs + files:
             path = Path(current) / name
             rel = path.relative_to(root).as_posix()
-            result[rel] = "dir" if path.is_dir() and not path.is_symlink() else "link" if path.is_symlink() else \
-                hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else "special"
+            result[rel] = (
+                "dir"
+                if path.is_dir() and not path.is_symlink()
+                else "link"
+                if path.is_symlink()
+                else hashlib.sha256(path.read_bytes()).hexdigest()
+                if path.is_file()
+                else "special"
+            )
     return result
 
 

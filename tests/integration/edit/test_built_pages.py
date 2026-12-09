@@ -1,15 +1,14 @@
 """R14: `edit` also changes what `implement` wrote, and a new picture reaches the website as a new file. Real scripts on a
 fictional project; no network, no npm run."""
-import json
-import subprocess
-import sys
+
 import unittest
+
+import edit
+from messages_base import Failure
+from site_common import flowstate, media
 
 from tests.support import flow_helpers as f
 from tests.support.context import CONTEXT
-from site_common import building, flowstate, media
-from messages_base import Failure
-import edit
 
 SITE = f.SITE
 DETAIL = "src/pages/ruecken/index.astro"
@@ -31,7 +30,9 @@ class TargetTests(unittest.TestCase):
         root = built()
         allowed = edit.allowed_files(root, SITE)
         self.assertEqual(allowed, ("src/pages/index.astro", DETAIL))
-        self.assertEqual(edit.safe_target(root, f"sites/{SITE}", DETAIL, allowed), root / "sites" / SITE / DETAIL)
+        self.assertEqual(
+            edit.safe_target(root, f"sites/{SITE}", DETAIL, allowed), root / "sites" / SITE / DETAIL
+        )
         for other in ("src/pages/404.astro", "package.json", "src/pages/ruecken/../404.astro"):
             with self.assertRaises(edit.Refused):
                 edit.safe_target(root, f"sites/{SITE}", other, allowed)
@@ -51,12 +52,17 @@ class PictureTests(unittest.TestCase):
             source = root / "picture.png"
             source.write_bytes(raw)
             image = media.add(root, SITE, str(source), "hero", "Behandlung", "ai")["image"]
-            self.assertEqual(media.publish(root, component, SITE, image), {"state": "copied", "reference": f"/design/{image}", "generated": True})
+            self.assertEqual(
+                media.publish(root, component, SITE, image),
+                {"state": "copied", "reference": f"/design/{image}", "generated": True},
+            )
         self.assertEqual(len(list(public.iterdir())), 2)
         (public / image).write_bytes(b"own")
         with self.assertRaises(Failure) as stop:
             media.publish(root, component, SITE, image)
-        self.assertEqual((stop.exception.code, (public / image).read_bytes()), ("IMAGE_TAKEN", b"own"))
+        self.assertEqual(
+            (stop.exception.code, (public / image).read_bytes()), ("IMAGE_TAKEN", b"own")
+        )
 
 
 if __name__ == "__main__":

@@ -11,6 +11,7 @@
 Every command takes `--skill`, `--root` and `--language`. Output: one JSON object; a stop writes its finished message to
 stderr. `generate` uses the person's quota and sends the description to OpenAI; it needs their explicit yes.
 """
+
 import json
 import sys
 from functools import partial
@@ -24,7 +25,7 @@ from site_common.context import context_from  # noqa: E402
 from site_common.errors import Ask  # noqa: E402
 from website_messages import SUPPRESS, run_command  # noqa: E402
 
-CALLERS = ("design", "edit")      # the first speaks for a call that names none
+CALLERS = ("design", "edit")  # the first speaks for a call that names none
 
 
 def configure(p):
@@ -59,7 +60,9 @@ def body(context, args, language, out):
     site = component["name"]
     try:
         if args.command == "generate":
-            result = media.generate(root, site, args.name, args.alt, args.description, args.statement)
+            result = media.generate(
+                root, site, args.name, args.alt, args.description, args.statement
+            )
         elif args.command == "add":
             result = media.add(root, site, args.file, args.name, args.alt, args.origin)
         elif args.command == "use":
@@ -71,7 +74,7 @@ def body(context, args, language, out):
         else:
             result = media.listing(root, site)
     except OSError as error:
-        raise Failure('FILE_OPERATION_FAILED', detail=str(error)) from error
+        raise Failure("FILE_OPERATION_FAILED", detail=str(error)) from error
     out.write(json.dumps(result, indent=2, ensure_ascii=False) + "\n")
 
 
@@ -86,7 +89,16 @@ def caller(argv) -> str:
 def main(argv=None, out=None, err=None, context=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     context = context or context_from(__file__)
-    return run_command(caller(argv), argv, context.plugin, configure, partial(body, context), out or sys.stdout, err or sys.stderr, Ask)
+    return run_command(
+        caller(argv),
+        argv,
+        context.plugin,
+        configure,
+        partial(body, context),
+        out or sys.stdout,
+        err or sys.stderr,
+        Ask,
+    )
 
 
 if __name__ == "__main__":

@@ -3,6 +3,7 @@
 everything but `run`, and process-level calls of `edit.py` from the repository or from an extracted copy.
 
 Importing this module also makes `edit.py` importable in-process (`import edit`). No real website, no real npm, no network."""
+
 import hashlib
 import json
 import os
@@ -16,7 +17,7 @@ from pathlib import Path
 from tests.support import setup_helpers as h
 
 ROOT = Path(__file__).resolve().parents[2]
-PLUGIN = ROOT                                          # the repository root is the plugin root
+PLUGIN = ROOT  # the repository root is the plugin root
 SKILL = ROOT / "skills" / "edit"
 PY = SKILL / "scripts"
 EDIT = PY / "edit.py"
@@ -81,24 +82,32 @@ def delta(a: dict, b: dict) -> set:
 
 
 def git(root, *args):
-    return subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True).stdout
+    return subprocess.run(
+        ["git", *args], cwd=root, check=True, capture_output=True, text=True
+    ).stdout
 
 
 def clean_env(**extra):
     """Environment without PYTHONPATH and friends."""
-    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP")}
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if k not in ("PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP")
+    }
     env.update(extra)
     return env
 
 
 class EditCase(unittest.TestCase):
     DOMAIN = "club.test"
-    SCRIPT = EDIT                                      # overridden by tests that run an extracted copy
+    SCRIPT = EDIT  # overridden by tests that run an extracted copy
 
     def setUp(self):
         self.root = h.repo()
         self.addCleanup(shutil.rmtree, self.root, True)
-        self.tmpdir = Path(tempfile.mkdtemp()).resolve()      # TMPDIR of the helper: the backup area lives here
+        self.tmpdir = Path(
+            tempfile.mkdtemp()
+        ).resolve()  # TMPDIR of the helper: the backup area lives here
         self.addCleanup(shutil.rmtree, self.tmpdir, True)
         self.env = clean_env(TMPDIR=str(self.tmpdir), FAKE_NPM_LOG=str(self.tmpdir / "npm.log"))
         self.env["PATH"] = f"{self.tmpdir / 'bin'}{os.pathsep}{self.env['PATH']}"
@@ -126,8 +135,13 @@ class EditCase(unittest.TestCase):
 
     # --- process-level calls (the way a host starts the helper)
     def run_edit(self, *args, flags=("-I", "-B"), cwd=None, env=None, script=None):
-        return subprocess.run([sys.executable, *flags, str(script or self.SCRIPT), *args], capture_output=True, text=True,
-                              env=env or self.env, cwd=cwd)
+        return subprocess.run(
+            [sys.executable, *flags, str(script or self.SCRIPT), *args],
+            capture_output=True,
+            text=True,
+            env=env or self.env,
+            cwd=cwd,
+        )
 
     def edit(self, *args, check=False, **kw):
         p = self.run_edit(*args, **kw)

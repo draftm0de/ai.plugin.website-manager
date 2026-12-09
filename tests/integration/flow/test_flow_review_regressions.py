@@ -1,14 +1,14 @@
 """Regression tests for the independent review of the guided flow: nested state validation, history safety, new vs. incomplete projects,
 safe resumption of an implementation, integrity of the comparison page. Fictional projects, no network."""
+
 import json
-import tempfile
 import unittest
-from pathlib import Path
+
+from messages_base import Failure
+from site_common import building, flowstate
 
 from tests.support import flow_helpers as f
 from tests.support import setup_helpers as h
-from site_common import building, flowstate
-from messages_base import Failure
 from tests.support.context import CONTEXT
 
 SITE = f.SITE
@@ -33,11 +33,19 @@ def mutate(root, fn):
 class NestedStateValidationTests(unittest.TestCase):
     def check_unreadable(self, root, raw):
         derived = status(root)
-        self.assertEqual((derived["state"], derived["next_step"]), ("unreadable", "report-damaged-state"), derived)
+        self.assertEqual(
+            (derived["state"], derived["next_step"]),
+            ("unreadable", "report-damaged-state"),
+            derived,
+        )
         before = h.snapshot(root)
-        for call in (lambda: flowstate.brief_save(root, SITE, f.brief(tone=f.field("anders"))),
-                     lambda: flowstate.design_new(CONTEXT, root, SITE), lambda: flowstate.design_feedback(root, SITE, "x"),
-                     lambda: flowstate.design_approve(CONTEXT, root, SITE, 1, "A", "ja"), lambda: flowstate.implement_start(CONTEXT, root, SITE)):
+        for call in (
+            lambda: flowstate.brief_save(root, SITE, f.brief(tone=f.field("anders"))),
+            lambda: flowstate.design_new(CONTEXT, root, SITE),
+            lambda: flowstate.design_feedback(root, SITE, "x"),
+            lambda: flowstate.design_approve(CONTEXT, root, SITE, 1, "A", "ja"),
+            lambda: flowstate.implement_start(CONTEXT, root, SITE),
+        ):
             with self.assertRaises(Failure):
                 call()
         self.assertEqual(h.snapshot(root), before)
@@ -47,25 +55,70 @@ class NestedStateValidationTests(unittest.TestCase):
         cases = {
             "brief revision is a string": lambda d: d["brief"].update(revision="1"),
             "confirmed is a list": lambda d: d["brief"].update(confirmed=[]),
-            "confirmed revision above brief revision": lambda d: d["brief"]["confirmed"].update(revision=9),
+            "confirmed revision above brief revision": lambda d: d["brief"]["confirmed"].update(
+                revision=9
+            ),
             "confirmed sha not a sha": lambda d: d["brief"]["confirmed"].update(sha256="zz"),
             "revisions not numbered": lambda d: d["design"]["revisions"][0].update(revision=3),
             "variants is a list": lambda d: d["design"]["revisions"][0].update(variants=[]),
-            "variant file mismatch": lambda d: d["design"]["revisions"][0]["variants"]["A"].update(file="evil.html"),
-            "variant without hash": lambda d: d["design"]["revisions"][0]["variants"]["B"].pop("sha256"),
-            "comparison hash missing": lambda d: d["design"]["revisions"][0].pop("comparison_sha256"),
+            "variant file mismatch": lambda d: d["design"]["revisions"][0]["variants"]["A"].update(
+                file="evil.html"
+            ),
+            "variant without hash": lambda d: d["design"]["revisions"][0]["variants"]["B"].pop(
+                "sha256"
+            ),
+            "comparison hash missing": lambda d: d["design"]["revisions"][0].pop(
+                "comparison_sha256"
+            ),
             "unknown key": lambda d: d["design"]["revisions"][0].update(extra=1),
-            "approval of a missing revision": lambda d: d["design"].update(approval={
-                "revision": 5, "variant": "A", "variant_sha256": "0" * 64, "brief_sha256": "0" * 64, "statement": "ja", "index_sha256_at_approval": None}),
-            "approval hash differs": lambda d: d["design"].update(approval={
-                "revision": 1, "variant": "A", "variant_sha256": "1" * 64, "brief_sha256": d["design"]["revisions"][0]["brief_sha256"],
-                "statement": "ja", "index_sha256_at_approval": None}),
-            "implementation of a missing variant": lambda d: d.update(implementation={
-                "status": "started", "approval_revision": 1, "variant": "Z", "variant_sha256": "0" * 64, "base_sha256": None, "result_sha256": None}),
-            "done without result": lambda d: d.update(implementation={
-                "status": "done", "approval_revision": 1, "variant": "A", "variant_sha256": d["design"]["revisions"][0]["variants"]["A"]["sha256"],
-                "base_sha256": None, "result_sha256": None}),
-            "checks without implementation": lambda d: d.update(checks={"for_sha256": "0" * 64, "technical": "passed", "visual": "passed", "visual_note": "x"}),
+            "approval of a missing revision": lambda d: d["design"].update(
+                approval={
+                    "revision": 5,
+                    "variant": "A",
+                    "variant_sha256": "0" * 64,
+                    "brief_sha256": "0" * 64,
+                    "statement": "ja",
+                    "index_sha256_at_approval": None,
+                }
+            ),
+            "approval hash differs": lambda d: d["design"].update(
+                approval={
+                    "revision": 1,
+                    "variant": "A",
+                    "variant_sha256": "1" * 64,
+                    "brief_sha256": d["design"]["revisions"][0]["brief_sha256"],
+                    "statement": "ja",
+                    "index_sha256_at_approval": None,
+                }
+            ),
+            "implementation of a missing variant": lambda d: d.update(
+                implementation={
+                    "status": "started",
+                    "approval_revision": 1,
+                    "variant": "Z",
+                    "variant_sha256": "0" * 64,
+                    "base_sha256": None,
+                    "result_sha256": None,
+                }
+            ),
+            "done without result": lambda d: d.update(
+                implementation={
+                    "status": "done",
+                    "approval_revision": 1,
+                    "variant": "A",
+                    "variant_sha256": d["design"]["revisions"][0]["variants"]["A"]["sha256"],
+                    "base_sha256": None,
+                    "result_sha256": None,
+                }
+            ),
+            "checks without implementation": lambda d: d.update(
+                checks={
+                    "for_sha256": "0" * 64,
+                    "technical": "passed",
+                    "visual": "passed",
+                    "visual_note": "x",
+                }
+            ),
             "checks with an invalid word": lambda d: d.update(checks="done"),
         }
         for label, change in cases.items():
@@ -76,17 +129,40 @@ class NestedStateValidationTests(unittest.TestCase):
 
     def test_non_integer_numbers_booleans_nulls_and_wrong_containers_are_diagnosed(self):
         revision_cases = {}
-        for label, bad in (("float", 1.0), ("boolean", True), ("null", None), ("string", "1"), ("list", [1]), ("object", {"n": 1})):
-            revision_cases[f"revisions[0].revision {label}"] = (lambda b: lambda d: d["design"]["revisions"][0].update(revision=b))(bad)
-            revision_cases[f"revisions[0].brief_revision {label}"] = (lambda b: lambda d: d["design"]["revisions"][0].update(brief_revision=b))(bad)
-            revision_cases[f"brief.revision {label}"] = (lambda b: lambda d: d["brief"].update(revision=b))(bad)
-            revision_cases[f"confirmed.revision {label}"] = (lambda b: lambda d: d["brief"]["confirmed"].update(revision=b))(bad)
-            revision_cases[f"schema_version {label}"] = (lambda b: lambda d: d.update(schema_version=b))(bad)
-        revision_cases.update({
-            "brief is a list": lambda d: d.update(brief=[]), "design is a list": lambda d: d.update(design=[]),
-            "revisions is an object": lambda d: d["design"].update(revisions={}), "revisions entry is a list": lambda d: d["design"].update(revisions=[[]]),
-            "variants is a string": lambda d: d["design"]["revisions"][0].update(variants="AB"),
-            "confirmed is a string": lambda d: d["brief"].update(confirmed="yes"), "site is a number": lambda d: d.update(site=3)})
+        for label, bad in (
+            ("float", 1.0),
+            ("boolean", True),
+            ("null", None),
+            ("string", "1"),
+            ("list", [1]),
+            ("object", {"n": 1}),
+        ):
+            revision_cases[f"revisions[0].revision {label}"] = (
+                lambda b: lambda d: d["design"]["revisions"][0].update(revision=b)
+            )(bad)
+            revision_cases[f"revisions[0].brief_revision {label}"] = (
+                lambda b: lambda d: d["design"]["revisions"][0].update(brief_revision=b)
+            )(bad)
+            revision_cases[f"brief.revision {label}"] = (
+                lambda b: lambda d: d["brief"].update(revision=b)
+            )(bad)
+            revision_cases[f"confirmed.revision {label}"] = (
+                lambda b: lambda d: d["brief"]["confirmed"].update(revision=b)
+            )(bad)
+            revision_cases[f"schema_version {label}"] = (
+                lambda b: lambda d: d.update(schema_version=b)
+            )(bad)
+        revision_cases.update(
+            {
+                "brief is a list": lambda d: d.update(brief=[]),
+                "design is a list": lambda d: d.update(design=[]),
+                "revisions is an object": lambda d: d["design"].update(revisions={}),
+                "revisions entry is a list": lambda d: d["design"].update(revisions=[[]]),
+                "variants is a string": lambda d: d["design"]["revisions"][0].update(variants="AB"),
+                "confirmed is a string": lambda d: d["brief"].update(confirmed="yes"),
+                "site is a number": lambda d: d.update(site=3),
+            }
+        )
         for label, change in revision_cases.items():
             with self.subTest(label):
                 root = f.with_variants()
@@ -99,12 +175,21 @@ class NestedStateValidationTests(unittest.TestCase):
         self.assertIn(b'"revision": 1.0', raw)
         derived = status(root)
         self.assertEqual(derived["state"], "unreadable")
-        self.assertTrue(any("revision" in p and "integer" in p for p in derived["problems"]) or "1.0" in " ".join(derived["problems"]) or "revision" in " ".join(derived["problems"]))
+        self.assertTrue(
+            any("revision" in p and "integer" in p for p in derived["problems"])
+            or "1.0" in " ".join(derived["problems"])
+            or "revision" in " ".join(derived["problems"])
+        )
         self.check_unreadable(root, raw)
 
     def test_numeric_fields_of_approval_and_implementation_are_integers(self):
-        for label, change in (("approval.revision", lambda d: d["design"]["approval"].update(revision=1.0)),
-                              ("implementation.approval_revision", lambda d: d["implementation"].update(approval_revision=1.0))):
+        for label, change in (
+            ("approval.revision", lambda d: d["design"]["approval"].update(revision=1.0)),
+            (
+                "implementation.approval_revision",
+                lambda d: d["implementation"].update(approval_revision=1.0),
+            ),
+        ):
             with self.subTest(label):
                 root = f.approved_project()
                 flowstate.implement_start(CONTEXT, root, SITE)
@@ -114,22 +199,43 @@ class NestedStateValidationTests(unittest.TestCase):
     def test_an_implementation_of_an_older_format_is_refused_with_its_reason_and_kept(self):
         session = {"folder": "/old/session", "original_sha256": "a" * 64, "writes": 1}
         for label, change, reason in (
-                ("the old edit_session key", lambda d: d["implementation"].update(edit_session=session), "unknown key 'edit_session'"),
-                ("done without the written files", lambda d: d["implementation"].pop("files"), "without the list of written files"),
-                ("no files at the start", lambda d: d["implementation"].pop("base_files"), "missing key 'base_files'")):
+            (
+                "the old edit_session key",
+                lambda d: d["implementation"].update(edit_session=session),
+                "unknown key 'edit_session'",
+            ),
+            (
+                "done without the written files",
+                lambda d: d["implementation"].pop("files"),
+                "without the list of written files",
+            ),
+            (
+                "no files at the start",
+                lambda d: d["implementation"].pop("base_files"),
+                "missing key 'base_files'",
+            ),
+        ):
             with self.subTest(label):
                 root = f.approved_project()
                 f.build(root)
                 raw = mutate(root, change)
                 self.check_unreadable(root, raw)
-                self.assertTrue(any(reason in problem for problem in status(root)["problems"]), status(root)["problems"])
+                self.assertTrue(
+                    any(reason in problem for problem in status(root)["problems"]),
+                    status(root)["problems"],
+                )
 
     def test_a_brief_with_non_integer_revision_or_schema_version_is_damaged(self):
         root = f.project()
         flowstate.brief_save(root, SITE, f.brief())
         path = root / ".project/sites" / SITE / "brief.json"
-        for label, change in (("revision float", {"revision": 1.0}), ("revision bool", {"revision": True}), ("schema_version float", {"schema_version": 1.0}),
-                              ("schema_version bool", {"schema_version": True}), ("revision null", {"revision": None})):
+        for label, change in (
+            ("revision float", {"revision": 1.0}),
+            ("revision bool", {"revision": True}),
+            ("schema_version float", {"schema_version": 1.0}),
+            ("schema_version bool", {"schema_version": True}),
+            ("revision null", {"revision": None}),
+        ):
             with self.subTest(label):
                 data = json.loads(path.read_text())
                 data.update(change)
@@ -146,8 +252,13 @@ class NestedStateValidationTests(unittest.TestCase):
         file = root / ".project/specs/website.json"
         file.write_text(file.read_text().replace('"version": 2', '"version": 2.0'))
         derived = status(root)
-        self.assertEqual((derived["setup"]["state"], derived["next_step"]), ("contradictory", "resolve-setup"))
-        self.assertTrue(any("integer 2" in p for p in derived["setup"]["problems"]), derived["setup"]["problems"])
+        self.assertEqual(
+            (derived["setup"]["state"], derived["next_step"]), ("contradictory", "resolve-setup")
+        )
+        self.assertTrue(
+            any("integer 2" in p for p in derived["setup"]["problems"]),
+            derived["setup"]["problems"],
+        )
 
     def test_valid_records_stay_valid(self):
         for build in (f.project, f.confirmed_project, f.with_variants, f.approved_project):
@@ -166,8 +277,19 @@ class BriefAndHistoryTests(unittest.TestCase):
 
     def test_damaged_existing_brief_is_diagnosed_and_not_overwritten(self):
         brief_file = self.folder / "brief.json"
-        for label, content in (("array", b"[]"), ("string", b'"x"'), ("bad field", json.dumps({"schema_version": 1, "revision": 1, "fields": {"purpose": 3}}).encode()),
-                               ("wrong revision", json.dumps({**json.loads(brief_file.read_text()), "revision": 7}).encode()), ("not json", b"{")):
+        for label, content in (
+            ("array", b"[]"),
+            ("string", b'"x"'),
+            (
+                "bad field",
+                json.dumps({"schema_version": 1, "revision": 1, "fields": {"purpose": 3}}).encode(),
+            ),
+            (
+                "wrong revision",
+                json.dumps({**json.loads(brief_file.read_text()), "revision": 7}).encode(),
+            ),
+            ("not json", b"{"),
+        ):
             with self.subTest(label):
                 brief_file.write_bytes(content)
                 derived = status(self.root)
@@ -195,7 +317,9 @@ class BriefAndHistoryTests(unittest.TestCase):
             flowstate.brief_save(self.root, SITE, f.brief(tone=f.field("anders")))
         self.assertIn("never overwritten", error.exception.facts["detail"])
         self.assertEqual(orphan.read_bytes(), before)
-        self.assertEqual(json.loads((self.folder / "flow.json").read_text())["brief"]["revision"], 1)
+        self.assertEqual(
+            json.loads((self.folder / "flow.json").read_text())["brief"]["revision"], 1
+        )
         self.assertEqual(json.loads((self.folder / "brief.json").read_text())["revision"], 1)
 
     def test_identical_orphan_history_completes_the_interrupted_save(self):
@@ -240,8 +364,14 @@ class NewVersusIncompleteProjectTests(unittest.TestCase):
         leftovers = {
             "flow state": lambda r: (r / ".project/sites" / SITE).mkdir(parents=True),
             "site folder": lambda r: (r / "sites" / SITE / "src").mkdir(parents=True),
-            "ownership record": lambda r: ((r / ".project/specs").mkdir(parents=True), (r / ".project/specs/website.managed.json").write_text("{}")),
-            "schema copy only": lambda r: ((r / ".project/specs").mkdir(parents=True), (r / ".project/specs/website.schema.json").write_text("{}")),
+            "ownership record": lambda r: (
+                (r / ".project/specs").mkdir(parents=True),
+                (r / ".project/specs/website.managed.json").write_text("{}"),
+            ),
+            "schema copy only": lambda r: (
+                (r / ".project/specs").mkdir(parents=True),
+                (r / ".project/specs/website.schema.json").write_text("{}"),
+            ),
         }
         for label, create in leftovers.items():
             with self.subTest(label):
@@ -252,7 +382,11 @@ class NewVersusIncompleteProjectTests(unittest.TestCase):
                     code, out = f.cli(root, "status", *site_args)
                     data = json.loads(out)
                     self.assertEqual(code, 0, out)
-                    self.assertEqual((data["setup"]["state"], data["next_step"]), ("contradictory", "resolve-setup"), (site_args, data))
+                    self.assertEqual(
+                        (data["setup"]["state"], data["next_step"]),
+                        ("contradictory", "resolve-setup"),
+                        (site_args, data),
+                    )
                     self.assertTrue(data["setup"]["problems"])
                 self.assertEqual(h.snapshot(root), before)
 
@@ -261,17 +395,24 @@ class NewVersusIncompleteProjectTests(unittest.TestCase):
         (root / ".project/specs/website.json").unlink()
         before = h.snapshot(root)
         derived = status(root)
-        self.assertEqual((derived["setup"]["state"], derived["next_step"]), ("contradictory", "resolve-setup"))
+        self.assertEqual(
+            (derived["setup"]["state"], derived["next_step"]), ("contradictory", "resolve-setup")
+        )
         self.assertEqual(h.snapshot(root), before)
 
     def test_manifest_without_this_site_but_with_its_artifacts_is_contradictory(self):
         root = f.project()
         other = f.project(create=False)
         import static_setup
+
         static_setup.execute(h.opts("create", "other-site", other), h.FakeRunner())
-        (root / ".project/specs/website.json").write_text((other / ".project/specs/website.json").read_text())
+        (root / ".project/specs/website.json").write_text(
+            (other / ".project/specs/website.json").read_text()
+        )
         derived = status(root)
-        self.assertEqual((derived["setup"]["state"], derived["next_step"]), ("contradictory", "resolve-setup"))
+        self.assertEqual(
+            (derived["setup"]["state"], derived["next_step"]), ("contradictory", "resolve-setup")
+        )
 
 
 class RegisteredArtifactIntegrityTests(unittest.TestCase):
@@ -279,7 +420,10 @@ class RegisteredArtifactIntegrityTests(unittest.TestCase):
         return root / ".drafts" / SITE / "designs/r001"
 
     def test_changed_or_missing_comparison_page_or_manifest_blocks_everything(self):
-        for label, name in (("comparison page", "index.html"), ("revision manifest", "manifest.json")):
+        for label, name in (
+            ("comparison page", "index.html"),
+            ("revision manifest", "manifest.json"),
+        ):
             for how in ("changed", "missing"):
                 with self.subTest(f"{label} {how}"):
                     root = f.with_variants()
@@ -289,14 +433,21 @@ class RegisteredArtifactIntegrityTests(unittest.TestCase):
                     else:
                         path.unlink()
                     derived = status(root)
-                    self.assertEqual((derived["design"]["state"], derived["next_step"]), ("damaged", "report-damaged-state"))
-                    self.assertTrue(any(name in p for p in derived["problems"]), derived["problems"])
+                    self.assertEqual(
+                        (derived["design"]["state"], derived["next_step"]),
+                        ("damaged", "report-damaged-state"),
+                    )
+                    self.assertTrue(
+                        any(name in p for p in derived["problems"]), derived["problems"]
+                    )
                     with self.assertRaises(Failure):
                         flowstate.design_approve(CONTEXT, root, SITE, 1, "A", "ja")
                     with self.assertRaises(Failure):
                         flowstate.design_register(root, SITE, 1)
 
-    def test_a_manipulated_comparison_page_after_the_approval_blocks_status_and_implementation(self):
+    def test_a_manipulated_comparison_page_after_the_approval_blocks_status_and_implementation(
+        self,
+    ):
         root = f.approved_project()
         self.assertEqual(status(root)["design"]["state"], "approved")
         page = self.folder(root) / "index.html"
@@ -312,11 +463,14 @@ class RegisteredArtifactIntegrityTests(unittest.TestCase):
         flowstate.implement_start(CONTEXT, root, SITE)
         (self.folder(root) / "index.html").unlink()
         derived = status(root)
-        self.assertEqual((derived["implementation"]["state"], derived["next_step"]), ("blocked", "report-damaged-state"))
+        self.assertEqual(
+            (derived["implementation"]["state"], derived["next_step"]),
+            ("blocked", "report-damaged-state"),
+        )
         with self.assertRaises(Failure):
             building.finish(CONTEXT, root, SITE)
         record = json.loads(record_path(root).read_text())
-        self.assertEqual(record["implementation"]["status"], "started")           # the record is kept
+        self.assertEqual(record["implementation"]["status"], "started")  # the record is kept
 
 
 class NewApprovalKeepsHandChangesTests(unittest.TestCase):
@@ -327,7 +481,9 @@ class NewApprovalKeepsHandChangesTests(unittest.TestCase):
         self.assertEqual(flowstate.design_new(CONTEXT, root, SITE)["revision"], 2)
         f.write_variants(root, 2, b=f.page_b(extra="<aside><p>heller</p></aside>"))
         flowstate.design_register(root, SITE, 2)
-        flowstate.design_approve(CONTEXT, root, SITE, 2, "B", "Ja, Revision 2 Variante B setzen wir so um.")
+        flowstate.design_approve(
+            CONTEXT, root, SITE, 2, "B", "Ja, Revision 2 Variante B setzen wir so um."
+        )
 
     def change_by_hand(self, root):
         page = f.index_path(root)
@@ -339,7 +495,10 @@ class NewApprovalKeepsHandChangesTests(unittest.TestCase):
             flowstate.implement_start(CONTEXT, root, SITE)
         self.assertEqual(stop.exception.code, "PAGE_CHANGED")
         self.assertEqual(page.read_bytes(), mine, "the page of the person is not overwritten")
-        self.assertEqual(flowstate.implement_start(CONTEXT, root, SITE, accept_current_page=True)["state"], "started")
+        self.assertEqual(
+            flowstate.implement_start(CONTEXT, root, SITE, accept_current_page=True)["state"],
+            "started",
+        )
 
     def test_a_change_after_the_approval_is_still_a_conflict_after_a_newer_approval(self):
         root = f.approved_project()

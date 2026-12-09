@@ -9,21 +9,36 @@ round) gives keyboard, `zoomed` gives zoom. Contrast needs at least one measurab
 toolbar the local preview adds is not part of the website and is ignored. The screen reader check (the names it announces,
 from a `view`) is judged only when the person asked for it; otherwise nothing of it is added or ended.
 """
+
 import math
 import re
 
 from messages_base import Failure
 
-CHECKS = ("contrast", "keyboard", "zoom")      # part of every audit
-ON_REQUEST = ("screenreader",)                   # only when the person asks
+CHECKS = ("contrast", "keyboard", "zoom")  # part of every audit
+ON_REQUEST = ("screenreader",)  # only when the person asks
 SCHEMES = ("light", "dark")
-BOTH_SCHEMES = ("contrast", "keyboard")          # what colours decide: done only when seen in light and in dark
-ZOOM_WIDTH = 640          # 200 % of a 1280 px window
+BOTH_SCHEMES = (
+    "contrast",
+    "keyboard",
+)  # what colours decide: done only when seen in light and in dark
+ZOOM_WIDTH = 640  # 200 % of a 1280 px window
 RGB_RE = re.compile(r"^rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$")
 SRGB_RE = re.compile(r"^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*/\s*([\d.]+%?))?\s*\)$")
-OK_RE = re.compile(r"^(oklab|oklch)\(\s*([\d.]+)\s+(-?[\d.]+(?:e-?\d+)?)\s+(-?[\d.]+(?:e-?\d+)?)(?:\s*/\s*([\d.]+%?))?\s*\)$")
-OVERLAY_RE = re.compile(r"(^|> )astro-dev-toolbar($|[.# ])")      # added by the preview's development server, not built
-SELECTOR_LISTS = ("unnamed", "hiddenFocusable", "positiveTabindex", "focusable", "overflowing", "clipped")
+OK_RE = re.compile(
+    r"^(oklab|oklch)\(\s*([\d.]+)\s+(-?[\d.]+(?:e-?\d+)?)\s+(-?[\d.]+(?:e-?\d+)?)(?:\s*/\s*([\d.]+%?))?\s*\)$"
+)
+OVERLAY_RE = re.compile(
+    r"(^|> )astro-dev-toolbar($|[.# ])"
+)  # added by the preview's development server, not built
+SELECTOR_LISTS = (
+    "unnamed",
+    "hiddenFocusable",
+    "positiveTabindex",
+    "focusable",
+    "overflowing",
+    "clipped",
+)
 WHITE = (255.0, 255.0, 255.0)
 
 
@@ -34,13 +49,23 @@ def _alpha(text):
 
 def _from_oklab(lightness, a, b):
     """OKLab to sRGB 0..255 (out of gamut is clipped), as browsers report colours mixed in oklab."""
-    l, m, s = ((lightness + x * a + y * b) ** 3 for x, y in
-               ((0.3963377774, 0.2158037573), (-0.1055613458, -0.0638541728), (-0.0894841775, -1.2914855480)))
-    linear = (4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-              -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-              -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s)
+    lng, m, s = (
+        (lightness + x * a + y * b) ** 3
+        for x, y in (
+            (0.3963377774, 0.2158037573),
+            (-0.1055613458, -0.0638541728),
+            (-0.0894841775, -1.2914855480),
+        )
+    )
+    linear = (
+        4.0767416621 * lng - 3.3077115913 * m + 0.2309699292 * s,
+        -1.2684380046 * lng + 2.6097574011 * m - 0.3413193965 * s,
+        -0.0041960863 * lng - 0.7034186147 * m + 1.7076147010 * s,
+    )
     clipped = (min(max(c, 0.0), 1.0) for c in linear)
-    return tuple(255 * (12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055) for c in clipped)
+    return tuple(
+        255 * (12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055) for c in clipped
+    )
 
 
 def parse_color(text):
@@ -52,7 +77,7 @@ def parse_color(text):
     hit = OK_RE.match(text or "")
     if hit:
         lightness, a, b = (float(hit.group(i)) for i in (2, 3, 4))
-        if hit.group(1) == "oklch":            # chroma and hue
+        if hit.group(1) == "oklch":  # chroma and hue
             a, b = a * math.cos(math.radians(b)), a * math.sin(math.radians(b))
         return _from_oklab(lightness, a, b), _alpha(hit.group(5))
     return None
@@ -88,8 +113,15 @@ def required_ratio(size, weight):
 
 
 def _raw(url, check, name, detail, message, cls="warning"):
-    return {"family": "browser", "class": cls, "criterion": f"browser.{check}.{name}", "location": url,
-            "detail": detail[:160], "message": message, "occurrences": 1}
+    return {
+        "family": "browser",
+        "class": cls,
+        "criterion": f"browser.{check}.{name}",
+        "location": url,
+        "detail": detail[:160],
+        "message": message,
+        "occurrences": 1,
+    }
 
 
 def _contrast(url, view, unmeasured):
@@ -102,8 +134,16 @@ def _contrast(url, view, unmeasured):
         needed = required_ratio(item["size"], item["weight"])
         if ratio < needed and (item["selector"] not in worst or ratio < worst[item["selector"]][0]):
             worst[item["selector"]] = (ratio, needed, item.get("sample", ""))
-    return [_raw(url, "contrast", "low", selector, f"contrast {ratio:.2f}:1, at least {needed}:1 needed, for \"{sample}\"")
-            for selector, (ratio, needed, sample) in worst.items()]
+    return [
+        _raw(
+            url,
+            "contrast",
+            "low",
+            selector,
+            f'contrast {ratio:.2f}:1, at least {needed}:1 needed, for "{sample}"',
+        )
+        for selector, (ratio, needed, sample) in worst.items()
+    ]
 
 
 def _own(selector):
@@ -124,27 +164,62 @@ def _without_overlay(view):
 
 
 def _screenreader(url, view):
-    return ([_raw(url, "screenreader", "name-missing", s, "control without a name for assistive technology") for s in view["unnamed"]]
-            + [_raw(url, "screenreader", "hidden-focusable", s, "reachable by keyboard but hidden from screen readers") for s in view["hiddenFocusable"]])
+    return [
+        _raw(
+            url,
+            "screenreader",
+            "name-missing",
+            s,
+            "control without a name for assistive technology",
+        )
+        for s in view["unnamed"]
+    ] + [
+        _raw(
+            url,
+            "screenreader",
+            "hidden-focusable",
+            s,
+            "reachable by keyboard but hidden from screen readers",
+        )
+        for s in view["hiddenFocusable"]
+    ]
 
 
 def _zoom(url, zoomed):
     found = []
     if zoomed["scrollWidth"] > zoomed["width"] + 1:
-        found.append(_raw(url, "zoom", "sideways-scroll", "",
-                          f"at 200 % the page scrolls sideways ({zoomed['scrollWidth']} px in {zoomed['width']} px); outside: "
-                          + (", ".join(zoomed["overflowing"]) or "not determined")))
-    found += [_raw(url, "zoom", "text-clipped", s, "at 200 % text is cut off") for s in zoomed["clipped"]]
+        found.append(
+            _raw(
+                url,
+                "zoom",
+                "sideways-scroll",
+                "",
+                f"at 200 % the page scrolls sideways ({zoomed['scrollWidth']} px in {zoomed['width']} px); outside: "
+                + (", ".join(zoomed["overflowing"]) or "not determined"),
+            )
+        )
+    found += [
+        _raw(url, "zoom", "text-clipped", s, "at 200 % text is cut off") for s in zoomed["clipped"]
+    ]
     return found
 
 
 def _keyboard(url, view, tab):
     steps = [s for s in tab["steps"] if s.get("selector")]
     reached = {s["selector"] for s in steps}
-    found = [_raw(url, "keyboard", "focus-invisible", s, "the keyboard focus cannot be seen")
-             for s in sorted({s["selector"] for s in steps if not s["visible"]})]
-    found += [_raw(url, "keyboard", "unreachable", s, "not reached with the Tab key") for s in view["focusable"] if s not in reached]
-    found += [_raw(url, "keyboard", "order-forced", s, "a positive tabindex forces the Tab order") for s in view["positiveTabindex"]]
+    found = [
+        _raw(url, "keyboard", "focus-invisible", s, "the keyboard focus cannot be seen")
+        for s in sorted({s["selector"] for s in steps if not s["visible"]})
+    ]
+    found += [
+        _raw(url, "keyboard", "unreachable", s, "not reached with the Tab key")
+        for s in view["focusable"]
+        if s not in reached
+    ]
+    found += [
+        _raw(url, "keyboard", "order-forced", s, "a positive tabindex forces the Tab order")
+        for s in view["positiveTabindex"]
+    ]
     return found
 
 
@@ -156,7 +231,9 @@ def _by_scheme(found):
         entry[1].setdefault(scheme, item["message"])
     for item, seen in merged.values():
         messages = sorted(set(seen.values()), key=list(seen.values()).index)
-        text = "; ".join(f"{' and '.join(s for s in SCHEMES if seen.get(s) == m)} mode: {m}" for m in messages)
+        text = "; ".join(
+            f"{' and '.join(s for s in SCHEMES if seen.get(s) == m)} mode: {m}" for m in messages
+        )
         yield dict(item, message=text)
 
 
@@ -168,9 +245,11 @@ def evaluate(document, path, screenreader=False) -> dict:
         for page in document["pages"]:
             url, zoomed = page["url"], _without_overlay(page.get("zoomed"))
             if not isinstance(url, str) or not url.startswith("/"):
-                raise Failure('BROWSER_PAGE_UNKNOWN', value=str(url))
+                raise Failure("BROWSER_PAGE_UNKNOWN", value=str(url))
             if set(page) - {"url", "views", "zoomed"}:
-                raise ValueError(f"unknown keys: {', '.join(sorted(set(page) - {'url', 'views', 'zoomed'}))}")
+                raise ValueError(
+                    f"unknown keys: {', '.join(sorted(set(page) - {'url', 'views', 'zoomed'}))}"
+                )
             for shown in page.get("views", []):
                 view, tab = _without_overlay(shown["view"]), shown.get("tab")
                 scheme = view["scheme"]
@@ -193,11 +272,16 @@ def evaluate(document, path, screenreader=False) -> dict:
                 raw += _zoom(url, zoomed)
                 covered.add(("zoom", url))
     except (KeyError, TypeError, ValueError, AttributeError) as error:
-        raise Failure('INPUT_UNREADABLE', path=str(path), more=f"not browser results: {error!r}") from error
+        raise Failure(
+            "INPUT_UNREADABLE", path=str(path), more=f"not browser results: {error!r}"
+        ) from error
     covered |= {key for key, schemes in seen.items() if len(schemes) == len(SCHEMES)}
     merged = {}
     for item in raw:
         merged.setdefault((item["criterion"], item["location"], item["detail"]), item)
-    return {"raw": list(merged.values()) + list(_by_scheme(coloured)), "covered": covered,
-            "half": {key: next(iter(schemes)) for key, schemes in seen.items() if len(schemes) == 1},
-            "unmeasured": sorted(set(unmeasured))}
+    return {
+        "raw": list(merged.values()) + list(_by_scheme(coloured)),
+        "covered": covered,
+        "half": {key: next(iter(schemes)) for key, schemes in seen.items() if len(schemes) == 1},
+        "unmeasured": sorted(set(unmeasured)),
+    }

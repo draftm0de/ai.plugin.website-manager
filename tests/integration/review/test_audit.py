@@ -1,17 +1,16 @@
 """Audit, decisions, bounded apply and recheck, on fictional throw-away repositories with a fake npm (no install, no network).
 
 Ported from the source suite; assertions kept, fixtures fictional. Behaviour evidence only for the fake-driven pipeline."""
+
 import json
 import os
-import subprocess
 import unittest
 from unittest import mock
 
-from tests.support import review_helpers as h
-import audit
-import store
 import worklist as wl
 from messages_base import Failure
+
+from tests.support import review_helpers as h
 
 GOOD_B = "Metrics for service B: exposes runtime state so monitoring systems can collect it and dashboards can chart it over time."
 
@@ -27,15 +26,20 @@ class FirstAndRepeatedAudit(h.AuditCase):
         self.assertEqual([f["id"] for f in r["new"]], ["SEO-001", "SEO-002"])
         self.assertEqual(self.tracked_hashes(), before)
         status = h.sh(self.root, "git", "status", "--porcelain")
-        self.assertEqual([l for l in status.splitlines() if ".project/" not in l], [])
+        self.assertEqual([ln for ln in status.splitlines() if ".project/" not in ln], [])
         self.assertNotIn("package-lock", status)
         self.assertEqual(self.npm_calls(), ["run build", "run seo:check", "run a11y:check"])
         for f in self.state()["findings"]:
-            self.assertEqual((f["status"], f["class"], f["recorded"]), ("proposed", "warning", "2026-11-17T14:44:00+01:00"))
+            self.assertEqual(
+                (f["status"], f["class"], f["recorded"]),
+                ("proposed", "warning", "2026-11-17T14:44:00+01:00"),
+            )
 
     def test_the_run_result_documents_exit_codes_manual_points_and_limits(self):
         r = self.audit()
-        self.assertEqual((r["build_exit"], r["checks"]["seo"]["exit"], r["checks"]["a11y"]["exit"]), (0, 0, 0))
+        self.assertEqual(
+            (r["build_exit"], r["checks"]["seo"]["exit"], r["checks"]["a11y"]["exit"]), (0, 0, 0)
+        )
         self.assertIn("contrast of text on images and gradients", r["manual_checks"])
         self.assertIn("No Lighthouse", r["limits"])
         self.assertEqual(r["output"], {})
@@ -61,13 +65,17 @@ class FirstAndRepeatedAudit(h.AuditCase):
         self.decide(["SEO-001"], "approved")
         self.decide(["SEO-002"], "wont-do", reason="intentional")
         for i in (1, 2):
-            r = self.audit(minutes=i, proposals={"SEO-002": {"summary": "new idea", "proposed": "x"}})
+            r = self.audit(
+                minutes=i, proposals={"SEO-002": {"summary": "new idea", "proposed": "x"}}
+            )
         a, b = self.finding("SEO-001"), self.finding("SEO-002")
         self.assertEqual((a["status"], b["status"]), ("approved", "wont-do"))
         self.assertEqual(b["reason"], "intentional")
         for dropped in ("proposal", "evidence", "priority"):
             self.assertNotIn(dropped, b)
-        self.assertEqual((r["changes"]["rejected"], r["counts"]["rejected"], r["new"]), (["SEO-002"], 1, []))
+        self.assertEqual(
+            (r["changes"]["rejected"], r["counts"]["rejected"], r["new"]), (["SEO-002"], 1, [])
+        )
         self.assertNotIn("SEO-002", [x["id"] for x in r["open"] + r["deferred"]])
 
     def test_deferred_is_kept_and_wont_do_is_not_reproposed(self):
@@ -78,7 +86,9 @@ class FirstAndRepeatedAudit(h.AuditCase):
         s = {f["id"]: f for f in self.state()["findings"]}
         self.assertEqual((s["SEO-001"]["status"], s["SEO-002"]["status"]), ("deferred", "wont-do"))
         self.assertEqual([wl.section_of(s[i]) for i in sorted(s)], ["deferred", "rejected"])
-        self.assertEqual(([x["id"] for x in r["deferred"]], r["new"], r["open"]), (["SEO-001"], [], []))
+        self.assertEqual(
+            ([x["id"] for x in r["deferred"]], r["new"], r["open"]), (["SEO-001"], [], [])
+        )
 
     def test_a_rejected_finding_is_reopened_before_it_can_be_approved(self):
         self.audit(proposals={"seo.description-too-short|/a.html|": self.proposal_for(h.GOOD_A)})
@@ -145,15 +155,22 @@ class ApplyAndRecheck(h.AuditCase):
         with self.assertRaises(Failure) as ctx:
             self.apply(["SEO-001"], minutes=2, hooks={"before_apply": rival})
         self.assertEqual(ctx.exception.code, "APPLY_NOT_APPROVED")
-        self.assertEqual(self.tracked_hashes(), before)                       # no source change from the stale approval
-        self.assertEqual(self.finding("SEO-001")["status"], "wont-do")        # the rival decision survived
-        self.assertEqual(self.npm_calls().count("run build"), 1)              # only the first audit built
+        self.assertEqual(self.tracked_hashes(), before)  # no source change from the stale approval
+        self.assertEqual(
+            self.finding("SEO-001")["status"], "wont-do"
+        )  # the rival decision survived
+        self.assertEqual(self.npm_calls().count("run build"), 1)  # only the first audit built
 
     def test_a_decision_during_the_recheck_does_not_keep_a_done_finding(self):
         self.decide(["SEO-001"], "approved")
-        rival = lambda: self.decide(["SEO-001"], "wont-do", change=True)
+
+        def rival():
+            return self.decide(["SEO-001"], "wont-do", change=True)
+
         r = self.apply(["SEO-001"], minutes=2, hooks={"before_commit": rival})
-        self.assertEqual(r["changes"]["resolved"], ["SEO-001"])                 # the change is in the site: nothing is left to decide
+        self.assertEqual(
+            r["changes"]["resolved"], ["SEO-001"]
+        )  # the change is in the site: nothing is left to decide
         self.assertEqual([f["id"] for f in self.state()["findings"]], ["SEO-002"])
 
     def test_apply_is_limited_to_the_approved_proposal_and_recheck_closes_it(self):
@@ -163,24 +180,38 @@ class ApplyAndRecheck(h.AuditCase):
         changed = {k for k in self.tracked_hashes() if self.tracked_hashes()[k] != before[k]}
         self.assertEqual(changed, {"sites/fx.test/src/content.json"})
         data = json.loads((self.site / "src" / "content.json").read_text())
-        self.assertEqual([p["description"] for p in data], [h.LONG, h.GOOD_A, h.SHORT_B])    # SEO-002 page untouched
+        self.assertEqual(
+            [p["description"] for p in data], [h.LONG, h.GOOD_A, h.SHORT_B]
+        )  # SEO-002 page untouched
         self.assertEqual((r["status"], r["exit_code"]), ("clean-with-warnings", 0))
         self.assertEqual(r["changes"]["resolved"], ["SEO-001"])
-        self.assertEqual([f["id"] for f in self.state()["findings"]], ["SEO-002"])             # done is removed entirely
+        self.assertEqual(
+            [f["id"] for f in self.state()["findings"]], ["SEO-002"]
+        )  # done is removed entirely
         self.assertEqual([x["id"] for x in r["done"]], ["SEO-001"])
         self.assertIn("Short one.", r["applied"]["diff"])
 
     def test_apply_does_not_run_on_other_ids_or_without_a_mechanical_edit(self):
         self.decide(["SEO-001", "SEO-002"], "approved")
         with self.assertRaises(Failure) as ctx:
-            self.apply(["SEO-002"], minutes=1)           # approved, but its proposal has no edit
+            self.apply(["SEO-002"], minutes=1)  # approved, but its proposal has no edit
         self.assertEqual(ctx.exception.code, "APPLY_NO_EDIT")
-        self.assertEqual(json.loads((self.site / "src" / "content.json").read_text())[2]["description"], h.SHORT_B)
+        self.assertEqual(
+            json.loads((self.site / "src" / "content.json").read_text())[2]["description"],
+            h.SHORT_B,
+        )
 
     def test_changed_proposal_voids_approval_and_apply_refuses(self):
         self.decide(["SEO-001"], "approved")
-        r = self.audit(minutes=1, proposals={"SEO-001": self.proposal_for("Another draft text that is clearly different from the one that was approved earlier, "
-                                                                           "and that therefore needs a fresh decision from the owner.")})
+        r = self.audit(
+            minutes=1,
+            proposals={
+                "SEO-001": self.proposal_for(
+                    "Another draft text that is clearly different from the one that was approved earlier, "
+                    "and that therefore needs a fresh decision from the owner."
+                )
+            },
+        )
         self.assertEqual(r["changes"]["approval_void"], ["SEO-001"])
         f = self.finding("SEO-001")
         self.assertEqual(f["status"], "proposed")
@@ -190,18 +221,33 @@ class ApplyAndRecheck(h.AuditCase):
 
     def test_changed_starting_point_voids_approval(self):
         self.decide(["SEO-001"], "approved")
-        self.set_content([{"url": "/", "description": h.LONG}, {"url": "/a.html", "description": "Shorter."}, {"url": "/b.html", "description": h.SHORT_B}], commit=True)
+        self.set_content(
+            [
+                {"url": "/", "description": h.LONG},
+                {"url": "/a.html", "description": "Shorter."},
+                {"url": "/b.html", "description": h.SHORT_B},
+            ],
+            commit=True,
+        )
         r = self.audit(minutes=1)
         self.assertEqual(r["changes"]["approval_void"], ["SEO-001"])
         self.assertEqual(self.finding("SEO-001")["status"], "proposed")
 
     def test_failed_edit_target_changes_nothing(self):
         self.decide(["SEO-001"], "approved")
-        self.set_content([{"url": "/", "description": h.LONG}, {"url": "/a.html", "description": h.SHORT_A + "x"}], commit=True)
+        self.set_content(
+            [
+                {"url": "/", "description": h.LONG},
+                {"url": "/a.html", "description": h.SHORT_A + "x"},
+            ],
+            commit=True,
+        )
         before = self.tracked_hashes()
         with self.assertRaises(Failure) as ctx:
             self.apply(["SEO-001"], minutes=1)
-        self.assertEqual((ctx.exception.code, ctx.exception.facts["count"]), ("APPLY_TEXT_COUNT", 0))
+        self.assertEqual(
+            (ctx.exception.code, ctx.exception.facts["count"]), ("APPLY_TEXT_COUNT", 0)
+        )
         self.assertEqual(self.tracked_hashes(), before)
 
     def test_edit_outside_site_or_through_symlink_is_refused(self):
@@ -233,7 +279,9 @@ class ApplyAndRecheck(h.AuditCase):
         self.assertEqual([f["id"] for f in self.state()["findings"]], ["SEO-002"])
 
     def test_recheck_that_still_reports_the_problem_stays_open(self):
-        self.audit(minutes=1, proposals={"SEO-001": self.proposal_for("Still short.")})    # proposed: replaced silently
+        self.audit(
+            minutes=1, proposals={"SEO-001": self.proposal_for("Still short.")}
+        )  # proposed: replaced silently
         self.decide(["SEO-001"], "approved")
         r = self.apply(["SEO-001"], minutes=3)
         self.assertEqual(r["changes"]["recheck_failed"], ["SEO-001"])
@@ -246,14 +294,24 @@ class ApplyAndRecheck(h.AuditCase):
         with self.assertRaises(Failure):
             self.audit(minutes=1, applied=("SEO-001",))
         self.decide(["SEO-001"], "approved")
-        self.set_content([{"url": "/", "description": h.LONG}, {"url": "/a.html", "description": h.GOOD_A}, {"url": "/b.html", "description": h.SHORT_B}])
+        self.set_content(
+            [
+                {"url": "/", "description": h.LONG},
+                {"url": "/a.html", "description": h.GOOD_A},
+                {"url": "/b.html", "description": h.SHORT_B},
+            ]
+        )
         r = self.audit(minutes=2, applied=("SEO-001",))
         self.assertEqual(r["changes"]["resolved"], ["SEO-001"])
         self.assertEqual([x["id"] for x in r["done"]], ["SEO-001"])
 
 
 class DoneIsRemoved(h.AuditCase):
-    GOOD = [{"url": "/", "description": h.LONG}, {"url": "/a.html", "description": h.GOOD_A}, {"url": "/b.html", "description": h.SHORT_B}]
+    GOOD = [
+        {"url": "/", "description": h.LONG},
+        {"url": "/a.html", "description": h.GOOD_A},
+        {"url": "/b.html", "description": h.SHORT_B},
+    ]
 
     def test_a_finding_is_removed_only_with_complete_evidence(self):
         self.audit()
@@ -261,7 +319,9 @@ class DoneIsRemoved(h.AuditCase):
         (self.site / "src" / "BREAK").write_text("")
         r = self.audit(minutes=1)
         self.assertEqual(r["status"], "incomplete")
-        self.assertEqual(r["changes"].get("kept"), ["SEO-001", "SEO-002"])      # absence in an incomplete run is no evidence
+        self.assertEqual(
+            r["changes"].get("kept"), ["SEO-001", "SEO-002"]
+        )  # absence in an incomplete run is no evidence
         self.assertEqual(len(self.state()["findings"]), 2)
         (self.site / "src" / "BREAK").unlink()
         r = self.audit(minutes=2)
@@ -270,13 +330,27 @@ class DoneIsRemoved(h.AuditCase):
         self.assertNotIn(b"SEO-001", self.stored().split(b'"findings"')[1])
 
     def test_a_finding_ends_when_its_own_check_was_complete_even_if_the_other_check_was_not(self):
-        self.set_content([{"url": "/", "description": ""}, {"url": "/b.html", "description": h.LONG, "alt_missing": True}], commit=True)
+        self.set_content(
+            [
+                {"url": "/", "description": ""},
+                {"url": "/b.html", "description": h.LONG, "alt_missing": True},
+            ],
+            commit=True,
+        )
         self.audit()
         self.assertEqual(sorted(f["id"] for f in self.state()["findings"]), ["A11Y-001", "SEO-001"])
-        self.set_content([{"url": "/", "description": ""}, {"url": "/b.html", "description": h.LONG}], commit=True)
-        (self.site / "src" / "GARBLE_SEO").write_text("")                      # the output of the SEO check cannot be read: that check is incomplete
+        self.set_content(
+            [{"url": "/", "description": ""}, {"url": "/b.html", "description": h.LONG}],
+            commit=True,
+        )
+        (self.site / "src" / "GARBLE_SEO").write_text(
+            ""
+        )  # the output of the SEO check cannot be read: that check is incomplete
         r = self.audit(minutes=1)
-        self.assertEqual((r["status"], r["checks"]["seo"]["complete"], r["checks"]["a11y"]["complete"]), ("incomplete", False, True))
+        self.assertEqual(
+            (r["status"], r["checks"]["seo"]["complete"], r["checks"]["a11y"]["complete"]),
+            ("incomplete", False, True),
+        )
         self.assertEqual(r["changes"]["resolved"], ["A11Y-001"])
         self.assertEqual([f["id"] for f in self.state()["findings"]], ["SEO-001"])
 
@@ -285,7 +359,14 @@ class DoneIsRemoved(h.AuditCase):
         self.decide(["SEO-001"], "approved")
         self.set_content(self.GOOD, commit=True)
         self.audit(minutes=1)
-        self.set_content([{"url": "/", "description": h.LONG}, {"url": "/a.html", "description": "Short again."}, {"url": "/b.html", "description": h.SHORT_B}], commit=True)
+        self.set_content(
+            [
+                {"url": "/", "description": h.LONG},
+                {"url": "/a.html", "description": "Short again."},
+                {"url": "/b.html", "description": h.SHORT_B},
+            ],
+            commit=True,
+        )
         r = self.audit(minutes=2)
         self.assertEqual(r["changes"]["new"], ["SEO-003"])
         self.assertEqual(self.finding("SEO-003")["status"], "proposed")
@@ -303,7 +384,13 @@ class DoneIsRemoved(h.AuditCase):
 
 class ErrorsAndIncompleteRuns(h.AuditCase):
     def test_seo_error_does_not_suppress_accessibility_run(self):
-        self.set_content([{"url": "/", "description": ""}, {"url": "/b.html", "description": h.LONG, "alt_missing": True}], commit=True)
+        self.set_content(
+            [
+                {"url": "/", "description": ""},
+                {"url": "/b.html", "description": h.LONG, "alt_missing": True},
+            ],
+            commit=True,
+        )
         r = self.audit()
         self.assertEqual((r["status"], r["exit_code"]), ("errors", 1))
         self.assertEqual((r["checks"]["seo"]["exit"], r["checks"]["a11y"]["exit"]), (1, 1))
@@ -318,28 +405,49 @@ class ErrorsAndIncompleteRuns(h.AuditCase):
         (self.site / "src" / "BREAK").write_text("")
         r = self.audit(minutes=1)
         self.assertEqual((r["status"], r["exit_code"], r["build_exit"]), ("incomplete", 1, 3))
-        self.assertEqual(self.npm_calls()[3:], ["run build", "run build"])         # tried twice; checks never ran on the stale dist/
+        self.assertEqual(
+            self.npm_calls()[3:], ["run build", "run build"]
+        )  # tried twice; checks never ran on the stale dist/
         self.assertEqual((r["retried"], r["aborted"]), (["build"], ["build"]))
         self.assertIn("stale dist/", r["checks"]["seo"]["reason"])
         self.assertIn("build exploded", r["output"]["build"])
-        self.assertNotIn(b"build exploded", self.stored())                         # shown in the answer, never stored
-        self.assertEqual({wl.section_of(f) for f in self.state()["findings"]}, {"open"})   # nothing closed
+        self.assertNotIn(b"build exploded", self.stored())  # shown in the answer, never stored
+        self.assertEqual(
+            {wl.section_of(f) for f in self.state()["findings"]}, {"open"}
+        )  # nothing closed
 
     def test_an_aborted_check_is_repeated_once_and_the_report_says_so(self):
         import run_report
+
         (self.site / "src" / "GARBLE_SEO").write_text("")
         r = self.audit()
-        self.assertEqual(self.npm_calls(), ["run build", "run seo:check", "run seo:check", "run a11y:check"])
-        self.assertEqual((r["status"], r["retried"], r["aborted"]), ("incomplete", ["seo"], ["seo"]))
-        self.assertEqual(run_report.broken_off([r], "de"),
-                         ["Abgebrochen und nicht erledigt: die Prüfung der Auffindbarkeit in Suchmaschinen, auch beim zweiten Versuch."])
+        self.assertEqual(
+            self.npm_calls(), ["run build", "run seo:check", "run seo:check", "run a11y:check"]
+        )
+        self.assertEqual(
+            (r["status"], r["retried"], r["aborted"]), ("incomplete", ["seo"], ["seo"])
+        )
+        self.assertEqual(
+            run_report.broken_off([r], "de"),
+            [
+                "Abgebrochen und nicht erledigt: die Prüfung der Auffindbarkeit in Suchmaschinen, auch beim zweiten Versuch."
+            ],
+        )
 
     def test_a_check_that_runs_on_the_second_try_counts_and_is_named(self):
         import run_report
-        (self.site / "fx" / "seo-check.sh").write_text("if [ ! -f dist/.seen ]; then touch dist/.seen; echo broken; exit 0; fi\nexec python3 fx/seo.py\n")
+
+        (self.site / "fx" / "seo-check.sh").write_text(
+            "if [ ! -f dist/.seen ]; then touch dist/.seen; echo broken; exit 0; fi\nexec python3 fx/seo.py\n"
+        )
         r = self.audit()
-        self.assertEqual((r["retried"], r["aborted"], r["checks"]["seo"]["complete"]), (["seo"], [], True))
-        self.assertEqual(run_report.broken_off([r], "en"), ["Broke off at first and ran on the second try: the check of search visibility."])
+        self.assertEqual(
+            (r["retried"], r["aborted"], r["checks"]["seo"]["complete"]), (["seo"], [], True)
+        )
+        self.assertEqual(
+            run_report.broken_off([r], "en"),
+            ["Broke off at first and ran on the second try: the check of search visibility."],
+        )
 
     def test_missing_dependencies_are_reported_not_installed(self):
         os.rmdir(self.site / "node_modules")
@@ -360,7 +468,9 @@ class ErrorsAndIncompleteRuns(h.AuditCase):
         self.assertEqual(self.npm_calls(), [])
 
     def test_missing_check_script_is_incomplete_not_clean(self):
-        (self.site / "package.json").write_text(json.dumps({"scripts": {"build": "x", "seo:check": "x"}}))
+        (self.site / "package.json").write_text(
+            json.dumps({"scripts": {"build": "x", "seo:check": "x"}})
+        )
         r = self.audit()
         self.assertEqual(r["status"], "incomplete")
         self.assertFalse(r["checks"]["a11y"]["complete"])
@@ -376,6 +486,7 @@ class ErrorsAndIncompleteRuns(h.AuditCase):
 
     def test_missing_npm_is_incomplete(self):
         import audit as a
+
         with mock.patch("shutil.which", return_value=None):
             r = a.do_audit(self.root, h.COMPONENT, now=self.now())
         self.assertEqual(r["status"], "incomplete")
@@ -387,7 +498,7 @@ class ErrorsAndIncompleteRuns(h.AuditCase):
         r = self.audit(minutes=1)
         self.assertEqual((r["status"], r["exit_code"]), ("readonly-violated", 1))
         self.assertIn("sites/fx.test/src/touched.txt", r["readonly_violations"])
-        self.assertTrue((self.site / "src" / "touched.txt").read_text())            # not silently reverted
+        self.assertTrue((self.site / "src" / "touched.txt").read_text())  # not silently reverted
         self.assertTrue(all(wl.section_of(f) == "open" for f in self.state()["findings"]))
 
     def test_secrets_in_output_are_redacted(self):
@@ -406,36 +517,71 @@ class ErrorsAndIncompleteRuns(h.AuditCase):
 
 class Editorial(h.AuditCase):
     def item(self):
-        return {"criterion": "editorial.home-lead", "location": "/", "title": "Home lead could name the audience",
-                "evidence": "reviewer reading of the page", "proposal": {"summary": "Name the audience in the first sentence", "kind": "opinion",
-                "verify": {"file": "sites/fx.test/src/content.json", "present": "for operators"}}}
+        return {
+            "criterion": "editorial.home-lead",
+            "location": "/",
+            "title": "Home lead could name the audience",
+            "evidence": "reviewer reading of the page",
+            "proposal": {
+                "summary": "Name the audience in the first sentence",
+                "kind": "opinion",
+                "verify": {"file": "sites/fx.test/src/content.json", "present": "for operators"},
+            },
+        }
 
     def spelling(self, current):
-        return {"criterion": "editorial.spelling", "location": "/", "title": f"Mistake: {current}", "evidence": "read",
-                "proposal": {"summary": "Correct it", "kind": "draft", "current": current, "proposed": current + "!",
-                             "verify": {"file": "sites/fx.test/src/content.json", "absent": current}}}
+        return {
+            "criterion": "editorial.spelling",
+            "location": "/",
+            "title": f"Mistake: {current}",
+            "evidence": "read",
+            "proposal": {
+                "summary": "Correct it",
+                "kind": "draft",
+                "current": current,
+                "proposed": current + "!",
+                "verify": {"file": "sites/fx.test/src/content.json", "absent": current},
+            },
+        }
 
     def test_two_mistakes_of_one_kind_on_a_page_stay_two_suggestions(self):
         both = [self.spelling(h.LONG[:20]), self.spelling(h.SHORT_A)]
         self.audit(editorial=both)
         listed = [f for f in self.state()["findings"] if f["family"] == "editorial"]
-        self.assertEqual(sorted(wl.current_text(f) for f in listed), sorted([h.LONG[:20], h.SHORT_A]))
+        self.assertEqual(
+            sorted(wl.current_text(f) for f in listed), sorted([h.LONG[:20], h.SHORT_A])
+        )
         self.decide(["ED-001"], "wont-do")
         r = self.audit(minutes=1, editorial=both + [self.spelling(h.SHORT_B)])
-        self.assertEqual((r["changes"]["rejected"], len([f for f in self.state()["findings"] if f["family"] == "editorial"])), (["ED-001"], 3))
+        self.assertEqual(
+            (
+                r["changes"]["rejected"],
+                len([f for f in self.state()["findings"] if f["family"] == "editorial"]),
+            ),
+            (["ED-001"], 3),
+        )
 
     def test_a_suggestion_whose_text_is_not_in_the_file_is_refused_before_the_build(self):
         with self.assertRaises(Failure) as stop:
             self.audit(editorial=[self.spelling("a text that stands nowhere")])
-        self.assertEqual((stop.exception.code, self.npm_calls(), self.stored()), ("EDITORIAL_TEXT_NOT_FOUND", [], None))
+        self.assertEqual(
+            (stop.exception.code, self.npm_calls(), self.stored()),
+            ("EDITORIAL_TEXT_NOT_FOUND", [], None),
+        )
 
     def test_editorial_is_separate_not_closed_by_absence_and_verifiable_by_source_text(self):
         self.audit(editorial=[self.item()])
         f = self.finding("ED-001")
         self.assertEqual(f["class"], "editorial-suggestion")
-        r = self.audit(minutes=1)                                      # not supplied again: stays open
+        r = self.audit(minutes=1)  # not supplied again: stays open
         self.assertEqual(wl.section_of(self.finding("ED-001")), "open")
-        self.set_content([{"url": "/", "description": h.LONG + " for operators"}, {"url": "/a.html", "description": h.SHORT_A}, {"url": "/b.html", "description": h.SHORT_B}])
+        self.set_content(
+            [
+                {"url": "/", "description": h.LONG + " for operators"},
+                {"url": "/a.html", "description": h.SHORT_A},
+                {"url": "/b.html", "description": h.SHORT_B},
+            ]
+        )
         r = self.audit(minutes=2)
         self.assertIn("ED-001", r["changes"]["resolved"])
         self.assertNotIn("ED-001", [f["id"] for f in self.state()["findings"]])
@@ -448,8 +594,9 @@ class Editorial(h.AuditCase):
         again = dict(first, criterion="editorial.audience-in-lead", title="Address operators")
         r = self.audit(minutes=1, editorial=[again])
         self.assertEqual((r["changes"]["rejected"], r["changes"].get("new")), (["ED-001"], None))
-        self.assertEqual([f["id"] for f in self.state()["findings"] if f["family"] == "editorial"], ["ED-001"])
-
+        self.assertEqual(
+            [f["id"] for f in self.state()["findings"] if f["family"] == "editorial"], ["ED-001"]
+        )
 
     def _approved_without_verify(self):
         item = self.item()
@@ -457,13 +604,17 @@ class Editorial(h.AuditCase):
         self.audit(editorial=[item])
         self.decide(["ED-001"], "approved")
 
-    def test_a_suggestion_without_verify_ends_only_with_the_valid_recheck_of_its_implementation(self):
+    def test_a_suggestion_without_verify_ends_only_with_the_valid_recheck_of_its_implementation(
+        self,
+    ):
         self._approved_without_verify()
-        self.audit(minutes=1)                                          # approved, but nothing was implemented
+        self.audit(minutes=1)  # approved, but nothing was implemented
         self.assertEqual(self.finding("ED-001")["status"], "approved")
         (self.site / "src" / "BREAK").write_text("")
         r = self.audit(minutes=2, applied=("ED-001",))
-        self.assertEqual((r["status"], self.finding("ED-001")["status"]), ("incomplete", "approved"))
+        self.assertEqual(
+            (r["status"], self.finding("ED-001")["status"]), ("incomplete", "approved")
+        )
         self.assertIn("ED-001", r["changes"]["recheck_incomplete"])
         (self.site / "src" / "BREAK").unlink()
         r = self.audit(minutes=3, applied=("ED-001",))
@@ -473,7 +624,13 @@ class Editorial(h.AuditCase):
     def _approved_editorial_with_source_fix(self):
         self.audit(editorial=[self.item()])
         self.decide(["ED-001"], "approved")
-        self.set_content([{"url": "/", "description": h.LONG + " for operators"}, {"url": "/a.html", "description": h.SHORT_A}, {"url": "/b.html", "description": h.SHORT_B}])
+        self.set_content(
+            [
+                {"url": "/", "description": h.LONG + " for operators"},
+                {"url": "/a.html", "description": h.SHORT_A},
+                {"url": "/b.html", "description": h.SHORT_B},
+            ]
+        )
 
     def _assert_stays_open_and_approved(self, r, reason_part):
         f = self.finding("ED-001")
@@ -547,11 +704,16 @@ class Propose(h.AuditCase):
     def test_propose_stores_drafts_without_a_new_audit_and_voids_changed_approvals(self):
         self.audit()
         import audit as a
+
         r = a.do_propose(self.root, h.COMPONENT, {"SEO-001": self.proposal_for(h.GOOD_A)})
         self.assertEqual(r["changes"]["proposal_changed"], ["SEO-001"])
         self.assertEqual(self.finding("SEO-001")["proposal"]["proposed"], h.GOOD_A)
         self.decide(["SEO-001"], "approved")
-        r = a.do_propose(self.root, h.COMPONENT, {"seo.description-too-short|/a.html|": self.proposal_for("A different text.")})
+        r = a.do_propose(
+            self.root,
+            h.COMPONENT,
+            {"seo.description-too-short|/a.html|": self.proposal_for("A different text.")},
+        )
         self.assertEqual(r["changes"]["approval_void"], ["SEO-001"])
         self.assertEqual(self.finding("SEO-001")["status"], "proposed")
         with self.assertRaises(Failure):
@@ -561,6 +723,9 @@ class Propose(h.AuditCase):
         self.audit()
         self.decide(["SEO-002"], "wont-do")
         import audit as a
-        r = a.do_propose(self.root, h.COMPONENT, {"SEO-002": self.proposal_for(h.GOOD_A, h.SHORT_B)})
+
+        r = a.do_propose(
+            self.root, h.COMPONENT, {"SEO-002": self.proposal_for(h.GOOD_A, h.SHORT_B)}
+        )
         self.assertEqual(r["changes"], {"ignored": ["SEO-002"]})
         self.assertNotIn("proposal", self.finding("SEO-002"))

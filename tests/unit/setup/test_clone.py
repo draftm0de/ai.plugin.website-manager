@@ -1,7 +1,8 @@
 import unittest
 
-from tests.support import setup_paths as helpers  # noqa: F401  (sets up sys.path first)
 import clone
+
+from tests.support import setup_paths as helpers  # noqa: F401  (sets up sys.path first)
 
 
 class PlaceholderTests(unittest.TestCase):

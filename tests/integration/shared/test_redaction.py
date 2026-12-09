@@ -1,16 +1,20 @@
 """R7: every skill that passes tool output on redacts known secret fields before it cuts the text. Fictional secrets."""
+
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from tests.support import review_helpers  # noqa: F401  (makes `audit` and the shared package importable)
-from tests.support import setup_helpers as h
-from tests.support import preview_helpers  # noqa: F401
 import audit
 import control
 import static_setup
 from site_common import redact
+
+from tests.support import (
+    preview_helpers,  # noqa: F401
+    review_helpers,  # noqa: F401  (makes `audit` and the shared package importable)
+)
+from tests.support import setup_helpers as h
 
 SECRET = 'Authorization: Bearer fake-token-123\n{"api_key": "alpha beta"}'
 FRAGMENTS = ("fake-token-123", "alpha", "beta")
@@ -27,7 +31,12 @@ class RedactionInEverySkill(unittest.TestCase):
 
     def test_setup(self):
         site = Path(tempfile.mkdtemp()).resolve()
-        cfg = {"output": "dist", "install": "npm install", "build": "npm run build", "check": "npm run check"}
+        cfg = {
+            "output": "dist",
+            "install": "npm install",
+            "build": "npm run build",
+            "check": "npm run check",
+        }
         outcome = static_setup.run_steps(site, cfg, h.FakeRunner(install=(True, 1, SECRET)))
         self.assert_hidden("\n".join(outcome["tail"]))
 

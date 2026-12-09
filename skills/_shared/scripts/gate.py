@@ -6,6 +6,7 @@
 Exit codes: 0 open (JSON), 1 closed or unsupported (the finished message on stderr), 2 a question (`ask` and `options` in the JSON).
 `--skill` names the skill a message speaks about.
 """
+
 import sys
 from functools import partial
 from pathlib import Path
@@ -17,7 +18,14 @@ from site_common.context import context_from  # noqa: E402
 from site_common.errors import Ask  # noqa: E402
 from website_messages import run_command  # noqa: E402
 
-CALLERS = ("brief", "design", "preview", "edit", "review", "implement")      # the writing skills; the first speaks for a call that names none
+CALLERS = (
+    "brief",
+    "design",
+    "preview",
+    "edit",
+    "review",
+    "implement",
+)  # the writing skills; the first speaks for a call that names none
 
 
 def configure(p):
@@ -32,8 +40,19 @@ def body(context, args, language, out):
     root = Path(args.root).resolve() if args.root else Path.cwd().resolve()
     result, notes = flowstate.require_set_up(context, root, args.site, args.cwd, args.last)
     component = result["component"]
-    out.write(sites.as_json({"state": "open", "site": component["name"], "path": component["path"], "reason": result["reason"],
-                             "confirm": result["confirm"], "consistency_unverifiable": notes}) + "\n")
+    out.write(
+        sites.as_json(
+            {
+                "state": "open",
+                "site": component["name"],
+                "path": component["path"],
+                "reason": result["reason"],
+                "confirm": result["confirm"],
+                "consistency_unverifiable": notes,
+            }
+        )
+        + "\n"
+    )
 
 
 def caller(argv) -> str:
@@ -47,7 +66,16 @@ def caller(argv) -> str:
 def main(argv=None, out=None, err=None, context=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     context = context or context_from(__file__)
-    return run_command(caller(argv), argv, context.plugin, configure, partial(body, context), out or sys.stdout, err or sys.stderr, Ask)
+    return run_command(
+        caller(argv),
+        argv,
+        context.plugin,
+        configure,
+        partial(body, context),
+        out or sys.stdout,
+        err or sys.stderr,
+        Ask,
+    )
 
 
 if __name__ == "__main__":

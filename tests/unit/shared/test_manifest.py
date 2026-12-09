@@ -1,4 +1,5 @@
 """Manifest validation: plugin schema is binding, the project's schema copy never relaxes it."""
+
 import copy
 import json
 import unittest
@@ -6,8 +7,9 @@ import unittest
 from tests.support import projects as P
 
 P.use_shared_scripts()
-from site_common import manifest, schema  # noqa: E402
 from messages_base import Failure  # noqa: E402
+from site_common import manifest, schema  # noqa: E402
+
 from tests.support.context import CONTEXT  # noqa: E402
 
 SCHEMA = json.loads(P.SCHEMA_FILE.read_text())
@@ -31,8 +33,18 @@ class SchemaTests(unittest.TestCase):
         self.assertEqual(schema.validate(full, SCHEMA), [])
 
     def test_each_rule_catches_its_error(self):
-        cases = {"name": "A.example", "port": 80, "path": "../x", "type": "hugo", "serve": {"mode": "x"},
-                 "dockerfile": "Dockerfile", "aliases": ["a", "a"], "title": "", "extra": 1, "environment": "bad env"}
+        cases = {
+            "name": "A.example",
+            "port": 80,
+            "path": "../x",
+            "type": "hugo",
+            "serve": {"mode": "x"},
+            "dockerfile": "Dockerfile",
+            "aliases": ["a", "a"],
+            "title": "",
+            "extra": 1,
+            "environment": "bad env",
+        }
         for key, value in cases.items():
             self.assertTrue(schema.validate(changed(**{key: value}), SCHEMA), key)
         self.assertTrue(schema.validate(changed(type="astro"), SCHEMA), "removed Docker type")
@@ -51,38 +63,67 @@ class SchemaTests(unittest.TestCase):
             schema.validate({}, {"type": "object", "oneOf": []})
 
     def test_only_astro_static_is_supported(self):
-        self.assertEqual(SCHEMA["$defs"]["component"]["properties"]["type"]["enum"], ["astro-static"])
+        self.assertEqual(
+            SCHEMA["$defs"]["component"]["properties"]["type"]["enum"], ["astro-static"]
+        )
 
 
 class ProblemsTests(unittest.TestCase):
     def setUp(self):
-        self.copy = P.make_project(GOOD, ("a.example",)) / ".project" / "specs" / "website.schema.json"
+        self.copy = (
+            P.make_project(GOOD, ("a.example",)) / ".project" / "specs" / "website.schema.json"
+        )
 
     def test_semantic_duplicates(self):
-        data = {"version": 2, "components": [P.component("a.example", port=4321), P.component("a.example", port=4321)]}
+        data = {
+            "version": 2,
+            "components": [
+                P.component("a.example", port=4321),
+                P.component("a.example", port=4321),
+            ],
+        }
         text = " ".join(manifest.problems(CONTEXT, data, self.copy))
         self.assertIn("duplicate name", text)
         self.assertIn("port 4321", text)
 
     def test_alias_collision_is_case_insensitive(self):
-        data = {"version": 2, "components": [P.component("a.example", aliases=["x"]), P.component("b.example", aliases=["X"])]}
-        self.assertTrue(any("already a name or alias" in e for e in manifest.problems(CONTEXT, data, self.copy)))
+        data = {
+            "version": 2,
+            "components": [
+                P.component("a.example", aliases=["x"]),
+                P.component("b.example", aliases=["X"]),
+            ],
+        }
+        self.assertTrue(
+            any("already a name or alias" in e for e in manifest.problems(CONTEXT, data, self.copy))
+        )
 
     def test_valid_data_has_no_problems(self):
         self.assertEqual(manifest.problems(CONTEXT, GOOD, self.copy), [])
 
     def test_loosened_project_copy_does_not_relax_the_contract(self):
         loose = json.loads(P.loosened_schema_text())
-        cases = {"type astro": changed(type="astro"), "type hugo": changed(type="hugo"),
-                 "serve": changed(serve={"mode": "x"}), "dockerfile": changed(dockerfile="D"),
-                 "registry": {**GOOD, "registry": "ghcr.io"}, "retention": {**GOOD, "retention": {}}}
+        cases = {
+            "type astro": changed(type="astro"),
+            "type hugo": changed(type="hugo"),
+            "serve": changed(serve={"mode": "x"}),
+            "dockerfile": changed(dockerfile="D"),
+            "registry": {**GOOD, "registry": "ghcr.io"},
+            "retention": {**GOOD, "retention": {}},
+        }
         for label, data in cases.items():
-            self.assertEqual(schema.validate(data, loose), [], f"{label}: loosened copy would accept it (test not vacuous)")
+            self.assertEqual(
+                schema.validate(data, loose),
+                [],
+                f"{label}: loosened copy would accept it (test not vacuous)",
+            )
             self.assertTrue(manifest.problems(CONTEXT, data, self.copy), label)
 
     def test_older_foreign_project_copy_is_only_checked_for_existence(self):
         root = P.make_project(GOOD, ("a.example",), schema_text=P.OLDER_SCHEMA.read_text())
-        self.assertEqual(manifest.problems(CONTEXT, GOOD, root / ".project/specs/website.schema.json"), [])
+        self.assertEqual(
+            manifest.problems(CONTEXT, GOOD, root / ".project/specs/website.schema.json"), []
+        )
 
     def test_missing_or_broken_project_copy_is_a_traceable_stop(self):
         for label, text in (("missing", None), ("not json", "{nope"), ("not an object", "[]\n")):

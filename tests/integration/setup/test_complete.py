@@ -1,4 +1,5 @@
 """R40: `setup complete` creates only what is missing of the plugin's own files in a set-up project. Fictional, no npm."""
+
 import json
 import shutil
 import subprocess
@@ -18,11 +19,20 @@ class CompleteTests(unittest.TestCase):
         self.root.mkdir()
 
     def run_setup(self, *args):
-        done = subprocess.run([sys.executable, "-B", str(SCRIPT), *args, "--root", str(self.root), "--json"], capture_output=True, text=True, timeout=60)
+        done = subprocess.run(
+            [sys.executable, "-B", str(SCRIPT), *args, "--root", str(self.root), "--json"],
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
         return done.returncode, json.loads(done.stdout)
 
     def tree(self):
-        return {p.relative_to(self.root).as_posix(): p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        return {
+            p.relative_to(self.root).as_posix(): p.read_bytes()
+            for p in self.root.rglob("*")
+            if p.is_file()
+        }
 
     def create(self, *sites):
         for site in sites:
@@ -36,17 +46,29 @@ class CompleteTests(unittest.TestCase):
         code, result = self.run_setup("complete")
         self.assertEqual((code, result["state"], self.tree()), (0, "unchanged", before))
 
-    def test_missing_files_of_every_website_and_the_schema_copy_are_created_and_nothing_else_changes(self):
+    def test_missing_files_of_every_website_and_the_schema_copy_are_created_and_nothing_else_changes(
+        self,
+    ):
         self.create("demo-a", "demo-b")
         complete = self.tree()
-        for rel in (".project/sites/demo-a/optimize.json", ".project/sites/demo-b/optimize.json", ".project/specs/website.schema.json"):
+        for rel in (
+            ".project/sites/demo-a/optimize.json",
+            ".project/sites/demo-b/optimize.json",
+            ".project/specs/website.schema.json",
+        ):
             (self.root / rel).unlink()
         shutil.rmtree(self.root / ".project" / "sites")
         (self.root / "sites" / "demo-a" / "src" / "pages" / "index.astro").write_text("mine")
         code, result = self.run_setup("complete")
         self.assertEqual((code, result["state"]), (0, "completed"), result)
-        self.assertEqual({c["path"] for c in result["changes"] if c["action"] == "create"},
-                         {".project/sites/demo-a/optimize.json", ".project/sites/demo-b/optimize.json", ".project/specs/website.schema.json"})
+        self.assertEqual(
+            {c["path"] for c in result["changes"] if c["action"] == "create"},
+            {
+                ".project/sites/demo-a/optimize.json",
+                ".project/sites/demo-b/optimize.json",
+                ".project/specs/website.schema.json",
+            },
+        )
         after = self.tree()
         self.assertEqual(after.pop("sites/demo-a/src/pages/index.astro"), b"mine")
         complete.pop("sites/demo-a/src/pages/index.astro")
@@ -74,7 +96,10 @@ class CompleteTests(unittest.TestCase):
         (self.root / ".project" / "website").mkdir()
         before = self.tree()
         code, result = self.run_setup("complete")
-        self.assertEqual((code, result["state"], result["codes"], self.tree()), (1, "invalid", ["PROJECT_EARLIER_FOLDER"], before))
+        self.assertEqual(
+            (code, result["state"], result["codes"], self.tree()),
+            (1, "invalid", ["PROJECT_EARLIER_FOLDER"], before),
+        )
         (self.root / ".project" / "website").rmdir()
         (self.root / ".project" / "specs" / "website.json").write_text("{}")
         before = self.tree()

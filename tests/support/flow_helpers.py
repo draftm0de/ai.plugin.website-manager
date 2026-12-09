@@ -1,16 +1,16 @@
 """Fictional projects and documents for the guided-flow tests."""
-import copy
-import json
+
 import os
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-from tests.support import setup_paths as sp
-from tests.support import setup_helpers as h
 import static_setup
 from site_common import building, flowstate
+
+from tests.support import setup_helpers as h
+from tests.support import setup_paths as sp
 from tests.support.context import CONTEXT
 
 FLOW = sp.ROOT / "skills/_shared/scripts/flow.py"
@@ -34,16 +34,34 @@ def field(value, status="confirmed"):
 
 def brief(**override):
     fields = {
-        "purpose": field("Praxis-Website mit Terminanfrage"), "audience": field("Berufstätige mit Rückenschmerzen in Wien"),
-        "offer": field("Physiotherapie und Rückenkurse"), "message": field("Beweglich bleiben, im eigenen Tempo"),
-        "visitor_action": field("Termin anfragen"), "tone": field("ruhig, klar, persönlich"), "site_language": field("de"),
+        "purpose": field("Praxis-Website mit Terminanfrage"),
+        "audience": field("Berufstätige mit Rückenschmerzen in Wien"),
+        "offer": field("Physiotherapie und Rückenkurse"),
+        "message": field("Beweglich bleiben, im eigenen Tempo"),
+        "visitor_action": field("Termin anfragen"),
+        "tone": field("ruhig, klar, persönlich"),
+        "site_language": field("de"),
         "design_direction": field("hell, großzügig, medizinisch-freundlich"),
-        "palette": field({"name": "Salbei", "colors": {"primary": "#2f6f5e", "background": "#f6f8f5", "accent": "#d98c3f"},
-                          "rationale": "Ruhe und Vertrauen, guter Kontrast"}),
+        "palette": field(
+            {
+                "name": "Salbei",
+                "colors": {"primary": "#2f6f5e", "background": "#f6f8f5", "accent": "#d98c3f"},
+                "rationale": "Ruhe und Vertrauen, guter Kontrast",
+            }
+        ),
     }
     fields.update(override)
-    return {"schema_version": 1, "fields": fields,
-            "palette_proposals": [{"name": "Salbei", "colors": {"primary": "#2f6f5e", "background": "#f6f8f5"}, "rationale": "ruhig"}]}
+    return {
+        "schema_version": 1,
+        "fields": fields,
+        "palette_proposals": [
+            {
+                "name": "Salbei",
+                "colors": {"primary": "#2f6f5e", "background": "#f6f8f5"},
+                "rationale": "ruhig",
+            }
+        ],
+    }
 
 
 def page_a(extra="", lang="de", primary="#2f6f5e"):
@@ -84,7 +102,12 @@ def confirmed_project(domain="demo-a.com"):
     root = project(domain)
     flowstate.brief_save(root, SITE, brief())
     flowstate.brief_confirm(root, SITE, "Ja, das Briefing passt so.")
-    flowstate.direction_choose(root, SITE, "Richtung A: großes Foto, fette Überschrift, viel Weißraum", "Wir nehmen Richtung A.")
+    flowstate.direction_choose(
+        root,
+        SITE,
+        "Richtung A: großes Foto, fette Überschrift, viel Weißraum",
+        "Wir nehmen Richtung A.",
+    )
     flowstate.plan_set(root, SITE, ONE_PAGE, "Eine Seite reicht.")
     return root
 
@@ -99,7 +122,9 @@ def with_variants(domain="demo-a.com"):
 
 def approved_project():
     root = with_variants()
-    flowstate.design_approve(CONTEXT, root, SITE, 1, "B", "Ja, Revision 1 Variante B setzen wir so um.")
+    flowstate.design_approve(
+        CONTEXT, root, SITE, 1, "B", "Ja, Revision 1 Variante B setzen wir so um."
+    )
     return root
 
 
@@ -108,9 +133,14 @@ def index_path(root):
 
 
 def cli(root, *args, tmp=None):
-    import os
     env = {**os.environ, "TMPDIR": str(tmp)} if tmp else None
-    done = subprocess.run([sys.executable, "-I", "-B", str(FLOW), *args, "--root", str(root)], capture_output=True, text=True, timeout=60, env=env)
+    done = subprocess.run(
+        [sys.executable, "-I", "-B", str(FLOW), *args, "--root", str(root)],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        env=env,
+    )
     return done.returncode, done.stdout + done.stderr
 
 

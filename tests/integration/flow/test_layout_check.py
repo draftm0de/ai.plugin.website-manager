@@ -1,5 +1,6 @@
 """R45: the measuring script of `design`, run unchanged in node against a small stand-in for a page. Fictional boxes; a real
 browser's layout is not covered here."""
+
 import json
 import shutil
 import subprocess
@@ -42,15 +43,32 @@ CARD = {"backgroundColor": "rgb(255, 255, 255)"}
 
 
 def card(left, heading_top, **style):
-    return {"tag": "div", "left": left, "top": 0, "w": 300, "h": 230, "style": dict(CARD, **style),
-            "children": [{"tag": "h3", "left": left + 32, "top": heading_top, "w": 200, "h": 30}]}
+    return {
+        "tag": "div",
+        "left": left,
+        "top": 0,
+        "w": 300,
+        "h": 230,
+        "style": dict(CARD, **style),
+        "children": [{"tag": "h3", "left": left + 32, "top": heading_top, "w": 200, "h": 30}],
+    }
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
 class LayoutCheckTests(unittest.TestCase):
     def check(self, children, width=1440, scroll=None, long=False):
-        done = subprocess.run([shutil.which("node"), "-e", STAND_IN, json.dumps({"children": children, "width": width, "scroll": scroll, "long": long}), str(SCRIPT)],
-                              capture_output=True, text=True, timeout=30)
+        done = subprocess.run(
+            [
+                shutil.which("node"),
+                "-e",
+                STAND_IN,
+                json.dumps({"children": children, "width": width, "scroll": scroll, "long": long}),
+                str(SCRIPT),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
         self.assertEqual(done.returncode, 0, done.stderr)
         return [f["kind"] for f in json.loads(done.stdout)["findings"]]
 
@@ -58,11 +76,16 @@ class LayoutCheckTests(unittest.TestCase):
         return [{"tag": "section", "w": 1200, "children": list(cards)}]
 
     def test_headings_of_cards_in_a_row_must_start_at_the_same_height(self):
-        self.assertEqual(self.check(self.row(card(0, 80), card(320, 112))), ["headings-not-aligned"])
+        self.assertEqual(
+            self.check(self.row(card(0, 80), card(320, 112))), ["headings-not-aligned"]
+        )
         self.assertEqual(self.check(self.row(card(0, 32), card(320, 34))), [])
 
     def test_cards_in_a_row_need_equal_padding(self):
-        self.assertEqual(self.check(self.row(card(0, 32), card(320, 32, paddingLeft="16px"))), ["padding-differs"])
+        self.assertEqual(
+            self.check(self.row(card(0, 32), card(320, 32, paddingLeft="16px"))),
+            ["padding-differs"],
+        )
 
     def test_sideways_scrolling_and_text_outside_the_window_are_found(self):
         found = self.check([{"tag": "p", "left": 300, "w": 200}], width=375, scroll=500)
@@ -70,7 +93,16 @@ class LayoutCheckTests(unittest.TestCase):
 
     def test_a_header_with_navigation_stays_when_a_long_page_scrolls(self):
         def header(sticky, height=64):
-            return [{"tag": "header", "w": 375, "h": height, "sticky": sticky, "children": [{"tag": "nav", "w": 200, "h": 44}]}]
+            return [
+                {
+                    "tag": "header",
+                    "w": 375,
+                    "h": height,
+                    "sticky": sticky,
+                    "children": [{"tag": "nav", "w": 200, "h": 44}],
+                }
+            ]
+
         self.assertEqual(self.check(header(False), long=True), ["header-scrolls-away"])
         self.assertEqual(self.check(header(True), long=True), [])
         self.assertEqual(self.check(header(False)), [])

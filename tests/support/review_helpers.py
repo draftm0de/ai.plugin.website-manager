@@ -9,6 +9,7 @@ see `tests/contracts/test_review_contract.py` for the comparison with those temp
 fixes are injected by editing that file. A fake `npm` (outside the repository) runs `fx/<script>.sh` and logs every call; it refuses
 `install`, `ci` and everything else but `run`. No real website, no real npm, no network.
 """
+
 import json
 import os
 import shutil
@@ -21,7 +22,7 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
-PLUGIN = ROOT                                          # the repository root is the plugin root
+PLUGIN = ROOT  # the repository root is the plugin root
 SKILL = ROOT / "skills" / "review"
 PY = SKILL / "scripts"
 AUDIT = PY / "audit.py"
@@ -37,17 +38,23 @@ SHORT_A = "Short one."
 SHORT_B = "Also short text here."
 GOOD_A = "Metrics for service A: exposes runtime state so monitoring systems can collect it and dashboards can chart it over time."
 TZ = timezone(timedelta(hours=1))
-COMPONENT = {"name": "fx.test", "path": "sites/fx.test", "type": "astro-static", "title": "fx.test", "aliases": []}
+COMPONENT = {
+    "name": "fx.test",
+    "path": "sites/fx.test",
+    "type": "astro-static",
+    "title": "fx.test",
+    "aliases": [],
+}
 
 FILES = {
-    "fx/build.sh": 'if [ -f src/MUTATE ]; then echo x >> src/touched.txt; fi\n'
-                   'if [ -f src/CREATE ]; then echo x > src/created-by-build.txt; fi\n'
-                   'if [ -f src/BREAK ]; then echo "build exploded" >&2; exit 3; fi\n'
-                   'if [ -f src/LEAK ]; then echo "TOKEN=abc123secret"; fi\n'
-                   'mkdir -p dist && cp src/content.json dist/content.json && echo built\n',
+    "fx/build.sh": "if [ -f src/MUTATE ]; then echo x >> src/touched.txt; fi\n"
+    "if [ -f src/CREATE ]; then echo x > src/created-by-build.txt; fi\n"
+    'if [ -f src/BREAK ]; then echo "build exploded" >&2; exit 3; fi\n'
+    'if [ -f src/LEAK ]; then echo "TOKEN=abc123secret"; fi\n'
+    "mkdir -p dist && cp src/content.json dist/content.json && echo built\n",
     "fx/seo-check.sh": "exec python3 fx/seo.py\n",
     "fx/a11y-check.sh": "exec python3 fx/a11y.py\n",
-    "fx/seo.py": '''import json, os, sys
+    "fx/seo.py": """import json, os, sys
 pages = json.load(open("dist/content.json"))
 if os.path.exists("src/GARBLE_SEO"):
     print("something else entirely"); sys.exit(0)
@@ -62,20 +69,24 @@ if warns: print(f"\\nWarnings ({len(warns)}):\\n- " + "\\n- ".join(warns))
 if errs:
     print(f"\\nErrors ({len(errs)}):\\n- " + "\\n- ".join(errs)); sys.exit(1)
 print("\\nNo errors.")
-''',
-    "fx/a11y.py": '''import json, sys
+""",
+    "fx/a11y.py": """import json, sys
 pages = json.load(open("dist/content.json"))
 errs = [f"{p['url']}: image without alt: <img src=\\"x.png\\">" for p in pages if p.get("alt_missing")]
 print(f"Checked {len(pages)} pages for accessibility.")
 if errs:
     print(f"\\nErrors ({len(errs)}):\\n- " + "\\n- ".join(errs)); sys.exit(1)
 print("\\nNo errors. (Contrast, keyboard use and screen reader output still need a manual check.)")
-''',
+""",
 }
 
 
 def content(**overrides):
-    pages = [{"url": "/", "description": LONG}, {"url": "/a.html", "description": SHORT_A}, {"url": "/b.html", "description": SHORT_B}]
+    pages = [
+        {"url": "/", "description": LONG},
+        {"url": "/a.html", "description": SHORT_A},
+        {"url": "/b.html", "description": SHORT_B},
+    ]
     pages = overrides.get("pages", pages)
     return json.dumps(pages, indent=1) + "\n"
 
@@ -86,7 +97,11 @@ def sh(cwd, *args):
 
 def clean_env(**extra):
     """Environment without PYTHONPATH (and without any checkout hint)."""
-    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP")}
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if k not in ("PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP")
+    }
     env.update(extra)
     return env
 
@@ -106,13 +121,26 @@ class AuditCase(unittest.TestCase):
         (site / "src").mkdir(exist_ok=True)
         (site / "src" / "content.json").write_text(content())
         (site / "src" / "touched.txt").write_text("")
-        (site / "package.json").write_text(json.dumps({"name": "fx", "scripts": {"build": "x", "seo:check": "x", "a11y:check": "x"}}))
+        (site / "package.json").write_text(
+            json.dumps(
+                {"name": "fx", "scripts": {"build": "x", "seo:check": "x", "a11y:check": "x"}}
+            )
+        )
         (site / "package-lock.json").write_text("{}\n")
         (site / ".gitignore").write_text("dist/\nnode_modules/\n.astro/\n")
         (site / "node_modules").mkdir()
         specs = self.root / ".project" / "specs"
         specs.mkdir(parents=True)
-        (specs / "website.json").write_text(json.dumps({"version": 2, "components": [{"name": "fx.test", "path": "sites/fx.test", "type": "astro-static"}]}))
+        (specs / "website.json").write_text(
+            json.dumps(
+                {
+                    "version": 2,
+                    "components": [
+                        {"name": "fx.test", "path": "sites/fx.test", "type": "astro-static"}
+                    ],
+                }
+            )
+        )
         (specs / "website.schema.json").write_text(SCHEMA_FILE.read_text())
         sh(self.root, "git", "init", "-q", "-b", "main")
         sh(self.root, "git", "config", "user.email", "t@example.invalid")
@@ -123,13 +151,18 @@ class AuditCase(unittest.TestCase):
         bin_dir.mkdir()
         self.log = self.tmp / "npm.log"
         self.npm = bin_dir / "npm"
-        self.npm.write_text('#!/bin/sh\n[ "$1" = run ] || { echo "fake npm: refused $*" >> "$FAKE_NPM_LOG"; echo "fake npm: refused $*" >&2; exit 64; }\n'
-                            'echo "$*" >> "$FAKE_NPM_LOG"\ns=$(echo "$2" | tr : -)\nexec sh "./fx/$s.sh"\n')
+        self.npm.write_text(
+            '#!/bin/sh\n[ "$1" = run ] || { echo "fake npm: refused $*" >> "$FAKE_NPM_LOG"; echo "fake npm: refused $*" >&2; exit 64; }\n'
+            'echo "$*" >> "$FAKE_NPM_LOG"\ns=$(echo "$2" | tr : -)\nexec sh "./fx/$s.sh"\n'
+        )
         self.npm.chmod(0o755)
         node = bin_dir / "node"
         node.write_text("#!/bin/sh\necho v22.23.4\n")
         node.chmod(0o755)
-        patcher = mock.patch.dict(os.environ, {"FAKE_NPM_LOG": str(self.log), "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}"})
+        patcher = mock.patch.dict(
+            os.environ,
+            {"FAKE_NPM_LOG": str(self.log), "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}"},
+        )
         patcher.start()
         self.addCleanup(patcher.stop)
         self.site = site
@@ -141,19 +174,25 @@ class AuditCase(unittest.TestCase):
 
     def audit(self, minutes=0, **kw):
         import audit
+
         return audit.do_audit(self.root, COMPONENT, npm=str(self.npm), now=self.now(minutes), **kw)
 
     def decide(self, ids, status, **kw):
         import audit
+
         return audit.do_decide(self.root, COMPONENT, ids, status, **kw)
 
     def apply(self, ids, minutes=0, **kw):
         import audit
-        return audit.do_apply(self.root, COMPONENT, ids, npm=str(self.npm), now=self.now(minutes), **kw)
+
+        return audit.do_apply(
+            self.root, COMPONENT, ids, npm=str(self.npm), now=self.now(minutes), **kw
+        )
 
     def state(self):
         import store
         import worklist
+
         text, _ = store.read_worklist(self.root, "fx.test")
         return worklist.parse(text, "fx.test")
 
@@ -170,6 +209,7 @@ class AuditCase(unittest.TestCase):
 
     def tracked_hashes(self):
         import audit
+
         return audit.source_state(self.root, audit.own_files("fx.test"))["hashes"]
 
     def state_dir(self):
@@ -183,11 +223,25 @@ class AuditCase(unittest.TestCase):
         return self.optimize_file().read_bytes() if self.optimize_file().is_file() else None
 
     def proposal_for(self, text_new, old=SHORT_A):
-        return {"summary": "Rewrite the description", "kind": "draft", "current": old, "proposed": text_new,
-                "edit": {"file": "sites/fx.test/src/content.json", "find": f'"description": "{old}"', "replace": f'"description": "{text_new}"'}}
+        return {
+            "summary": "Rewrite the description",
+            "kind": "draft",
+            "current": old,
+            "proposed": text_new,
+            "edit": {
+                "file": "sites/fx.test/src/content.json",
+                "find": f'"description": "{old}"',
+                "replace": f'"description": "{text_new}"',
+            },
+        }
 
     def cli(self, *args, cwd=None, env=None):
         """Run the real entry point `audit.py` as a process against the fixture repository."""
-        done = subprocess.run([sys.executable, "-B", str(AUDIT), "--root", str(self.root), *args], capture_output=True, text=True,
-                              cwd=cwd or self.tmp, env=env or os.environ.copy())
+        done = subprocess.run(
+            [sys.executable, "-B", str(AUDIT), "--root", str(self.root), *args],
+            capture_output=True,
+            text=True,
+            cwd=cwd or self.tmp,
+            env=env or os.environ.copy(),
+        )
         return done.returncode, done.stdout + done.stderr

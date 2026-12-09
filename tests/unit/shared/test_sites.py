@@ -1,15 +1,17 @@
 """Site selection: never guessed; unknown = a stop with a catalogue code, ambiguous = ASK with options."""
+
+import tempfile
 import unittest
 from pathlib import Path
-import tempfile
 
 from tests.support import projects as P
 
 P.use_shared_scripts()
-from site_common import sites  # noqa: E402
 import website_messages  # noqa: E402
 from messages_base import Failure  # noqa: E402
+from site_common import sites  # noqa: E402
 from site_common.errors import Ask  # noqa: E402
+
 from tests.support.context import CONTEXT  # noqa: E402
 
 
@@ -23,7 +25,9 @@ class ResolveTests(unittest.TestCase):
 
     def test_defaults_filled(self):
         second = self.components[1]
-        self.assertEqual((second["title"], second["port"], second["aliases"]), ("beta.example", 4322, []))
+        self.assertEqual(
+            (second["title"], second["port"], second["aliases"]), ("beta.example", 4322, [])
+        )
 
     def test_a_part_of_a_name_is_not_a_name(self):
         for q in ["beta", "alph", ".example", "a"]:
@@ -52,7 +56,10 @@ class ResolveTests(unittest.TestCase):
         self.assertEqual(self.name(cwd=cwd), "beta.example")
 
     def test_query_beats_working_directory(self):
-        self.assertEqual(self.name(query="alpha.example", cwd=self.root / "sites" / "beta.example"), "alpha.example")
+        self.assertEqual(
+            self.name(query="alpha.example", cwd=self.root / "sites" / "beta.example"),
+            "alpha.example",
+        )
 
     def test_last_used_needs_confirmation(self):
         self.assertTrue(sites.resolve(self.components, self.root, last="alpha.example")["confirm"])
@@ -60,12 +67,17 @@ class ResolveTests(unittest.TestCase):
     def test_nothing_known_asks_with_all_sites(self):
         with self.assertRaises(Ask) as ctx:
             self.name()
-        self.assertEqual([o["name"] for o in ctx.exception.options], ["alpha.example", "beta.example"])
+        self.assertEqual(
+            [o["name"] for o in ctx.exception.options], ["alpha.example", "beta.example"]
+        )
 
     def test_single_site_needs_no_question(self):
         root = P.make_project(P.ONE_SITE, ("alpha.example",))
         result = sites.resolve(sites.load(CONTEXT, root), root)
-        self.assertEqual((result["component"]["name"], result["reason"], result["confirm"]), ("alpha.example", "only site", False))
+        self.assertEqual(
+            (result["component"]["name"], result["reason"], result["confirm"]),
+            ("alpha.example", "only site", False),
+        )
 
     def test_missing_manifest_stops_and_names_the_setup_skill(self):
         with self.assertRaises(Failure) as ctx:
@@ -75,10 +87,15 @@ class ResolveTests(unittest.TestCase):
         self.assertIn("/website-manager:setup", text)
 
     def test_invalid_manifest_stops_before_any_selection(self):
-        root = P.make_project({"version": 2, "components": [{**P.component("a.example"), "type": "astro"}]}, ("a.example",))
+        root = P.make_project(
+            {"version": 2, "components": [{**P.component("a.example"), "type": "astro"}]},
+            ("a.example",),
+        )
         with self.assertRaises(Failure) as ctx:
             sites.load(CONTEXT, root)
-        self.assertEqual((ctx.exception.code, ctx.exception.facts["value"]), ("SITE_LIST_KIND", "astro"))
+        self.assertEqual(
+            (ctx.exception.code, ctx.exception.facts["value"]), ("SITE_LIST_KIND", "astro")
+        )
 
     def test_empty_component_list_stops(self):
         root = P.make_project({"version": 2, "components": []}, ())
@@ -94,6 +111,7 @@ class ErrorClassTests(unittest.TestCase):
     def test_stop_and_ask_are_distinct_exceptions(self):
         self.assertFalse(issubclass(Failure, Ask) or issubclass(Ask, Failure))
         from site_common import errors
+
         self.assertEqual((errors.EXIT_OK, errors.EXIT_STOP, errors.EXIT_ASK), (0, 1, 2))
 
 

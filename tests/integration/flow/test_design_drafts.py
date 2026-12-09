@@ -1,15 +1,17 @@
 """R42-R44: where drafts live, the three directions before a design, and what is remembered about a website.
 Fictional projects; structural behaviour only, no statement about design quality."""
+
 import json
 import shutil
 import subprocess
 import unittest
 
-from tests.support import flow_helpers as f
-from tests.support.context import CONTEXT
+from messages_base import Failure
 from site_common import flowstate
 from site_common.project_layout import require_current_layout
-from messages_base import Failure
+
+from tests.support import flow_helpers as f
+from tests.support.context import CONTEXT
 
 SITE = f.SITE
 
@@ -43,7 +45,12 @@ class DraftsPlaceTests(unittest.TestCase):
         self.assertTrue((drafts(root) / "r001" / "A.html").is_file())
         self.assertFalse((root / ".project/sites" / SITE / "design").exists())
         subprocess.run(["git", "init", "-q", str(root)], check=True)
-        listed = subprocess.run(["git", "-C", str(root), "status", "--porcelain", "-uall"], capture_output=True, text=True, check=True).stdout
+        listed = subprocess.run(
+            ["git", "-C", str(root), "status", "--porcelain", "-uall"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
         self.assertNotIn(".drafts", listed)
 
     def test_an_existing_ignore_file_of_the_drafts_is_kept(self):
@@ -86,7 +93,9 @@ class DraftsPlaceTests(unittest.TestCase):
         f.build(root)
         shutil.rmtree(root / ".drafts")
         derived = status(root)
-        self.assertEqual((derived["design"]["state"], derived["implementation"]["state"]), ("approved", "done"))
+        self.assertEqual(
+            (derived["design"]["state"], derived["implementation"]["state"]), ("approved", "done")
+        )
 
     def test_one_missing_file_of_a_present_revision_is_still_damage(self):
         root = f.with_variants()
@@ -112,7 +121,9 @@ class DirectionTests(unittest.TestCase):
         result = flowstate.directions_check(CONTEXT, root, SITE)
         self.assertEqual((result["state"], result["directions"]), ("checked", ["A", "B", "C"]))
         self.assertIn('src="C.html"', (root / result["comparison"]).read_text())
-        self.assertEqual(status(root)["design"]["state"], "missing")      # directions are never a revision
+        self.assertEqual(
+            status(root)["design"]["state"], "missing"
+        )  # directions are never a revision
 
     def test_directions_follow_the_prototype_rules_and_differ(self):
         root = undecided_project()
@@ -131,16 +142,25 @@ class DirectionTests(unittest.TestCase):
         root = undecided_project()
         with self.assertRaises(Failure):
             flowstate.direction_choose(root, SITE, "Layout von A", "")
-        flowstate.direction_choose(root, SITE, "Layout von A, Schrift von C", "Nimm das Layout von A mit der Schrift von C.")
+        flowstate.direction_choose(
+            root,
+            SITE,
+            "Layout von A, Schrift von C",
+            "Nimm das Layout von A mit der Schrift von C.",
+        )
         flowstate.plan_set(root, SITE, f.ONE_PAGE, "Eine Seite.")
-        self.assertEqual(flowstate.design_new(CONTEXT, root, SITE)["direction"], "Layout von A, Schrift von C")
+        self.assertEqual(
+            flowstate.design_new(CONTEXT, root, SITE)["direction"], "Layout von A, Schrift von C"
+        )
 
 
 class SampleTextTests(unittest.TestCase):
     def test_directions_and_revisions_say_that_their_texts_are_samples(self):
         root = f.confirmed_project()
         flowstate.design_new(CONTEXT, root, SITE)
-        f.write_variants(root, 1, a=f.page_a().replace("<p data-sample-text>Beispieltext</p>", ""), names=("A",))
+        f.write_variants(
+            root, 1, a=f.page_a().replace("<p data-sample-text>Beispieltext</p>", ""), names=("A",)
+        )
         with self.assertRaises(Failure) as stop:
             flowstate.design_register(root, SITE, 1)
         self.assertIn("data-sample-text", stop.exception.facts["detail"])
@@ -167,7 +187,9 @@ class ChangedPageTests(unittest.TestCase):
         changed = page.read_bytes()
         code, out = f.cli(root, "status", "--site", SITE, "--skill", "design")
         report = json.loads(out)
-        self.assertEqual((code, report["next_step"], report["page_changed"]), (0, "design", True), out)
+        self.assertEqual(
+            (code, report["next_step"], report["page_changed"]), (0, "design", True), out
+        )
         self.assertNotIn("message", report)
         code, out = f.cli(root, "status", "--site", SITE, "--skill", "start")
         self.assertEqual(json.loads(out)["code"], "PAGE_CHANGED", out)
@@ -179,12 +201,21 @@ class ChangedPageTests(unittest.TestCase):
         self.assertTrue(json.loads(out).get("page_changed"), out)
 
 
-OWN = {"name": "Nacht", "colors": {"primary": "#1a2b4c", "background": "#faf7f0"}, "rationale": "ruhig und seriös"}
+OWN = {
+    "name": "Nacht",
+    "colors": {"primary": "#1a2b4c", "background": "#faf7f0"},
+    "rationale": "ruhig und seriös",
+}
 
 
-HYBRID = {"structure": "hybrid", "pages": [{"path": "/", "title": "Start", "template": "start"},
-                                           {"path": "/ruecken/", "title": "Rücken", "template": "detail"},
-                                           {"path": "/reha/", "title": "Reha", "template": "detail"}]}
+HYBRID = {
+    "structure": "hybrid",
+    "pages": [
+        {"path": "/", "title": "Start", "template": "start"},
+        {"path": "/ruecken/", "title": "Rücken", "template": "detail"},
+        {"path": "/reha/", "title": "Reha", "template": "detail"},
+    ],
+}
 
 
 class PagePlanTests(unittest.TestCase):
@@ -205,10 +236,19 @@ class PagePlanTests(unittest.TestCase):
     def test_a_plan_must_hold_together_and_needs_the_persons_words(self):
         root = f.confirmed_project()
         start = f.ONE_PAGE["pages"][0]
-        for plan in ({"structure": "onepage", "pages": HYBRID["pages"]}, {"structure": "hybrid", "pages": [start]},
-                     {"structure": "multipage", "pages": [start, {"path": "x", "title": "X", "template": "detail"}]},
-                     {"structure": "multipage", "pages": [start, {"path": "/x/", "title": "X", "template": "start"}]},
-                     {"structure": "tree", "pages": [start]}):
+        for plan in (
+            {"structure": "onepage", "pages": HYBRID["pages"]},
+            {"structure": "hybrid", "pages": [start]},
+            {
+                "structure": "multipage",
+                "pages": [start, {"path": "x", "title": "X", "template": "detail"}],
+            },
+            {
+                "structure": "multipage",
+                "pages": [start, {"path": "/x/", "title": "X", "template": "start"}],
+            },
+            {"structure": "tree", "pages": [start]},
+        ):
             with self.subTest(plan=plan["structure"]), self.assertRaises(Failure) as stop:
                 flowstate.plan_set(root, SITE, plan, "ja")
             self.assertEqual(stop.exception.code, "PLAN_INVALID")
@@ -262,7 +302,9 @@ class ColourTests(unittest.TestCase):
         with self.assertRaises(Failure) as stop:
             flowstate.direction_choose(root, SITE, "Richtung B", "B bitte.")
         self.assertEqual(stop.exception.code, "PALETTE_NEEDED")
-        self.assertTrue(flowstate.direction_choose(root, SITE, "Richtung B", "B bitte.", OWN)["brief_changed"])
+        self.assertTrue(
+            flowstate.direction_choose(root, SITE, "Richtung B", "B bitte.", OWN)["brief_changed"]
+        )
         brief = json.loads((root / ".project/sites" / SITE / "brief.json").read_text())
         self.assertEqual(brief["fields"]["palette"]["value"], OWN)
         self.assertEqual(status(root)["brief"]["state"], "confirmed")
@@ -280,12 +322,23 @@ class ColourTests(unittest.TestCase):
 class KnowledgeTests(unittest.TestCase):
     def test_a_confirmed_fact_is_kept_and_reported_to_later_work(self):
         root = f.confirmed_project()
-        flowstate.knowledge_add(root, SITE, "Es gibt kein Team.", "Ja, ich habe grundsätzlich kein Team.")
-        self.assertEqual(flowstate.knowledge_add(root, SITE, "Es gibt kein Team.", "ja")["state"], "unchanged")
-        self.assertEqual(flowstate.design_new(CONTEXT, root, SITE)["knowledge"], ["Es gibt kein Team."])
+        flowstate.knowledge_add(
+            root, SITE, "Es gibt kein Team.", "Ja, ich habe grundsätzlich kein Team."
+        )
+        self.assertEqual(
+            flowstate.knowledge_add(root, SITE, "Es gibt kein Team.", "ja")["state"], "unchanged"
+        )
+        self.assertEqual(
+            flowstate.design_new(CONTEXT, root, SITE)["knowledge"], ["Es gibt kein Team."]
+        )
         code, out = f.cli(root, "status", "--site", SITE)
         self.assertEqual((code, json.loads(out)["knowledge"]), (0, ["Es gibt kein Team."]), out)
-        self.assertEqual(flowstate.knowledge_remove(root, SITE, "Es gibt kein Team.", "Doch, jetzt schon.")["facts"], [])
+        self.assertEqual(
+            flowstate.knowledge_remove(root, SITE, "Es gibt kein Team.", "Doch, jetzt schon.")[
+                "facts"
+            ],
+            [],
+        )
 
     def test_nothing_is_remembered_without_the_persons_words(self):
         root = f.confirmed_project()

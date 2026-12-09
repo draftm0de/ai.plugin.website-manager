@@ -1,11 +1,12 @@
 """preview stops: state and exit code (R10, R11) and the finished message of each (R7)."""
+
 import socket
 import unittest
 from unittest import mock
 
-from tests.support import preview_helpers as helpers
-from tests.support.preview_process import ControlBase, run
 import control
+
+from tests.support.preview_process import ControlBase, run
 
 
 class StateAndExitTests(ControlBase):
@@ -41,10 +42,14 @@ class MessageTests(ControlBase):
     def test_needs_install_names_the_command_in_a_block_in_both_languages(self):
         root = self.project()
         (root / "sites" / "site.test" / "node_modules").rmdir()
-        for language, start in (("en", "The preview action could not be completed, because "),
-                                ("de", "Die Aktion preview konnte nicht abgeschlossen werden, weil ")):
+        for language, start in (
+            ("en", "The preview action could not be completed, because "),
+            ("de", "Die Aktion preview konnte nicht abgeschlossen werden, weil "),
+        ):
             code, out = run(root, "start", "--language", language)
-            self.assertEqual((out["state"], out["code"]), ("needs-install", "PREVIEW_NEEDS_INSTALL"), out)
+            self.assertEqual(
+                (out["state"], out["code"]), ("needs-install", "PREVIEW_NEEDS_INSTALL"), out
+            )
             first, request, block, then = out["message"].split("\n\n")
             self.assertTrue(first.startswith(start), out["message"])
             self.assertTrue(request.endswith(":"), out["message"])
@@ -59,7 +64,9 @@ class MessageTests(ControlBase):
             listener.listen()
             code, out = run(root, "start")
         self.assertEqual((code, out["state"]), (1, "port-conflict"), out)
-        self.assertTrue(out["message"].startswith("The preview action was stopped, because "), out["message"])
+        self.assertTrue(
+            out["message"].startswith("The preview action was stopped, because "), out["message"]
+        )
         self.assertIn("only the preview entry in .claude/launch.json was written", out["message"])
 
     def test_a_stop_after_the_launch_entry_was_written_says_so(self):
@@ -67,6 +74,7 @@ class MessageTests(ControlBase):
 
         def unsafe(*_args):
             raise control.UnsafeState("planted", self.tmp / "log")
+
         with mock.patch.object(control, "open_log", unsafe):
             code, out = run(root, "start")
         self.assertEqual((code, out["state"]), (1, "unsafe-state"), out)
@@ -83,7 +91,12 @@ class MessageTests(ControlBase):
     def test_a_stop_before_the_site_is_read_is_a_finished_message(self):
         code, out = run(self.project(), "start", "--timeout", "nan", "--language", "de")
         self.assertEqual(code, 1)
-        self.assertTrue(out.startswith("Die Aktion preview konnte nicht abgeschlossen werden, weil die Wartezeit 'nan' "), out)
+        self.assertTrue(
+            out.startswith(
+                "Die Aktion preview konnte nicht abgeschlossen werden, weil die Wartezeit 'nan' "
+            ),
+            out,
+        )
 
     def test_a_page_that_does_not_answer_is_named(self):
         code, out = run(self.project(), "inspect", "--expect", "Hello")

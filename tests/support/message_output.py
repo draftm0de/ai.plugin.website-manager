@@ -1,4 +1,5 @@
 """Reading the output of a script that stopped: what the message cannot say may stand before it as `{"code", "detail"}`."""
+
 import json
 
 

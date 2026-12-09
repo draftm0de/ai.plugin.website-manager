@@ -8,6 +8,7 @@ symlink, the file is replaced only through a private temp file in the same folde
 updates are serialised by an exclusively created lock file, and a changed file is detected by its
 SHA-256. No run leaves a further file behind.
 """
+
 import hashlib
 import os
 import re
@@ -39,13 +40,13 @@ def _no_symlinks(root: Path, target: Path):
     for part in target.relative_to(root).parts:
         current = current / part
         if current.is_symlink():
-            raise Failure('REPORT_LINK', path=str(current))
+            raise Failure("REPORT_LINK", path=str(current))
 
 
 def site_root(root: Path, site: str, create: bool = False) -> Path:
     """.project/sites/<site>/ after validating the name and every component; optionally create it."""
     if not isinstance(site, str) or not SITE_RE.match(site) or ".." in site:
-        raise Failure('SITE_NAME_UNUSABLE', value=site)
+        raise Failure("SITE_NAME_UNUSABLE", value=site)
     root = root.resolve()
     target = root / project_layout.BASE / site
     _no_symlinks(root, target)
@@ -54,13 +55,13 @@ def site_root(root: Path, site: str, create: bool = False) -> Path:
         for part in target.relative_to(root).parts:
             current = current / part
             if current.is_symlink():
-                raise Failure('REPORT_LINK', path=str(current))
+                raise Failure("REPORT_LINK", path=str(current))
             current.mkdir(exist_ok=True)
             if not current.is_dir():
-                raise Failure('REPORT_NOT_FOLDER', path=str(current))
+                raise Failure("REPORT_NOT_FOLDER", path=str(current))
     resolved = target.resolve()
     if root not in resolved.parents and resolved != root:
-        raise Failure('REPORT_OUTSIDE', path=str(resolved))
+        raise Failure("REPORT_OUTSIDE", path=str(resolved))
     return target
 
 
@@ -77,18 +78,20 @@ def read_worklist(root: Path, site: str):
     if not path.exists():
         return None, None
     if not path.is_file():
-        raise Failure('FILE_NOT_REGULAR', path=str(path))
+        raise Failure("FILE_NOT_REGULAR", path=str(path))
     try:
-        text = path.read_bytes().decode("utf-8")     # no newline translation: the text is compared byte for byte
+        text = path.read_bytes().decode(
+            "utf-8"
+        )  # no newline translation: the text is compared byte for byte
     except (OSError, UnicodeDecodeError) as error:
-        raise Failure('WORKLIST_UNREADABLE', path=str(path), more=str(error)) from error
+        raise Failure("WORKLIST_UNREADABLE", path=str(path), more=str(error)) from error
     return text, sha256_text(text)
 
 
 def _private_tmp(directory: Path, prefix: str, text: str) -> Path:
     fd, name = tempfile.mkstemp(prefix=prefix, suffix=".tmp", dir=directory)
     try:
-        with os.fdopen(fd, "wb") as handle:           # byte-exact: the text is stored exactly as rendered
+        with os.fdopen(fd, "wb") as handle:  # byte-exact: the text is stored exactly as rendered
             handle.write(text.encode("utf-8"))
             handle.flush()
             os.fsync(handle.fileno())
@@ -110,7 +113,7 @@ class Lock:
         try:
             fd = os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
         except FileExistsError:
-            raise Conflict('WORKLIST_LOCKED', path=str(self.path))
+            raise Conflict("WORKLIST_LOCKED", path=str(self.path))
         with os.fdopen(fd, "w") as handle:
             handle.write(f"pid={os.getpid()} time={time.strftime('%Y-%m-%dT%H:%M:%S%z')}\n")
         self.held = True
@@ -127,7 +130,11 @@ def replace_worklist(root: Path, site: str, text: str, expected_sha):
     path = worklist_path(root, site)
     current, sha = read_worklist(root, site)
     if sha != expected_sha:
-        raise Conflict('WORKLIST_CHANGED', path=str(path), detail=f"expected {str(expected_sha)[:12]}, found {str(sha)[:12]}")
+        raise Conflict(
+            "WORKLIST_CHANGED",
+            path=str(path),
+            detail=f"expected {str(expected_sha)[:12]}, found {str(sha)[:12]}",
+        )
     tmp = _private_tmp(path.parent, ".optimize-", text)
     try:
         os.replace(tmp, path)

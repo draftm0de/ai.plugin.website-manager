@@ -1,4 +1,5 @@
 """Helpers for the static setup tests: temporary repositories (no origin), snapshots, fake runner."""
+
 import hashlib
 import json
 import os
@@ -6,11 +7,14 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from tests.support import setup_paths as helpers
 import static_setup  # noqa: E402  (importable after setup_paths)
+
+from tests.support import setup_paths as helpers
 from tests.support.context import CONTEXT  # noqa: E402
 
-SCHEMA_FOREIGN = helpers.OLDER_SCHEMA   # a schema copy that is not the plugin schema (older, foreign): never replaced automatically
+SCHEMA_FOREIGN = (
+    helpers.OLDER_SCHEMA
+)  # a schema copy that is not the plugin schema (older, foreign): never replaced automatically
 SITE_GITIGNORE = "dist/\n.astro/\nnode_modules/\n"
 
 
@@ -56,15 +60,21 @@ def record_of(root: Path) -> dict:
     return json.loads((root / ".project" / "specs" / "website.managed.json").read_text())
 
 
-def make_static_site(root: Path, domain="adopted.example", scripts=None, gitignore=SITE_GITIGNORE, extra=None):
+def make_static_site(
+    root: Path, domain="adopted.example", scripts=None, gitignore=SITE_GITIGNORE, extra=None
+):
     """An existing static Astro folder as a person would have it (no Docker files, not from the template)."""
     site = root / "sites" / domain
     (site / "src" / "pages").mkdir(parents=True)
     scripts = {"build": "astro build", "check": "echo ok"} if scripts is None else scripts
-    (site / "package.json").write_text(json.dumps({"name": domain, "version": "1.0.0", "scripts": scripts}, indent=2) + "\n")
+    (site / "package.json").write_text(
+        json.dumps({"name": domain, "version": "1.0.0", "scripts": scripts}, indent=2) + "\n"
+    )
     (site / ".gitignore").write_text(gitignore)
     (site / "src" / "pages" / "index.astro").write_text("<h1>Hello</h1>\n")
-    (site / "astro.config.mjs").write_text("export default {};\n")      # no `site`: consistent with a manifest entry without a domain
+    (site / "astro.config.mjs").write_text(
+        "export default {};\n"
+    )  # no `site`: consistent with a manifest entry without a domain
     for rel, text in (extra or {}).items():
         (site / rel).parent.mkdir(parents=True, exist_ok=True)
         (site / rel).write_text(text)
@@ -73,6 +83,7 @@ def make_static_site(root: Path, domain="adopted.example", scripts=None, gitigno
 
 class FakeRunner:
     """Replaces npm. results: {'install'|'build'|'check': (ran, exit, output)}. A passing build creates dist/."""
+
     NAMES = {"npm install": "install", "npm run build": "build", "npm run check": "check"}
 
     def __init__(self, **results):
@@ -93,5 +104,6 @@ class FakeRunner:
 
 class NoRun:
     """Runner that fails the test when it is called (plan must never install or build)."""
+
     def __call__(self, argv, cwd):
         raise AssertionError(f"command must not run: {argv}")

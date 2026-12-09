@@ -3,11 +3,12 @@
 Output samples are fictional. The message formats of the real check scripts that `setup` ships are compared in
 `test_findings_templates.py`; neither proves equality with any real website's scripts.
 """
+
 import unittest
 
-from tests.support import review_helpers  # noqa: F401  (puts the skill's scripts and site_common on sys.path)
 import findings as fx
 
+from tests.support import review_helpers  # noqa: F401  (puts the skill's scripts and site_common on sys.path)
 
 SEO_WARNINGS = """
 > alpha-site@0.0.1 seo:check
@@ -48,10 +49,12 @@ class ParseTests(unittest.TestCase):
 
     def test_exit_code_must_agree_with_text(self):
         clean = "Checked 1 pages.\n\nNo errors.\n"
-        self.assertEqual(fx.parse_output(clean, 1)["status"], "unparsed")      # exit 1 without listed errors
+        self.assertEqual(
+            fx.parse_output(clean, 1)["status"], "unparsed"
+        )  # exit 1 without listed errors
         bad = "Checked 1 pages.\n\nErrors (1):\n- /a: x\n"
-        self.assertEqual(fx.parse_output(bad, 0)["status"], "unparsed")        # errors listed but exit 0
-        self.assertEqual(fx.parse_output(clean, 2)["status"], "unparsed")      # undefined exit code
+        self.assertEqual(fx.parse_output(bad, 0)["status"], "unparsed")  # errors listed but exit 0
+        self.assertEqual(fx.parse_output(clean, 2)["status"], "unparsed")  # undefined exit code
         self.assertEqual(fx.parse_output(clean, None)["status"], "unparsed")
 
     def test_announced_count_must_match(self):
@@ -92,20 +95,36 @@ class ClassifyTests(unittest.TestCase):
 
     def test_global_and_duplicate_messages(self):
         r = fx.classify("seo", fx.ERROR, "missing /robots.txt")
-        self.assertEqual((r["criterion"], r["location"], r["detail"]), ("seo.site-file-missing", fx.GLOBAL, "/robots.txt"))
+        self.assertEqual(
+            (r["criterion"], r["location"], r["detail"]),
+            ("seo.site-file-missing", fx.GLOBAL, "/robots.txt"),
+        )
         d = fx.classify("seo", fx.ERROR, 'duplicate title/description "Hi" on: /b.html, /a.html')
-        self.assertEqual((d["criterion"], d["location"]), ("seo.duplicate-title-description", "/a.html, /b.html"))
+        self.assertEqual(
+            (d["criterion"], d["location"]), ("seo.duplicate-title-description", "/a.html, /b.html")
+        )
 
     def test_same_identity_is_merged_with_count(self):
-        parsed = {"errors": ["/p: button without accessible name", "/p: button without accessible name"], "warnings": []}
+        parsed = {
+            "errors": ["/p: button without accessible name", "/p: button without accessible name"],
+            "warnings": [],
+        }
         merged = fx.collect("a11y", parsed)
         self.assertEqual(len(merged), 1)
         self.assertEqual(merged[0]["occurrences"], 2)
 
     def test_error_and_warning_classes_are_kept_apart(self):
-        merged = fx.collect("seo", {"errors": ["/a: missing meta description"], "warnings": ["/a: description is short (3, aim for 120 to 160)"]})
-        self.assertEqual({m["criterion"]: m["class"] for m in merged},
-                         {"seo.description-missing": fx.ERROR, "seo.description-too-short": fx.WARNING})
+        merged = fx.collect(
+            "seo",
+            {
+                "errors": ["/a: missing meta description"],
+                "warnings": ["/a: description is short (3, aim for 120 to 160)"],
+            },
+        )
+        self.assertEqual(
+            {m["criterion"]: m["class"] for m in merged},
+            {"seo.description-missing": fx.ERROR, "seo.description-too-short": fx.WARNING},
+        )
 
     def test_every_pattern_criterion_has_catalog_entry(self):
         for _, _, criterion, _ in fx.PATTERNS:
@@ -121,6 +140,7 @@ class SourceFileTests(unittest.TestCase):
     def setUp(self):
         import tempfile
         from pathlib import Path
+
         self.root = Path(tempfile.mkdtemp()).resolve()
         pages = self.root / "sites" / "s" / "src" / "pages"
         pages.mkdir(parents=True)
@@ -129,8 +149,12 @@ class SourceFileTests(unittest.TestCase):
         self.addCleanup(__import__("shutil").rmtree, self.root, True)
 
     def test_only_existing_files_are_named(self):
-        self.assertEqual(fx.source_files(self.root, "sites/s", "/"), ["sites/s/src/pages/index.astro"])
-        self.assertEqual(fx.source_files(self.root, "sites/s", "/about.html"), ["sites/s/src/pages/about.astro"])
+        self.assertEqual(
+            fx.source_files(self.root, "sites/s", "/"), ["sites/s/src/pages/index.astro"]
+        )
+        self.assertEqual(
+            fx.source_files(self.root, "sites/s", "/about.html"), ["sites/s/src/pages/about.astro"]
+        )
         self.assertEqual(fx.source_files(self.root, "sites/s", "/missing.html"), [])
         self.assertEqual(fx.source_files(self.root, "sites/s", fx.GLOBAL), [])
 

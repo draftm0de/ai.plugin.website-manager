@@ -3,11 +3,12 @@ on PATH, temporary projects and a private state dir per test. No real site, no n
 
 Cleanup runs after failed assertions too and signals a process only when its current identity (PID, start time, process group or a
 marker in its command line) still equals what the test recorded when the test itself started it."""
+
 import io
 import json
 import os
-import signal
 import shutil
+import signal
 import socket
 import stat
 import sys
@@ -18,8 +19,9 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from tests.support import preview_helpers as helpers
 import control  # noqa: E402  (importable after preview_helpers set up sys.path)
+
+from tests.support import preview_helpers as helpers
 from tests.support.context import CONTEXT  # noqa: E402
 
 FAKE_NPM = '''#!PYTHON
@@ -56,7 +58,12 @@ def free_port():
 
 
 def manifest(port):
-    return {"version": 2, "components": [{**helpers._static("site.test", title="Site", port=port), "domain": "site.test"}]}
+    return {
+        "version": 2,
+        "components": [
+            {**helpers._static("site.test", title="Site", port=port), "domain": "site.test"}
+        ],
+    }
 
 
 def run(root, verb, *argv):
@@ -79,18 +86,25 @@ class ControlBase(unittest.TestCase):
         npm = self.bin / "npm"
         npm.write_text(FAKE_NPM.replace("PYTHON", sys.executable, 1))
         npm.chmod(npm.stat().st_mode | stat.S_IXUSR)
-        self.tools = self.tmp / "tools"          # only ps and lsof (and nothing else) for tests that need to break them
+        self.tools = (
+            self.tmp / "tools"
+        )  # only ps and lsof (and nothing else) for tests that need to break them
         self.tools.mkdir()
         for name in ("ps", "lsof"):
             (self.tools / name).symlink_to(shutil.which(name))
-        patch = mock.patch.dict(os.environ, {"PATH": f"{self.bin}{os.pathsep}{os.environ['PATH']}",
-                                             "WEBSITE_MANAGER_STATE_DIR": str(self.tmp / "state")})
+        patch = mock.patch.dict(
+            os.environ,
+            {
+                "PATH": f"{self.bin}{os.pathsep}{os.environ['PATH']}",
+                "WEBSITE_MANAGER_STATE_DIR": str(self.tmp / "state"),
+            },
+        )
         patch.start()
         self.addCleanup(patch.stop)
         self.roots = []
         self.listeners = []
-        self.spawned = []                         # (pid, start time) of every dev command this test started
-        self.extra_pids = []                      # (pid, marker that must be in its command line)
+        self.spawned = []  # (pid, start time) of every dev command this test started
+        self.extra_pids = []  # (pid, marker that must be in its command line)
         real_popen = control.subprocess.Popen
 
         def tracking_popen(argv, *a, **kw):
@@ -98,11 +112,12 @@ class ControlBase(unittest.TestCase):
             if isinstance(argv, list) and argv and argv[0] == "npm":
                 self.spawned.append(proc.pid)
             return proc
+
         popen_patch = mock.patch.object(control.subprocess, "Popen", tracking_popen)
         popen_patch.start()
         self.addCleanup(popen_patch.stop)
         self.start_times = {}
-        self.addCleanup(self.cleanup)             # registered last = runs first, also after failed assertions
+        self.addCleanup(self.cleanup)  # registered last = runs first, also after failed assertions
         self.port = free_port()
 
     def project(self, port=None, mode="ok"):
@@ -132,16 +147,22 @@ class ControlBase(unittest.TestCase):
         # records written by this test (state dir is inside self.tmp): identity = pid + start time + process group
         for rf in (self.tmp / "state").glob("*/preview-*.json"):
             try:
-                if not stat.S_ISREG(os.lstat(rf).st_mode):      # a FIFO/link planted by a test must never be opened here
+                if not stat.S_ISREG(
+                    os.lstat(rf).st_mode
+                ):  # a FIFO/link planted by a test must never be opened here
                     continue
                 rec = json.loads(rf.read_text())
                 if not isinstance(rec.get("pid"), int):
                     continue
                 info = control.proc_info(rec["pid"])
-                if info and info["start"] == rec["process_start_time"] and info["pgid"] == rec["pgid"]:
+                if (
+                    info
+                    and info["start"] == rec["process_start_time"]
+                    and info["pgid"] == rec["pgid"]
+                ):
                     control.stop_group(rec["pgid"])
                     self.start_times.pop(rec["pid"], None)
-            except Exception as error:   # keep cleaning
+            except Exception as error:  # keep cleaning
                 problems.append(f"record {rf.name}: {error!r}")
         for pid, start in list(self.start_times.items()):
             info = control.proc_info(pid)
@@ -180,8 +201,8 @@ class AccessSpy:
 
     def __init__(self, *external):
         self.roots = [os.path.realpath(p) for p in external]
-        self.hits = []          # (operation, real path)
-        self.signals = []       # (operation, args)
+        self.hits = []  # (operation, real path)
+        self.signals = []  # (operation, args)
 
     def _inside(self, target):
         try:
@@ -193,6 +214,7 @@ class AccessSpy:
     def __enter__(self):
         import builtins
         import io
+
         spy = self
         originals = {}
 
@@ -206,9 +228,17 @@ class AccessSpy:
                     if hit:
                         spy.hits.append((name, hit))
                 return real(*args, **kwargs)
+
             setattr(owner, name, spied)
 
-        for name, count in (("open", 1), ("unlink", 1), ("remove", 1), ("rmdir", 1), ("replace", 2), ("rename", 2)):
+        for name, count in (
+            ("open", 1),
+            ("unlink", 1),
+            ("remove", 1),
+            ("rmdir", 1),
+            ("replace", 2),
+            ("rename", 2),
+        ):
             wrap(os, name, count)
         wrap(builtins, "open")
         wrap(io, "open")

@@ -2,13 +2,14 @@
 
 Fictional repositories, fake npm. Complements the ported suites `test_audit.py` and `test_store.py`.
 """
+
 import hashlib
 import json
 import os
 
-from tests.support import review_helpers as h
-from messages_base import Failure
 import worklist as wl
+
+from tests.support import review_helpers as h
 from tests.support.message_output import without_detail
 
 
@@ -26,11 +27,18 @@ def raw_tree(root):
 
 class ReadOnlyGuard(h.AuditCase):
     def test_a_new_untracked_file_created_by_the_build_is_a_violation_and_is_not_removed(self):
-        (self.site / "src" / "CREATE").write_text("")                    # makes the fake build create src/created-by-build.txt (untracked)
+        (self.site / "src" / "CREATE").write_text(
+            ""
+        )  # makes the fake build create src/created-by-build.txt (untracked)
         r = self.audit()
         self.assertEqual(r["status"], "readonly-violated", r)
-        self.assertTrue(any("created-by-build.txt" in c for c in r["readonly_violations"]), r["readonly_violations"])
-        self.assertTrue((self.site / "src" / "created-by-build.txt").exists(), "not silently reverted")
+        self.assertTrue(
+            any("created-by-build.txt" in c for c in r["readonly_violations"]),
+            r["readonly_violations"],
+        )
+        self.assertTrue(
+            (self.site / "src" / "created-by-build.txt").exists(), "not silently reverted"
+        )
         self.assertEqual(r["exit_code"], 1)
 
     def test_a_modified_tracked_file_is_a_violation_and_closes_no_finding(self):
@@ -65,6 +73,7 @@ class ReadOnlyGuard(h.AuditCase):
 
     def test_no_git_repository_still_builds_and_checks(self):
         import shutil
+
         shutil.rmtree(self.root / ".git")
         self.assertEqual(self.audit()["status"], "clean-with-warnings")
         self.assertEqual(len(self.npm_calls()), 3)
@@ -87,7 +96,10 @@ class ResultStates(h.AuditCase):
     def test_checks_that_did_not_run_have_no_exit_code(self):
         (self.site / "src" / "BREAK").write_text("")
         r = self.audit()
-        self.assertEqual([(c["exit"], c["complete"]) for c in r["checks"].values()], [(None, False), (None, False)])
+        self.assertEqual(
+            [(c["exit"], c["complete"]) for c in r["checks"].values()],
+            [(None, False), (None, False)],
+        )
 
     def test_unreadable_tool_output_of_one_family_does_not_hide_the_other(self):
         (self.site / "src" / "GARBLE_SEO").write_text("")
@@ -102,21 +114,27 @@ class ResultStates(h.AuditCase):
         h.sh(self.root, "git", "commit", "-qam", "tool missing")
         r = self.audit()
         self.assertEqual(r["status"], "incomplete")
-        self.assertEqual(r["checks"]["seo"]["exit"], 127)                                 # the shell's "not found": not a defined check result
+        self.assertEqual(
+            r["checks"]["seo"]["exit"], 127
+        )  # the shell's "not found": not a defined check result
         self.assertIn("exit code 127 is not a defined result", r["checks"]["seo"]["reason"])
         self.assertFalse(r["checks"]["seo"]["complete"])
         self.assertTrue(r["checks"]["a11y"]["complete"])
 
     def test_the_real_exit_code_wins_over_the_words_of_the_output(self):
         # output claims "No errors." but the process exits 1: unreadable/inconsistent, not clean
-        (self.site / "fx" / "a11y-check.sh").write_text('echo "Checked 1 pages for accessibility."; echo; echo "No errors."; exit 1\n')
+        (self.site / "fx" / "a11y-check.sh").write_text(
+            'echo "Checked 1 pages for accessibility."; echo; echo "No errors."; exit 1\n'
+        )
         h.sh(self.root, "git", "commit", "-qam", "contradiction")
         r = self.audit()
         self.assertEqual(r["status"], "incomplete")
         self.assertEqual(r["checks"]["a11y"]["exit"], 1)
         self.assertIn("output not evaluable", r["checks"]["a11y"]["reason"])
 
-    def test_missing_node_modules_lockfile_and_package_json_are_listed_one_by_one_and_nothing_runs(self):
+    def test_missing_node_modules_lockfile_and_package_json_are_listed_one_by_one_and_nothing_runs(
+        self,
+    ):
         os.rmdir(self.site / "node_modules")
         (self.site / "package-lock.json").unlink()
         r = self.audit()
@@ -129,16 +147,28 @@ class ResultStates(h.AuditCase):
 
 class FindingClasses(h.AuditCase):
     def item(self):
-        return {"criterion": "editorial.home-lead", "location": "/", "title": "Home lead could name the audience",
-                "evidence": "reviewer reading of the page", "proposal": {"summary": "Name the audience", "kind": "opinion"}}
+        return {
+            "criterion": "editorial.home-lead",
+            "location": "/",
+            "title": "Home lead could name the audience",
+            "evidence": "reviewer reading of the page",
+            "proposal": {"summary": "Name the audience", "kind": "opinion"},
+        }
 
     def test_error_warning_and_editorial_are_three_separate_classes(self):
-        self.set_content([{"url": "/", "description": ""}, {"url": "/a.html", "description": h.SHORT_A}], commit=True)
+        self.set_content(
+            [{"url": "/", "description": ""}, {"url": "/a.html", "description": h.SHORT_A}],
+            commit=True,
+        )
         self.audit(editorial=[self.item()])
         classes = {f["id"]: f["class"] for f in self.state()["findings"]}
-        self.assertEqual(sorted(classes.values()), ["editorial-suggestion", "technical-error", "warning"])
+        self.assertEqual(
+            sorted(classes.values()), ["editorial-suggestion", "technical-error", "warning"]
+        )
 
-    def test_editorial_findings_are_never_closed_by_the_absence_of_a_check_and_carry_a_non_machine_method(self):
+    def test_editorial_findings_are_never_closed_by_the_absence_of_a_check_and_carry_a_non_machine_method(
+        self,
+    ):
         self.audit(editorial=[self.item()])
         for i in (1, 2):
             self.audit(minutes=i)
@@ -155,7 +185,12 @@ class FindingClasses(h.AuditCase):
                 (self.site / "src" / "BREAK").write_text("")
             r = self.audit(minutes=ord(mode[0]))
             points = " ".join(r["manual_checks"])
-            for point in ("contrast of text on images", "keyboard use", "screen reader reading", "whether your texts are correct"):
+            for point in (
+                "contrast of text on images",
+                "keyboard use",
+                "screen reader reading",
+                "whether your texts are correct",
+            ):
                 self.assertIn(point, points, (mode, point))
             self.assertNotRegex(points, r"(?i)legal|imprint|privacy")
             self.assertIn("No Lighthouse", r["limits"])
@@ -163,7 +198,9 @@ class FindingClasses(h.AuditCase):
     def test_proposals_promise_no_ranking(self):
         r = self.audit()
         for finding in r["new"]:
-            self.assertNotRegex(json.dumps(finding).lower(), r"rank(s|ing)? (higher|better)|more traffic|guarantee")
+            self.assertNotRegex(
+                json.dumps(finding).lower(), r"rank(s|ing)? (higher|better)|more traffic|guarantee"
+            )
 
 
 class ShowIsReadOnly(h.AuditCase):
@@ -213,13 +250,26 @@ class DamagedWorklistStopsEveryCommandBeforeBuilding(h.AuditCase):
                 kept = self.damage(how)
                 calls = len(self.npm_calls())
                 site_before = self.tracked_hashes()
-                for args in (("audit"), ("show",), ("decide", "SEO-001", "--status", "approved"),
-                             ("apply", "SEO-001")):
+                for args in (
+                    ("audit"),
+                    ("show",),
+                    ("decide", "SEO-001", "--status", "approved"),
+                    ("apply", "SEO-001"),
+                ):
                     code, out = self.cli(*args)
                     self.assertEqual(code, 1, (how, args, out))
-                    self.assertTrue(without_detail(out).startswith("The review action could not be completed, because "), (how, args, out))
+                    self.assertTrue(
+                        without_detail(out).startswith(
+                            "The review action could not be completed, because "
+                        ),
+                        (how, args, out),
+                    )
                     self.assertNotIn("Traceback", out, (how, args))
-                self.assertEqual(len(self.npm_calls()), calls, f"{how}: a build ran although the work list is damaged")
+                self.assertEqual(
+                    len(self.npm_calls()),
+                    calls,
+                    f"{how}: a build ran although the work list is damaged",
+                )
                 self.assertEqual(self.tracked_hashes(), site_before, how)
                 if kept is not None:
                     self.assertEqual(self.path().read_bytes(), kept, how)
@@ -237,5 +287,11 @@ class DamagedWorklistStopsEveryCommandBeforeBuilding(h.AuditCase):
     def test_the_work_list_names_its_format(self):
         self.audit()
         document = json.loads(self.path().read_text())
-        self.assertEqual((document["format"], document["version"], document["site"]), ("website-manager-optimize-worklist", 2, "fx.test"))
-        self.assertEqual(sorted(document), ["checksum", "counters", "findings", "format", "last_run", "site", "version"])
+        self.assertEqual(
+            (document["format"], document["version"], document["site"]),
+            ("website-manager-optimize-worklist", 2, "fx.test"),
+        )
+        self.assertEqual(
+            sorted(document),
+            ["checksum", "counters", "findings", "format", "last_run", "site", "version"],
+        )

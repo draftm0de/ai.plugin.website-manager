@@ -1,4 +1,5 @@
 """Load the manifest and resolve which site is meant. Deterministic, no guessing."""
+
 import json
 from pathlib import Path
 
@@ -16,14 +17,14 @@ def load(context, root: Path) -> list:
     require_current_layout(root)
     file = root / MANIFEST
     if not file.is_file():
-        raise Failure('SITE_LIST_MISSING', path=str(file))
+        raise Failure("SITE_LIST_MISSING", path=str(file))
     data = manifest.load(file)
     errors = manifest.problems(context, data, root / manifest.SPECS / manifest.SCHEMA)
     if errors:
         raise manifest.invalid(file, errors)
     components = data["components"]
     if not components:
-        raise Failure('SITE_LIST_EMPTY', path=str(file))
+        raise Failure("SITE_LIST_EMPTY", path=str(file))
     for index, component in enumerate(components):
         component.setdefault("title", component["name"])
         component.setdefault("aliases", [])
@@ -33,12 +34,24 @@ def load(context, root: Path) -> list:
 
 def _keys(component: dict) -> list:
     path_name = Path(component["path"]).name
-    return [str(k).lower() for k in [component["name"], path_name, component.get("domain"), component["title"], *component["aliases"]] if k]
+    return [
+        str(k).lower()
+        for k in [
+            component["name"],
+            path_name,
+            component.get("domain"),
+            component["title"],
+            *component["aliases"],
+        ]
+        if k
+    ]
 
 
 def _match(components: list, query: str) -> list:
     q = query.strip().lower()
-    return [c for c in components if q in _keys(c)]      # a whole name only: a website is never guessed (R6)
+    return [
+        c for c in components if q in _keys(c)
+    ]  # a whole name only: a website is never guessed (R6)
 
 
 def _label(component: dict) -> dict:
@@ -52,8 +65,10 @@ def resolve(components: list, root: Path, query=None, cwd=None, last=None) -> di
         if len(found) == 1:
             return {"component": found[0], "reason": "named", "confirm": False}
         if not found:
-            raise Failure('SITE_UNKNOWN', query=query, sites=", ".join(c["name"] for c in components))
-        raise Ask('SITE_AMBIGUOUS', [_label(c) for c in found], query=query)
+            raise Failure(
+                "SITE_UNKNOWN", query=query, sites=", ".join(c["name"] for c in components)
+            )
+        raise Ask("SITE_AMBIGUOUS", [_label(c) for c in found], query=query)
     if cwd:
         here = Path(cwd).resolve()
         for c in components:
@@ -65,8 +80,12 @@ def resolve(components: list, root: Path, query=None, cwd=None, last=None) -> di
     if last:
         found = [c for c in components if c["name"] == last]
         if found:
-            return {"component": found[0], "reason": "last used in this conversation", "confirm": True}
-    raise Ask('SITE_WHICH', [_label(c) for c in components])
+            return {
+                "component": found[0],
+                "reason": "last used in this conversation",
+                "confirm": True,
+            }
+    raise Ask("SITE_WHICH", [_label(c) for c in components])
 
 
 def as_json(obj) -> str:

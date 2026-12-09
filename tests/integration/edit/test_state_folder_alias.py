@@ -1,9 +1,10 @@
 """edit: the temp folder is reached through a symbolic link (macOS: /var -> /private/var), reproduced on every host with an
 explicit link as TMPDIR. The own state folder is accepted in both spellings; links inside the backup area stay refused."""
+
 import os
 from pathlib import Path
 
-from tests.support.edit_helpers import EditCase, GOOD
+from tests.support.edit_helpers import GOOD, EditCase
 
 NEW = GOOD.replace("Training twice a week.", "Training three times a week.")
 
@@ -26,7 +27,9 @@ class AliasedTempFolder(EditCase):
         self.assertEqual(self.check(st)[0], 0)
         self.assertEqual(self.edit("diff", "--state", st)[0], 0)
         code, f = self.finish(st, visual=True)
-        self.assertEqual((code, f["outcome"], f["backup"]), (0, "complete", "removed (own folder only)"), f)
+        self.assertEqual(
+            (code, f["outcome"], f["backup"]), (0, "complete", "removed (own folder only)"), f
+        )
         self.assertFalse(Path(st).exists())
 
     def test_the_resolved_spelling_of_the_same_folder_is_accepted(self):
@@ -51,4 +54,5 @@ class AliasedTempFolder(EditCase):
 
 if __name__ == "__main__":
     import unittest
+
     unittest.main()

@@ -27,6 +27,7 @@ Rules: a file is generator-managed only if it is listed here. A file without an 
 content looks like the template. `setup verify` never changes this file. Hashes are written only together with
 the file they describe (same transaction).
 """
+
 import hashlib
 import json
 import re
@@ -100,7 +101,9 @@ def validate(data) -> list:
                 out.append(f"sites[{domain!r}].mode must be 'created' or 'adopted'")
             for key in ("type", "template_version"):
                 if not (isinstance(entry.get(key), str) and entry[key]):
-                    out.append(f"sites[{domain!r}].{key} is required and must be a non-empty string")
+                    out.append(
+                        f"sites[{domain!r}].{key} is required and must be a non-empty string"
+                    )
             tracked = entry.get("files")
             if not isinstance(tracked, dict):
                 out.append(f"sites[{domain!r}].files must be an object")
@@ -112,7 +115,9 @@ def validate(data) -> list:
                 if bad:
                     out.append(f"sites[{domain!r}].files key {rel!r}: {bad}")
                 if not (isinstance(digest, str) and HEX_RE.match(digest)):
-                    out.append(f"sites[{domain!r}].files[{rel!r}] must be a sha256 of 64 lowercase hex characters")
+                    out.append(
+                        f"sites[{domain!r}].files[{rel!r}] must be a sha256 of 64 lowercase hex characters"
+                    )
     return out
 
 
@@ -123,11 +128,19 @@ def load(file: Path) -> dict:
     try:
         data = json.loads(file.read_text(encoding="utf-8"))
     except (json.JSONDecodeError, UnicodeDecodeError, OSError) as error:
-        raise Failure('RECORD_UNREADABLE', path=str(file), detail=f"not valid JSON ({error})") from error
+        raise Failure(
+            "RECORD_UNREADABLE", path=str(file), detail=f"not valid JSON ({error})"
+        ) from error
     problems = validate(data)
     if problems:
-        shown = "\n  ".join(problems[:10]) + (f"\n  ... and {len(problems) - 10} more" if len(problems) > 10 else "")
-        raise Failure('RECORD_UNREADABLE', path=str(file), detail=f"not a valid ownership record (version 1):\n  {shown}")
+        shown = "\n  ".join(problems[:10]) + (
+            f"\n  ... and {len(problems) - 10} more" if len(problems) > 10 else ""
+        )
+        raise Failure(
+            "RECORD_UNREADABLE",
+            path=str(file),
+            detail=f"not a valid ownership record (version 1):\n  {shown}",
+        )
     return data
 
 

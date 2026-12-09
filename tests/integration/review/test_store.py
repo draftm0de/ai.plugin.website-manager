@@ -1,17 +1,19 @@
 """Protection of the website state folder: one file, symlinks, damaged work lists, locks and concurrent updates.
 
 Ported from the source suite; fixtures fictional."""
+
 import hashlib
 import os
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from tests.support import review_helpers as h
 import audit
 import store
 import worklist as wl
 from messages_base import Failure
+
+from tests.support import review_helpers as h
 
 
 def tree(root: Path) -> dict:
@@ -19,7 +21,13 @@ def tree(root: Path) -> dict:
     out = {}
     for p in sorted(root.rglob("*")):
         rel = p.relative_to(root).as_posix()
-        if p.is_dir() or rel.startswith(".git/") or "/dist/" in rel or "/node_modules/" in rel or rel.startswith(".project/sites"):
+        if (
+            p.is_dir()
+            or rel.startswith(".git/")
+            or "/dist/" in rel
+            or "/node_modules/" in rel
+            or rel.startswith(".project/sites")
+        ):
             continue
         out[rel] = hashlib.sha256(p.read_bytes()).hexdigest()
     return out
@@ -134,7 +142,10 @@ class Concurrency(h.AuditCase):
         lock.write_text("pid=1")
         with self.assertRaises(store.Conflict) as ctx:
             self.audit(minutes=1)
-        self.assertEqual((ctx.exception.code, ctx.exception.facts["path"]), ("WORKLIST_LOCKED", str(lock.resolve())))
+        self.assertEqual(
+            (ctx.exception.code, ctx.exception.facts["path"]),
+            ("WORKLIST_LOCKED", str(lock.resolve())),
+        )
         self.assertEqual(self.stored(), before)
         self.assertEqual(lock.read_text(), "pid=1")
         with self.assertRaises(store.Conflict):
@@ -142,8 +153,17 @@ class Concurrency(h.AuditCase):
 
     def test_decision_made_while_the_audit_ran_is_merged_not_overwritten(self):
         self.audit()
-        hook = lambda: self.decide(["SEO-001"], "wont-do", reason="decided meanwhile")
-        r = audit.do_audit(self.root, h.COMPONENT, npm=str(self.npm), now=self.now(2), hooks={"before_commit": hook})
+
+        def hook():
+            return self.decide(["SEO-001"], "wont-do", reason="decided meanwhile")
+
+        r = audit.do_audit(
+            self.root,
+            h.COMPONENT,
+            npm=str(self.npm),
+            now=self.now(2),
+            hooks={"before_commit": hook},
+        )
         self.assertTrue(r["rebased"])
         f = self.finding("SEO-001")
         self.assertEqual((f["status"], f["reason"]), ("wont-do", "decided meanwhile"))
@@ -155,7 +175,13 @@ class Concurrency(h.AuditCase):
             self.decide(["SEO-001"], "deferred")
 
         with self.assertRaises(store.Conflict):
-            audit.do_audit(self.root, h.COMPONENT, npm=str(self.npm), now=self.now(2), hooks={"before_replace": meddle})
+            audit.do_audit(
+                self.root,
+                h.COMPONENT,
+                npm=str(self.npm),
+                now=self.now(2),
+                hooks={"before_replace": meddle},
+            )
         self.assertEqual(self.finding("SEO-001")["status"], "proposed")
         self.assertFalse((self.state_dir() / store.LOCK).exists())
 
@@ -167,7 +193,13 @@ class Concurrency(h.AuditCase):
             self.optimize_file().write_text(marker)
 
         with self.assertRaises(store.Conflict) as ctx:
-            audit.do_audit(self.root, h.COMPONENT, npm=str(self.npm), now=self.now(2), hooks={"before_replace": meddle})
+            audit.do_audit(
+                self.root,
+                h.COMPONENT,
+                npm=str(self.npm),
+                now=self.now(2),
+                hooks={"before_replace": meddle},
+            )
         self.assertEqual(ctx.exception.code, "WORKLIST_CHANGED")
         self.assertEqual(self.optimize_file().read_text(), marker)
 

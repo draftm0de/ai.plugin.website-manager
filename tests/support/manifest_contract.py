@@ -3,6 +3,7 @@
 The plugin's own schema (skills/_shared/resources/website.schema.json) is the binding contract. These helpers
 build temporary projects whose manifest and *project schema copy* try to relax it, and run the real entry points on them.
 """
+
 import hashlib
 import importlib.util
 import json
@@ -15,23 +16,51 @@ from pathlib import Path
 PLUGIN = Path(__file__).resolve().parents[2]
 SCRIPTS = PLUGIN / "skills"
 CURRENT_SCHEMA = PLUGIN / "skills" / "_shared" / "resources" / "website.schema.json"
-OLDER_SCHEMA = PLUGIN / "tests" / "fixtures" / "setup" / "schema-foreign-older.json"     # an older foreign schema (type astro, serve required)
+OLDER_SCHEMA = (
+    PLUGIN / "tests" / "fixtures" / "setup" / "schema-foreign-older.json"
+)  # an older foreign schema (type astro, serve required)
 SITE = "site.example"
 
-_spec = importlib.util.spec_from_file_location("website_schema_for_tests", PLUGIN / "skills" / "_shared" / "scripts" / "site_common" / "schema.py")
+_spec = importlib.util.spec_from_file_location(
+    "website_schema_for_tests",
+    PLUGIN / "skills" / "_shared" / "scripts" / "site_common" / "schema.py",
+)
 schemalib = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(schemalib)
 
 
 def good_manifest(**component):
-    return {"version": 2, "components": [{"name": SITE, "path": f"sites/{SITE}", "type": "astro-static", "port": 4500, **component}]}
+    return {
+        "version": 2,
+        "components": [
+            {
+                "name": SITE,
+                "path": f"sites/{SITE}",
+                "type": "astro-static",
+                "port": 4500,
+                **component,
+            }
+        ],
+    }
 
 
 def old_manifest():
     """What HEAD 810e48c held for draftmode.io: the removed type with serve, plus registry and retention."""
-    return {"version": 2, "registry": "ghcr.io", "retention": {"registry": 5, "server": 2}, "components": [
-        {"name": SITE, "path": f"sites/{SITE}", "type": "astro", "port": 4500, "environment": "production",
-         "serve": {"mode": "behind-proxy", "network": "public"}}]}
+    return {
+        "version": 2,
+        "registry": "ghcr.io",
+        "retention": {"registry": 5, "server": 2},
+        "components": [
+            {
+                "name": SITE,
+                "path": f"sites/{SITE}",
+                "type": "astro",
+                "port": 4500,
+                "environment": "production",
+                "serve": {"mode": "behind-proxy", "network": "public"},
+            }
+        ],
+    }
 
 
 def loosened_schema_text():
@@ -67,15 +96,33 @@ def refusal_cases():
         ("old manifest + current schema", old_manifest(), CURRENT_SCHEMA.read_text()),
         ("type astro + loosened schema", good_manifest(type="astro"), loose),
         ("type hugo + loosened schema", good_manifest(type="hugo"), loose),
-        ("removed field serve + loosened schema", good_manifest(serve={"mode": "behind-proxy", "network": "public"}), loose),
-        ("removed field dockerfile + loosened schema", good_manifest(dockerfile="Dockerfile"), loose),
-        ("removed field registry + loosened schema", with_top(good_manifest(), registry="ghcr.io"), loose),
-        ("removed field retention + loosened schema", with_top(good_manifest(), retention={"registry": 5}), loose),
+        (
+            "removed field serve + loosened schema",
+            good_manifest(serve={"mode": "behind-proxy", "network": "public"}),
+            loose,
+        ),
+        (
+            "removed field dockerfile + loosened schema",
+            good_manifest(dockerfile="Dockerfile"),
+            loose,
+        ),
+        (
+            "removed field registry + loosened schema",
+            with_top(good_manifest(), registry="ghcr.io"),
+            loose,
+        ),
+        (
+            "removed field retention + loosened schema",
+            with_top(good_manifest(), retention={"registry": 5}),
+            loose,
+        ),
     ]
     for label, manifest, schema_text in cases:
         assert rejected_by_plugin_contract(manifest), label
         if "loosened" in label:
-            assert accepted_by(schema_text, manifest), label        # the relaxed project schema alone would have accepted it
+            assert accepted_by(schema_text, manifest), (
+                label
+            )  # the relaxed project schema alone would have accepted it
     return cases
 
 
@@ -90,14 +137,22 @@ def make_project(manifest, schema_text, with_site=True, package_scripts=None):
     if with_site:
         site = root / "sites" / SITE
         (site / "src" / "pages").mkdir(parents=True)
-        scripts = {"build": "astro build", "check": "echo ok"} if package_scripts is None else package_scripts
-        (site / "package.json").write_text(json.dumps({"name": SITE, "version": "1.0.0", "scripts": scripts}) + "\n")
+        scripts = (
+            {"build": "astro build", "check": "echo ok"}
+            if package_scripts is None
+            else package_scripts
+        )
+        (site / "package.json").write_text(
+            json.dumps({"name": SITE, "version": "1.0.0", "scripts": scripts}) + "\n"
+        )
         (site / ".gitignore").write_text("dist/\n.astro/\nnode_modules/\n")
         (site / "node_modules").mkdir()
         (site / "package-lock.json").write_text("{}\n")
     git = ["git", "-c", "user.email=t@example.invalid", "-c", "user.name=t"]
     subprocess.run(["git", "add", "-A"], cwd=root, check=True)
-    subprocess.run(git + ["commit", "-q", "-m", "fixture"], cwd=root, check=True)       # audits need a committed tree
+    subprocess.run(
+        git + ["commit", "-q", "-m", "fixture"], cwd=root, check=True
+    )  # audits need a committed tree
     return root
 
 
@@ -121,17 +176,30 @@ class Sandbox:
         self.bin.mkdir()
         self.log = self.dir / "npm-calls.log"
         npm = self.bin / "npm"
-        npm.write_text('#!/bin/sh\necho "$@" >> "%s"\ncase "$*" in *build*) mkdir -p dist ;; esac\nexit 0\n' % self.log)
+        npm.write_text(
+            '#!/bin/sh\necho "$@" >> "%s"\ncase "$*" in *build*) mkdir -p dist ;; esac\nexit 0\n'
+            % self.log
+        )
         npm.chmod(0o755)
         node = self.bin / "node"
         node.write_text("#!/bin/sh\necho v22.23.4\n")
         node.chmod(0o755)
         self.state = self.dir / "state"
         self.state.mkdir()
-        self.env = {**os.environ, "PATH": f"{self.bin}{os.pathsep}{os.environ['PATH']}", "WEBSITE_MANAGER_STATE_DIR": str(self.state)}
+        self.env = {
+            **os.environ,
+            "PATH": f"{self.bin}{os.pathsep}{os.environ['PATH']}",
+            "WEBSITE_MANAGER_STATE_DIR": str(self.state),
+        }
 
     def run(self, script, *argv, cwd=None):
-        result = subprocess.run([sys.executable, "-B", str(SCRIPTS / script), *argv], cwd=cwd, env=self.env, capture_output=True, text=True)
+        result = subprocess.run(
+            [sys.executable, "-B", str(SCRIPTS / script), *argv],
+            cwd=cwd,
+            env=self.env,
+            capture_output=True,
+            text=True,
+        )
         return result.returncode, result.stdout + result.stderr
 
     def npm_calls(self):

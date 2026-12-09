@@ -15,6 +15,7 @@ a file that is not regular or is larger than 1 MiB) is *not reliably checkable*.
 Comments never count as configuration. Consumers of the URL (layout canonical, social metadata, sitemap, robots.txt, SEO check)
 read ``SITE`` / ``site`` and are covered by checking those two values.
 """
+
 import os
 import re
 from pathlib import Path
@@ -28,6 +29,7 @@ class Conflict(str):
         self = super().__new__(cls, text)
         self.file, self.have, self.want = file, have, want
         return self
+
 
 MAX_BYTES = 1024 * 1024
 CONFIG = "astro.config.mjs"
@@ -43,7 +45,7 @@ def strip_comments(text: str) -> str:
             j = i + 1
             while j < n and text[j] != c:
                 j += 2 if text[j] == "\\" else 1
-            out.append(text[i:j + 1])
+            out.append(text[i : j + 1])
             i = j + 1
         elif text.startswith("//", i):
             while i < n and text[i] != "\n":
@@ -69,7 +71,7 @@ def _plain_string(text: str):
     value = m.group(1) if m.group(1) is not None else m.group(2)
     if "\\" in value:
         return None
-    return value, text[m.end():]
+    return value, text[m.end() :]
 
 
 def _read(root: Path, rel: str):
@@ -93,6 +95,7 @@ def _read_regular(path: Path, rel: str):
     except OSError as error:
         return None, f"{rel}: not readable ({error.strerror})"
     import stat
+
     if not stat.S_ISREG(info.st_mode):
         return None, f"{rel}: not a regular file"
     if info.st_size > MAX_BYTES:
@@ -129,13 +132,17 @@ def _statement_ends(tail: str, closing_paren: bool) -> bool:
     m = re.match(r"\s*\)" if closing_paren else r"\s*", tail)
     if not m:
         return False
-    tail = tail[m.end():]
+    tail = tail[m.end() :]
     if not tail.strip():
         return True
     if tail.lstrip().startswith(";"):
         return True
     lead = re.match(r"[ \t]*\n", tail) or re.match(r"[ \t]*(\r\n)", tail)
-    return bool(lead) and tail.lstrip()[:1] not in tuple(".[(`+-*/,?:=|&<>%") and not tail.lstrip().startswith("in ")
+    return (
+        bool(lead)
+        and tail.lstrip()[:1] not in tuple(".[(`+-*/,?:=|&<>%")
+        and not tail.lstrip().startswith("in ")
+    )
 
 
 def _literal_site(literal: str):
@@ -193,9 +200,13 @@ def astro_site(text: str):
     exported, several default exports, re-exports, function calls, reassignment) is unchecked."""
     code = strip_comments(text)
     exports = list(re.finditer(r"\bexport\s+default\b", code))
-    if len(exports) != 1 or re.search(r"\bexport\s*\{[^}]*\bdefault\b", code) or re.search(r"\bmodule\.exports\b|\bexports\.default\b", code):
+    if (
+        len(exports) != 1
+        or re.search(r"\bexport\s*\{[^}]*\bdefault\b", code)
+        or re.search(r"\bmodule\.exports\b|\bexports\.default\b", code)
+    ):
         return "unchecked", "expected exactly one `export default`"
-    rest = code[exports[0].end():].lstrip()
+    rest = code[exports[0].end() :].lstrip()
     stray = "a defineConfig call exists that is not the default export; the exported object is not judged"
     calls = len(re.findall(r"\bdefineConfig\s*\(", code))
 
@@ -203,38 +214,55 @@ def astro_site(text: str):
         end = _close_index(text)
         if end is None:
             return "unchecked", "the exported config object is not closed"
-        if not _statement_ends(text[end + 1:], closing_paren):
-            return "unchecked", "the config object is followed by more of the expression (a call, member access or operator)"
-        return _literal_site(text[:end + 1])
+        if not _statement_ends(text[end + 1 :], closing_paren):
+            return (
+                "unchecked",
+                "the config object is followed by more of the expression (a call, member access or operator)",
+            )
+        return _literal_site(text[: end + 1])
+
     call = re.match(r"defineConfig\s*\(\s*", rest)
     if call:
-        rest = rest[call.end():]
+        rest = rest[call.end() :]
         if not rest.startswith("{"):
             return "unchecked", "defineConfig does not receive an object literal"
         if calls != 1:
-            return "unchecked", "defineConfig is called more than once; the exported one cannot be told apart reliably"
+            return (
+                "unchecked",
+                "defineConfig is called more than once; the exported one cannot be told apart reliably",
+            )
         return literal(rest, True)
     if rest.startswith("{"):
         return ("unchecked", stray) if calls else literal(rest, False)
     ident = re.match(r"([A-Za-z_$][\w$]*)\s*;?\s*$", rest)
     if not ident:
-        return "unchecked", "the default export is neither an object literal, defineConfig({...}) nor a plain name"
+        return (
+            "unchecked",
+            "the default export is neither an object literal, defineConfig({...}) nor a plain name",
+        )
     name = ident.group(1)
     declarations = list(re.finditer(rf"\b(?:const|let|var)\s+{re.escape(name)}\s*=\s*", code))
     uses = 0
     for hit in re.finditer(rf"(?<![\w$]){re.escape(name)}(?![\w$])", code):
-        before = code[:hit.start()].rstrip()
-        if not before.endswith(".") or before.endswith("..."):      # `x.name` is a member of something else; `...name` is a use
+        before = code[: hit.start()].rstrip()
+        if not before.endswith(".") or before.endswith(
+            "..."
+        ):  # `x.name` is a member of something else; `...name` is a use
             uses += 1
     if len(declarations) != 1 or uses != 2:
-        return "unchecked", (f"`{name}` is not declared exactly once or is used elsewhere (property or bracket assignment, Object.assign, "
-                             "passing it to a function ...): the final exported object cannot be read reliably")
-    after = code[declarations[0].end():].lstrip()
+        return "unchecked", (
+            f"`{name}` is not declared exactly once or is used elsewhere (property or bracket assignment, Object.assign, "
+            "passing it to a function ...): the final exported object cannot be read reliably"
+        )
+    after = code[declarations[0].end() :].lstrip()
     call = re.match(r"defineConfig\s*\(\s*", after)
     if call:
-        after = after[call.end():]
+        after = after[call.end() :]
         if calls != 1:
-            return "unchecked", "defineConfig is called more than once; the exported one cannot be told apart reliably"
+            return (
+                "unchecked",
+                "defineConfig is called more than once; the exported one cannot be told apart reliably",
+            )
     if not after.startswith("{"):
         return "unchecked", f"`{name}` is not initialised with an object literal"
     if not call and calls:
@@ -247,7 +275,7 @@ def lib_site(text: str):
     decls = list(re.finditer(r"\bexport\s+(?:const|let|var)\s+SITE\b", code))
     if len(decls) != 1 or len(re.findall(r"\bSITE\b\s*(?::[^=;]*)?=(?!=)", code)) != 1:
         return "unchecked", "expected exactly one `export const SITE = ...` and no other assignment"
-    m = re.match(r"\s*(?::\s*[A-Za-z |]+?)?\s*=\s*(.*?);", code[decls[0].end():], re.S)
+    m = re.match(r"\s*(?::\s*[A-Za-z |]+?)?\s*=\s*(.*?);", code[decls[0].end() :], re.S)
     if not m:
         return "unchecked", "SITE is not assigned a single plain value"
     raw = m.group(1).strip()
@@ -263,7 +291,10 @@ def check_texts(domain, config_text, lib_text) -> dict:
     """Core comparison on already read texts (None = not available). Returns {"conflicts": [...], "unverifiable": [...]}."""
     expected = f"https://{domain}" if domain else None
     conflicts, unverifiable = [], []
-    for file, label, text, reader in ((CONFIG, CONFIG + " `site`", config_text, astro_site), (LIB, LIB + " `SITE`", lib_text, lib_site)):
+    for file, label, text, reader in (
+        (CONFIG, CONFIG + " `site`", config_text, astro_site),
+        (LIB, LIB + " `SITE`", lib_text, lib_site),
+    ):
         if text is None:
             continue
         kind, value = reader(text)
@@ -272,7 +303,14 @@ def check_texts(domain, config_text, lib_text) -> dict:
         elif value != expected:
             want = f"'{expected}'" if expected else "no site URL (the manifest has no `domain`)"
             have = f"'{value}'" if value else "no site URL"
-            conflicts.append(Conflict(f"{label} is {have} but the manifest requires {want}", file, value or None, expected))
+            conflicts.append(
+                Conflict(
+                    f"{label} is {have} but the manifest requires {want}",
+                    file,
+                    value or None,
+                    expected,
+                )
+            )
     return {"conflicts": conflicts, "unverifiable": unverifiable}
 
 

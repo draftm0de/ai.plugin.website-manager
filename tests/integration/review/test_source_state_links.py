@@ -4,16 +4,17 @@ its target; a tracked path below a directory that became a symbolic link is an u
 Evidence is an access spy on every way the guard could reach the external file (os.open, builtins.open, io.open, os.stat) AND an
 access lock (mode 000) on the external file/folder: an unchanged hash of the external file would only prove write protection.
 Fictional temporary files only."""
+
 import builtins
 import contextlib
 import io
 import os
-import stat
 from unittest import mock
 
-from tests.support import review_helpers as h
-from messages_base import Failure
 import audit
+from messages_base import Failure
+
+from tests.support import review_helpers as h
 
 
 @contextlib.contextmanager
@@ -26,15 +27,20 @@ def access_spy(external):
         def spy(path, *args, **kwargs):
             try:
                 real = os.path.realpath(os.fspath(path))
-            except TypeError:                                  # file descriptors
+            except TypeError:  # file descriptors
                 real = None
             if real and (real == ext or real.startswith(ext + os.sep)):
                 touched.append((name, os.fspath(path)))
             return original(path, *args, **kwargs)
+
         return spy
 
-    with mock.patch("os.open", wrap(os.open, "os.open")), mock.patch.object(builtins, "open", wrap(builtins.open, "open")), \
-            mock.patch.object(io, "open", wrap(io.open, "io.open")), mock.patch("os.stat", wrap(os.stat, "os.stat")):
+    with (
+        mock.patch("os.open", wrap(os.open, "os.open")),
+        mock.patch.object(builtins, "open", wrap(builtins.open, "open")),
+        mock.patch.object(io, "open", wrap(io.open, "io.open")),
+        mock.patch("os.stat", wrap(os.stat, "os.stat")),
+    ):
         yield touched
 
 
@@ -46,13 +52,14 @@ class LinkCase(h.AuditCase):
         self.secret = self.outside / "secret.txt"
         self.secret.write_text("external content that must never be read\n")
         self.copy = self.outside / "secret-copy.txt"
-        self.copy.write_text(self.secret.read_text())          # identical content, other link target
+        self.copy.write_text(self.secret.read_text())  # identical content, other link target
         self.rel = "sites/fx.test/src/link.txt"
         os.symlink(self.secret, self.site / "src" / "link.txt")
         (self.site / "fx" / "build.sh").write_text(
             (self.site / "fx" / "build.sh").read_text()
             + f'if [ -f src/RELINK ]; then ln -sf "{self.copy}" src/link.txt; fi\n'
-            + 'if [ -f src/SWAP ]; then mv src/dirx src/dirx.moved && ln -s "$SWAP_TARGET" src/dirx; fi\n')
+            + 'if [ -f src/SWAP ]; then mv src/dirx src/dirx.moved && ln -s "$SWAP_TARGET" src/dirx; fi\n'
+        )
         (self.site / "src" / "dirx").mkdir()
         (self.site / "src" / "dirx" / "file.txt").write_text("tracked inside\n")
         h.sh(self.root, "git", "add", "-A")
@@ -82,7 +89,9 @@ class VersionedLinks(LinkCase):
         os.unlink(self.site / "src" / "link.txt")
         os.symlink(self.tmp / "does-not-exist", self.site / "src" / "link.txt")
         h.sh(self.root, "git", "commit", "-qam", "dangling")
-        self.assertEqual(self.state()["hashes"][self.rel], "LINK:" + str(self.tmp / "does-not-exist"))
+        self.assertEqual(
+            self.state()["hashes"][self.rel], "LINK:" + str(self.tmp / "does-not-exist")
+        )
         self.assertEqual(self.audit()["status"], "clean-with-warnings")
 
     def test_a_changed_link_text_with_identical_target_content_is_a_visible_difference(self):
@@ -94,7 +103,9 @@ class VersionedLinks(LinkCase):
         self.assertIn(self.rel, audit.state_diff(before, after))
         self.assertNotEqual(before["digest"], after["digest"])
 
-    def test_a_link_exchanged_during_the_run_ends_as_readonly_violated_without_opening_either_target(self):
+    def test_a_link_exchanged_during_the_run_ends_as_readonly_violated_without_opening_either_target(
+        self,
+    ):
         (self.site / "src" / "RELINK").write_text("")
         h.sh(self.root, "git", "add", "-A")
         h.sh(self.root, "git", "commit", "-qm", "marker")
@@ -104,7 +115,11 @@ class VersionedLinks(LinkCase):
         self.assertEqual(touched, [])
         self.assertEqual(result["status"], "readonly-violated", result)
         self.assertIn(self.rel, result["readonly_violations"])
-        self.assertEqual(os.readlink(self.site / "src" / "link.txt"), str(self.copy), "the link is neither resolved nor repaired")
+        self.assertEqual(
+            os.readlink(self.site / "src" / "link.txt"),
+            str(self.copy),
+            "the link is neither resolved nor repaired",
+        )
 
     def test_a_link_to_a_folder_and_other_file_types_are_handled_without_following(self):
         os.symlink(self.outside, self.site / "src" / "folder-link")
@@ -114,10 +129,17 @@ class VersionedLinks(LinkCase):
         with access_spy(self.outside) as touched:
             state = self.state()
         self.assertEqual(touched, [])
-        self.assertEqual(state["hashes"]["sites/fx.test/src/folder-link"], "LINK:" + str(self.outside))
+        self.assertEqual(
+            state["hashes"]["sites/fx.test/src/folder-link"], "LINK:" + str(self.outside)
+        )
 
     def test_apply_still_refuses_a_link_as_target(self):
-        proposal = {"summary": "edit", "kind": "draft", "proposed": "x", "edit": {"file": self.rel, "find": "external", "replace": "changed"}}
+        proposal = {
+            "summary": "edit",
+            "kind": "draft",
+            "proposed": "x",
+            "edit": {"file": self.rel, "find": "external", "replace": "changed"},
+        }
         self.audit(proposals={"seo.description-too-short|/a.html|": proposal})
         self.decide(["SEO-001"], "approved")
         with self.assertRaises(Failure) as ctx:

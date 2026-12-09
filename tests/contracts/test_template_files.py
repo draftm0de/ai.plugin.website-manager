@@ -1,4 +1,5 @@
 """R34: the dot-named files of the shipped payload. Source-side check only; the package itself is built by the marketplace."""
+
 import unittest
 from pathlib import Path
 
@@ -9,7 +10,11 @@ IGNORED = {"__pycache__", ".DS_Store"}
 
 
 def shipped():
-    return [p.relative_to(SKILLS) for p in SKILLS.rglob("*") if not IGNORED & set(p.relative_to(SKILLS).parts)]
+    return [
+        p.relative_to(SKILLS)
+        for p in SKILLS.rglob("*")
+        if not IGNORED & set(p.relative_to(SKILLS).parts)
+    ]
 
 
 class DotFiles(unittest.TestCase):
@@ -18,7 +23,9 @@ class DotFiles(unittest.TestCase):
         for path in dotted:
             self.assertIn("templates", path.parts[1:-1], path.as_posix())
             self.assertIn(path.name, DOT_TEMPLATE_NAMES, path.as_posix())
-            self.assertFalse([part for part in path.parts[:-1] if part.startswith(".")], path.as_posix())
+            self.assertFalse(
+                [part for part in path.parts[:-1] if part.startswith(".")], path.as_posix()
+            )
             self.assertTrue((SKILLS / path).is_file(), path.as_posix())
 
     def test_the_template_file_exists(self):

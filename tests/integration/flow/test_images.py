@@ -1,5 +1,6 @@
 """R47: pictures for drafts. The real script runs unchanged; `codex` is a fake shell script on the PATH (no network, no
 model, no quota). Fictional bytes with real file signatures."""
+
 import json
 import os
 import subprocess
@@ -8,12 +9,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from messages_base import Failure
+from site_common import flowstate, media
+from site_common.context import Context
+
 from tests.support import flow_helpers as f
 from tests.support import setup_paths as sp
 from tests.support.context import CONTEXT
-from site_common import flowstate, media
-from site_common.context import Context
-from messages_base import Failure
 
 SITE = f.SITE
 SCRIPT = sp.ROOT / "skills/_shared/scripts/image_assets.py"
@@ -25,7 +27,11 @@ def fake_codex(body):
     """A folder with an executable `codex`; `body` is its shell text, run in the folder given with -C."""
     folder = Path(tempfile.mkdtemp()).resolve()
     script = folder / "codex"
-    script.write_text('#!/bin/sh\nwhile [ "$1" != "-C" ]; do shift; done\ncd "$2"\necho "$*" >> "$CODEX_LOG"\n' + body + "\n")
+    script.write_text(
+        '#!/bin/sh\nwhile [ "$1" != "-C" ]; do shift; done\ncd "$2"\necho "$*" >> "$CODEX_LOG"\n'
+        + body
+        + "\n"
+    )
     script.chmod(0o755)
     return folder
 
@@ -35,19 +41,54 @@ MAKES = "printf '\\211PNG\\r\\n\\032\\nfictional picture' > image.png"
 
 def run(root, *args, codex=None):
     log = root.parent / (root.name + ".codex.log")
-    env = {"PATH": (f"{codex}:" if codex else "") + "/usr/bin:/bin", "CODEX_LOG": str(log), "HOME": str(root), "TMPDIR": os.environ.get("TMPDIR", "/tmp")}
-    done = subprocess.run([sys.executable, "-I", "-B", str(SCRIPT), *args, "--site", SITE, "--root", str(root), "--language", "de"],
-                          capture_output=True, text=True, timeout=60, env=env)
+    env = {
+        "PATH": (f"{codex}:" if codex else "") + "/usr/bin:/bin",
+        "CODEX_LOG": str(log),
+        "HOME": str(root),
+        "TMPDIR": os.environ.get("TMPDIR", "/tmp"),
+    }
+    done = subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            "-B",
+            str(SCRIPT),
+            *args,
+            "--site",
+            SITE,
+            "--root",
+            str(root),
+            "--language",
+            "de",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        env=env,
+    )
     return done.returncode, done.stdout, done.stderr, log
 
 
 def generate(root, codex, statement=YES):
-    return run(root, "generate", "--name", "hero", "--alt", "Behandlung mit Band", "--description", "eine Behandlung", "--statement",
-               statement, codex=codex)
+    return run(
+        root,
+        "generate",
+        "--name",
+        "hero",
+        "--alt",
+        "Behandlung mit Band",
+        "--description",
+        "eine Behandlung",
+        "--statement",
+        statement,
+        codex=codex,
+    )
 
 
 def page_with(image, label=True):
-    shown = f'<img src="assets/{image}" alt="Behandlung">' + ("<p data-demo-image>KI-Demobild</p>" if label else "")
+    shown = f'<img src="assets/{image}" alt="Behandlung">' + (
+        "<p data-demo-image>KI-Demobild</p>" if label else ""
+    )
     return f.page_a(extra=f"<figure>{shown}</figure>")
 
 
@@ -83,8 +124,12 @@ class GenerateTests(unittest.TestCase):
 
     def test_without_codex_or_without_a_picture_nothing_is_stored(self):
         root = f.confirmed_project()
-        for codex, said in ((None, "nicht installiert"), (fake_codex("exit 0"), "kein Bild"), (fake_codex("echo text > image.png"), "kein Bild"),
-                            (fake_codex(MAKES + "; exit 3"), "kein Bild")):
+        for codex, said in (
+            (None, "nicht installiert"),
+            (fake_codex("exit 0"), "kein Bild"),
+            (fake_codex("echo text > image.png"), "kein Bild"),
+            (fake_codex(MAKES + "; exit 3"), "kein Bild"),
+        ):
             with self.subTest(said=said):
                 code, _, err, _ = generate(root, codex)
                 self.assertEqual(code, 1)
@@ -95,7 +140,9 @@ class GenerateTests(unittest.TestCase):
         root = f.confirmed_project()
         photo = Path(tempfile.mkdtemp()) / "praxis.jpg"
         photo.write_bytes(b"\xff\xd8\xff fictional")
-        code, out, err, _ = run(root, "add", "--file", str(photo), "--name", "praxis", "--alt", "Behandlungsraum")
+        code, out, err, _ = run(
+            root, "add", "--file", str(photo), "--name", "praxis", "--alt", "Behandlungsraum"
+        )
         self.assertEqual(code, 0, err)
         self.assertRegex(json.loads(out)["image"], r"^foto-praxis-[0-9a-f]{12}\.jpg$")
         self.assertEqual(photo.read_bytes(), b"\xff\xd8\xff fictional")
@@ -114,8 +161,11 @@ class DraftTests(unittest.TestCase):
     def test_a_page_loads_only_pictures_stored_beside_it(self):
         root = f.confirmed_project()
         flowstate.design_new(CONTEXT, root, SITE)
-        for extra in ('<img src="assets/ki-hero-000000000000.png" alt="x">', '<img src="../x.png" alt="x">',
-                      '<div style="background:url(hero.jpg)">x</div>'):
+        for extra in (
+            '<img src="assets/ki-hero-000000000000.png" alt="x">',
+            '<img src="../x.png" alt="x">',
+            '<div style="background:url(hero.jpg)">x</div>',
+        ):
             f.write_variants(root, 1, a=f.page_a(extra=extra), names=("A",))
             with self.assertRaises(Failure) as stop:
                 flowstate.design_register(root, SITE, 1)
@@ -145,7 +195,9 @@ class DraftTests(unittest.TestCase):
         target.unlink()
         started = flowstate.implement_start(CONTEXT, root, SITE)
         self.assertEqual((started["images"], target.read_bytes()), ([f"/design/{image}"], PNG))
-        self.assertEqual(flowstate.implement_start(CONTEXT, root, SITE)["images"], [f"/design/{image}"])
+        self.assertEqual(
+            flowstate.implement_start(CONTEXT, root, SITE)["images"], [f"/design/{image}"]
+        )
 
 
 class FontTests(unittest.TestCase):
@@ -160,14 +212,18 @@ class FontTests(unittest.TestCase):
         root, result = self.prepared()
         assets = root / ".drafts" / SITE / "designs/r001/assets"
         self.assertRegex(result["reference"], r"^assets/font-archivo-[0-9a-f]{12}\.ttf$")
-        self.assertEqual((assets.parent / result["reference"]).read_bytes()[:4], b"\x00\x01\x00\x00")
+        self.assertEqual(
+            (assets.parent / result["reference"]).read_bytes()[:4], b"\x00\x01\x00\x00"
+        )
         self.assertIn("SIL Open Font License", (assets / "font-archivo-OFL.txt").read_text())
         self.assertIn(result["reference"], result["style_rule"])
 
     def test_every_offered_font_is_shipped_and_an_unknown_one_is_refused(self):
         for family in ("archivo", "fraunces", "manrope"):
             self.assertTrue((CONTEXT.fonts / f"{family}.ttf").is_file(), family)
-            self.assertIn("SIL Open Font License", (CONTEXT.fonts / f"{family}-OFL.txt").read_text(), family)
+            self.assertIn(
+                "SIL Open Font License", (CONTEXT.fonts / f"{family}-OFL.txt").read_text(), family
+            )
         root, _ = self.prepared()
         code, _, err, _ = run(root, "font", "--family", "../x", "--into", "1")
         self.assertEqual(code, 1)
@@ -180,12 +236,16 @@ class FontTests(unittest.TestCase):
         flowstate.design_register(root, SITE, 1)
         flowstate.design_approve(CONTEXT, root, SITE, 1, "A", "Revision 1 A bauen")
         name = result["reference"].split("/")[1]
-        self.assertEqual(flowstate.implement_start(CONTEXT, root, SITE)["images"], [f"/design/{name}"])
+        self.assertEqual(
+            flowstate.implement_start(CONTEXT, root, SITE)["images"], [f"/design/{name}"]
+        )
         public = root / "sites" / SITE / "public/design"
-        self.assertEqual(sorted(p.name for p in public.iterdir()), sorted([name, "font-archivo-OFL.txt"]))
+        self.assertEqual(
+            sorted(p.name for p in public.iterdir()), sorted([name, "font-archivo-OFL.txt"])
+        )
 
 
-METADATA = '''name: "Demo Serif"
+METADATA = """name: "Demo Serif"
 fonts {
   name: "Demo Serif"
   style: "italic"
@@ -203,7 +263,7 @@ axes {
   min_value: 300.0
   max_value: 800.0
 }
-'''
+"""
 FONT = b"\x00\x01\x00\x00 fictional font"
 
 
@@ -213,7 +273,11 @@ class DownloadTests(unittest.TestCase):
     def source(self, **files):
         folder = Path(tempfile.mkdtemp()).resolve()
         (folder / "demoserif").mkdir()
-        content = {"METADATA.pb": METADATA.encode(), "DemoSerif[wght].ttf": FONT, "OFL.txt": b"SIL Open Font License"}
+        content = {
+            "METADATA.pb": METADATA.encode(),
+            "DemoSerif[wght].ttf": FONT,
+            "OFL.txt": b"SIL Open Font License",
+        }
         content.update(files)
         for name, raw in content.items():
             if raw is not None:
@@ -228,15 +292,22 @@ class DownloadTests(unittest.TestCase):
     def test_another_free_font_is_saved_with_its_licence_and_named(self):
         root, assets = self.prepared()
         result = media.font(self.source(), root, SITE, "Demo Serif", "1")
-        self.assertEqual((result["family"], result["downloaded"], result["size"]), ("Demo Serif", True, len(FONT)))
+        self.assertEqual(
+            (result["family"], result["downloaded"], result["size"]),
+            ("Demo Serif", True, len(FONT)),
+        )
         self.assertEqual((assets.parent / result["reference"]).read_bytes(), FONT)
         self.assertEqual((assets / "font-demoserif-OFL.txt").read_bytes(), b"SIL Open Font License")
         self.assertIn("font-weight:300 800", result["style_rule"])
         self.assertNotIn("://", result["style_rule"])
 
     def test_a_failed_or_incomplete_download_saves_nothing(self):
-        for broken in ({"METADATA.pb": None}, {"OFL.txt": None}, {"DemoSerif[wght].ttf": b"<html>"},
-                       {"METADATA.pb": METADATA.replace("DemoSerif[wght].ttf", "../../x.ttf").encode()}):
+        for broken in (
+            {"METADATA.pb": None},
+            {"OFL.txt": None},
+            {"DemoSerif[wght].ttf": b"<html>"},
+            {"METADATA.pb": METADATA.replace("DemoSerif[wght].ttf", "../../x.ttf").encode()},
+        ):
             root, assets = self.prepared()
             with self.subTest(broken=list(broken)), self.assertRaises(Failure) as stop:
                 media.font(self.source(**broken), root, SITE, "Demo Serif", "1")
@@ -244,7 +315,10 @@ class DownloadTests(unittest.TestCase):
             self.assertFalse(assets.exists())
 
     def test_the_default_collection_is_the_free_part_of_google_fonts(self):
-        self.assertEqual(Context(CONTEXT.root).font_source, "https://raw.githubusercontent.com/google/fonts/main/ofl")
+        self.assertEqual(
+            Context(CONTEXT.root).font_source,
+            "https://raw.githubusercontent.com/google/fonts/main/ofl",
+        )
 
 
 if __name__ == "__main__":

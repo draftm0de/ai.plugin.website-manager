@@ -2,8 +2,8 @@
 (website_messages.py); `Ask` carries the code of a question and the choices."""
 
 EXIT_OK = 0
-EXIT_STOP = 1   # precondition failed: the finished message goes to stderr
-EXIT_ASK = 2    # input missing or ambiguous: ask the user
+EXIT_STOP = 1  # precondition failed: the finished message goes to stderr
+EXIT_ASK = 2  # input missing or ambiguous: ask the user
 
 
 class Ask(Exception):

@@ -1,6 +1,7 @@
 """Deterministic regression tests for the cleanup of tests/native/website/test_real_tools.py (fake controller, no npm, no network,
 no process is started). They prove the error paths: start timeout with a leftover own server, TimeoutExpired / unreadable output,
 failing inspect/stop, unclear ownership (nothing is signalled) and that the fixture survives anything but a clean, confirmed end."""
+
 import io
 import subprocess
 import tempfile
@@ -8,8 +9,8 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from tests.support import external_cleanup as cleanup
 from tests.native.website import test_real_tools as real
+from tests.support import external_cleanup as cleanup
 
 SOURCE = Path(real.__file__).read_text(encoding="utf-8")
 
@@ -40,17 +41,26 @@ class EnsurePreviewStopped(unittest.TestCase):
         self.assertEqual(control.calls, ["status"])
 
     def test_start_timeout_with_leftover_own_server_is_stopped_through_the_controller(self):
-        control = FakeControl(status=[state("starting"), state("not-running")], stop=[state("stopped")])
+        control = FakeControl(
+            status=[state("starting"), state("not-running")], stop=[state("stopped")]
+        )
         ended, note = cleanup.ensure_preview_stopped(control)
         self.assertTrue(ended, note)
         self.assertEqual(control.calls, ["status", "stop", "status"])
 
     def test_running_server_after_a_failed_inspect_is_stopped(self):
-        control = FakeControl(status=[state("running-reused"), state("not-running")], stop=[state("stopped")])
+        control = FakeControl(
+            status=[state("running-reused"), state("not-running")], stop=[state("stopped")]
+        )
         self.assertTrue(cleanup.ensure_preview_stopped(control)[0])
 
     def test_status_timeout_or_unreadable_output_signals_nothing_and_is_unresolved(self):
-        for reply in (subprocess.TimeoutExpired("control.py", 120), None, (1, {"no": "state"}), RuntimeError("boom")):
+        for reply in (
+            subprocess.TimeoutExpired("control.py", 120),
+            None,
+            (1, {"no": "state"}),
+            RuntimeError("boom"),
+        ):
             with self.subTest(reply=repr(reply)):
                 control = FakeControl(status=[reply])
                 ended, note = cleanup.ensure_preview_stopped(control)
@@ -70,17 +80,24 @@ class EnsurePreviewStopped(unittest.TestCase):
     def test_failing_or_timing_out_stop_is_unresolved(self):
         for stop in ([state("failed")], [subprocess.TimeoutExpired("control.py", 120)], [None]):
             with self.subTest(stop=repr(stop)):
-                control = FakeControl(status=[state("running-reused"), state("running-reused")], stop=stop)
+                control = FakeControl(
+                    status=[state("running-reused"), state("running-reused")], stop=stop
+                )
                 self.assertFalse(cleanup.ensure_preview_stopped(control)[0])
 
     def test_stop_that_leaves_the_server_running_is_unresolved(self):
-        control = FakeControl(status=[state("running-reused"), state("running-reused")], stop=[state("stopped")])
+        control = FakeControl(
+            status=[state("running-reused"), state("running-reused")], stop=[state("stopped")]
+        )
         ended, note = cleanup.ensure_preview_stopped(control)
         self.assertFalse(ended)
         self.assertIn("still reports", note)
 
     def test_final_status_failure_is_unresolved(self):
-        control = FakeControl(status=[state("running-reused"), subprocess.TimeoutExpired("c", 1)], stop=[state("stopped")])
+        control = FakeControl(
+            status=[state("running-reused"), subprocess.TimeoutExpired("c", 1)],
+            stop=[state("stopped")],
+        )
         self.assertFalse(cleanup.ensure_preview_stopped(control)[0])
 
 
@@ -113,6 +130,7 @@ class FinalizeFixture(unittest.TestCase):
     def test_a_deletion_error_is_not_hidden(self):
         def failing(path):
             raise OSError("cannot delete")
+
         with self.assertRaises(OSError):
             cleanup.finalize_fixture(self.base, True, True, rmtree=failing)
 
@@ -140,7 +158,9 @@ class ExternalTestWiring(unittest.TestCase):
         return None, out.getvalue()
 
     def test_failed_test_with_leftover_server_stops_it_but_keeps_the_fixture(self):
-        test = self.make(False, status=[state("starting"), state("not-running")], stop=[state("stopped")])
+        test = self.make(
+            False, status=[state("starting"), state("not-running")], stop=[state("stopped")]
+        )
         error, out = self.run_cleanup(test)
         self.assertIsNone(error)
         self.assertEqual(test.control.calls, ["status", "stop", "status"])

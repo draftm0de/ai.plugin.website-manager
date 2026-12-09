@@ -4,22 +4,47 @@ Read from the finished page files only, so it needs no judgement: what a page na
 to) and the places where its own scripts write cookies or browser storage. What a script fetches or a foreign program
 stores while it runs is not visible here. It says nothing about whether consent is needed.
 """
+
 import re
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
 
 # host ending -> (provider, kind); a script text that names one of these hosts counts as loading it.
-KNOWN = (("fonts.googleapis.com", "Google", "font"), ("fonts.gstatic.com", "Google", "font"), ("maps.googleapis.com", "Google", "map"),
-         ("maps.google.com", "Google", "map"), ("google-analytics.com", "Google", "statistics"), ("googletagmanager.com", "Google", "statistics"),
-         ("youtube.com", "YouTube", "video"), ("youtube-nocookie.com", "YouTube", "video"), ("player.vimeo.com", "Vimeo", "video"),
-         ("connect.facebook.net", "Facebook", "statistics"))
-LINK_KINDS = {"stylesheet": "style", "preload": "other", "modulepreload": "program", "preconnect": "other", "icon": "image"}
-TAG_KINDS = {"script": "program", "img": "image", "iframe": "frame", "video": "video", "audio": "other", "source": "other",
-             "embed": "frame", "object": "frame"}
+KNOWN = (
+    ("fonts.googleapis.com", "Google", "font"),
+    ("fonts.gstatic.com", "Google", "font"),
+    ("maps.googleapis.com", "Google", "map"),
+    ("maps.google.com", "Google", "map"),
+    ("google-analytics.com", "Google", "statistics"),
+    ("googletagmanager.com", "Google", "statistics"),
+    ("youtube.com", "YouTube", "video"),
+    ("youtube-nocookie.com", "YouTube", "video"),
+    ("player.vimeo.com", "Vimeo", "video"),
+    ("connect.facebook.net", "Facebook", "statistics"),
+)
+LINK_KINDS = {
+    "stylesheet": "style",
+    "preload": "other",
+    "modulepreload": "program",
+    "preconnect": "other",
+    "icon": "image",
+}
+TAG_KINDS = {
+    "script": "program",
+    "img": "image",
+    "iframe": "frame",
+    "video": "video",
+    "audio": "other",
+    "source": "other",
+    "embed": "frame",
+    "object": "frame",
+}
 ADDRESS_RE = re.compile(r"""(?i)(?:url\(\s*|@import\s+)["']?((?:https?:)?//[^"')\s;]+)""")
 FONT_RE = re.compile(r"(?i)\.(woff2?|ttf|otf|eot)$")
 COOKIE_RE = re.compile(r"document\.cookie\s*=(?!=)")
-STORAGE_RE = re.compile(r"\b(?:localStorage|sessionStorage)\s*(?:\.setItem\s*\(|\[[^\]]*\]\s*=(?!=))|\bindexedDB\.open\s*\(")
+STORAGE_RE = re.compile(
+    r"\b(?:localStorage|sessionStorage)\s*(?:\.setItem\s*\(|\[[^\]]*\]\s*=(?!=))|\bindexedDB\.open\s*\("
+)
 
 
 class _Page(HTMLParser):
@@ -32,16 +57,29 @@ class _Page(HTMLParser):
     def handle_starttag(self, tag, attrs):
         a = {key: value or "" for key, value in attrs}
         if tag == "link":
-            kind = next((LINK_KINDS[rel] for rel in a.get("rel", "").lower().split() if rel in LINK_KINDS), None)
+            kind = next(
+                (LINK_KINDS[rel] for rel in a.get("rel", "").lower().split() if rel in LINK_KINDS),
+                None,
+            )
             if kind:
                 self.loads.append((a.get("href", ""), kind))
         elif tag in TAG_KINDS:
-            addresses = [a.get("src", ""), a.get("poster", ""), a.get("data", "") if tag == "object" else ""]
-            addresses += [part.split()[0] for part in a.get("srcset", "").split(",") if part.split()]
+            addresses = [
+                a.get("src", ""),
+                a.get("poster", ""),
+                a.get("data", "") if tag == "object" else "",
+            ]
+            addresses += [
+                part.split()[0] for part in a.get("srcset", "").split(",") if part.split()
+            ]
             self.loads += [(address, TAG_KINDS[tag]) for address in addresses if address]
         if a.get("style"):
             self.styles.append(a["style"])
-        if tag == "style" or tag == "script" and a.get("type", "").lower() in ("", "module", "text/javascript"):
+        if (
+            tag == "style"
+            or tag == "script"
+            and a.get("type", "").lower() in ("", "module", "text/javascript")
+        ):
             self.inside = tag
 
     def handle_endtag(self, tag):
@@ -82,7 +120,10 @@ def scan(dist, domain=None) -> dict:
         if suffix not in (".html", ".css", ".js", ".mjs") or not path.is_file():
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
-        scripts, styles = ([text] if suffix in (".js", ".mjs") else []), ([text] if suffix == ".css" else [])
+        scripts, styles = (
+            ([text] if suffix in (".js", ".mjs") else []),
+            ([text] if suffix == ".css" else []),
+        )
         if suffix == ".html":
             page = _Page()
             page.feed(text)
@@ -100,4 +141,7 @@ def scan(dist, domain=None) -> dict:
                 stores.add("cookies")
             if STORAGE_RE.search(script):
                 stores.add("storage")
-    return {"loads": [{"kind": kind, "provider": provider} for kind, provider in sorted(loads)], "stores": sorted(stores)}
+    return {
+        "loads": [{"kind": kind, "provider": provider} for kind, provider in sorted(loads)],
+        "stores": sorted(stores),
+    }

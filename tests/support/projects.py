@@ -1,4 +1,5 @@
 """Fictional website-project fixtures for the shared-module tests. No real site names or contents."""
+
 import json
 import os
 import shutil
@@ -24,14 +25,19 @@ def component(name, **extra):
     return {"name": name, "path": f"sites/{name}", "type": "astro-static", **extra}
 
 
-TWO_SITES = {"version": 2, "components": [
-    component("alpha.example", title="Alpha Example", aliases=["first", "alpha"], port=4321),
-    component("beta.example"),
-]}
+TWO_SITES = {
+    "version": 2,
+    "components": [
+        component("alpha.example", title="Alpha Example", aliases=["first", "alpha"], port=4321),
+        component("beta.example"),
+    ],
+}
 ONE_SITE = {"version": 2, "components": TWO_SITES["components"][:1]}
 
 
-def make_project(manifest=TWO_SITES, sites=("alpha.example", "beta.example"), schema_text="current"):
+def make_project(
+    manifest=TWO_SITES, sites=("alpha.example", "beta.example"), schema_text="current"
+):
     """Temp project with manifest, project schema copy (current by default, None = absent) and site folders."""
     root = Path(tempfile.mkdtemp()).resolve()
     specs = root / ".project" / "specs"
@@ -60,6 +66,7 @@ def loosened_schema_text():
 
 def tree_snapshot(root):
     import hashlib
+
     result = {}
     for current, dirs, files in os.walk(root):
         for name in dirs + files:
@@ -79,6 +86,10 @@ def copy_shared_to_spaced_dir():
 
 def clean_env(**extra):
     """Environment without PYTHONPATH (and without any checkout hint)."""
-    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP")}
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if k not in ("PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP")
+    }
     env.update(extra)
     return env

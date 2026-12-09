@@ -1,9 +1,12 @@
 """Redaction of known secret fields in tool output (R7), used by every skill that passes output on."""
+
 import re
 
 TAIL = 2000
-SECRET_RE = re.compile(r"""(?im)\b([A-Z0-9_-]*(?:TOKEN|SECRET|PASSWORD|PASSWD|API[_-]?KEY|AUTH)[A-Z0-9_-]*)["']?[ \t]*[=:][ \t]*"""
-                       r"""(?:"(?:[^"\\\n]|\\.)*(?:"|$)|'(?:[^'\\\n]|\\.)*(?:'|$)|[^\r\n]*)""")
+SECRET_RE = re.compile(
+    r"""(?im)\b([A-Z0-9_-]*(?:TOKEN|SECRET|PASSWORD|PASSWD|API[_-]?KEY|AUTH)[A-Z0-9_-]*)["']?[ \t]*[=:][ \t]*"""
+    r"""(?:"(?:[^"\\\n]|\\.)*(?:"|$)|'(?:[^'\\\n]|\\.)*(?:'|$)|[^\r\n]*)"""
+)
 
 
 def redact(text: str) -> str:

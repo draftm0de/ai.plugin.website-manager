@@ -1,19 +1,23 @@
 """edit: site selection, ASK/STOP and prerequisites. `preflight` writes nothing (project, backup area, installed plugin).
 Fictional site created by the real `setup`, throw-away git repository, fake npm."""
+
 import json
 import shutil
-from pathlib import Path
-
-from tests.support import edit_helpers as t
-from tests.support.edit_helpers import EditCase, delta
 
 import edit as edit_mod  # noqa: E402  (importable once edit_helpers has put the skill's scripts on sys.path)
+
+from tests.support import edit_helpers as t
 from tests.support.context import CONTEXT  # noqa: E402
+from tests.support.edit_helpers import EditCase, delta
 
 
 class SiteAndStops(EditCase):
     def test_e0_unsupported_type_stops_without_writing(self):
-        d, code = edit_mod.check_site(CONTEXT, self.root, {"site": "x", "path": self.rel, "type": "astro", "rules": "r", "rule_files": []})
+        d, code = edit_mod.check_site(
+            CONTEXT,
+            self.root,
+            {"site": "x", "path": self.rel, "type": "astro", "rules": "r", "rule_files": []},
+        )
         self.assertEqual(code, 1)
         self.assertIn("astro", d["message"])
         # and through the real resolver: a manifest still holding the removed type is invalid for everybody
@@ -32,13 +36,17 @@ class SiteAndStops(EditCase):
         self.make_site("other.test")
         code, d = self.preflight(self.DOMAIN)
         self.assertEqual((code, d["site"], d["reason"]), (0, self.DOMAIN, "named"))
-        self.assertEqual(self.preflight("CLUB.TEST")[1]["site"], self.DOMAIN)           # case-insensitive domain
-        self.assertEqual(self.preflight("--cwd", str(self.site))[1]["site"], self.DOMAIN)  # working directory
-        code, d = self.preflight()                                                       # two sites, nothing named
+        self.assertEqual(
+            self.preflight("CLUB.TEST")[1]["site"], self.DOMAIN
+        )  # case-insensitive domain
+        self.assertEqual(
+            self.preflight("--cwd", str(self.site))[1]["site"], self.DOMAIN
+        )  # working directory
+        code, d = self.preflight()  # two sites, nothing named
         self.assertEqual(code, 2)
         self.assertIn("ask", d)
         self.assertEqual({o["name"] for o in d["options"]}, {self.DOMAIN, "other.test"})
-        code, d = self.preflight("--last", "other.test")                                  # last used: named, confirm
+        code, d = self.preflight("--last", "other.test")  # last used: named, confirm
         self.assertEqual(d["site"], "other.test")
         self.assertTrue(d["confirm"])
         code, d = self.preflight("nope.example")
@@ -48,7 +56,7 @@ class SiteAndStops(EditCase):
     def test_e6_only_site_and_wrong_root(self):
         code, d = self.preflight()
         self.assertEqual((code, d["site"], d["reason"]), (0, self.DOMAIN, "only site"))
-        code, d = self.edit("preflight", "--root", str(self.tmpdir))                      # not a project root
+        code, d = self.edit("preflight", "--root", str(self.tmpdir))  # not a project root
         self.assertEqual(code, 1)
         self.assertIn("website.json does not exist", d["message"])
 
@@ -66,7 +74,9 @@ class SiteAndStops(EditCase):
         self.assertEqual(code, 1)
         self.assertIn("index.astro does not exist", d["message"])
         self.assertIn("create the file yourself", d["message"])
-        self.assertNotIn(":setup", d["message"])              # setup does not write a missing file of a registered site again
+        self.assertNotIn(
+            ":setup", d["message"]
+        )  # setup does not write a missing file of a registered site again
 
 
 class Prerequisites(EditCase):
@@ -88,8 +98,8 @@ class Prerequisites(EditCase):
                 self.assertEqual(code, 1, d)
                 self.assertTrue(d["commands_for_the_person"])
                 self.assertEqual(delta(before, self.snap()), set())
-                self.assertEqual(self.npm_calls(), [])                                      # no install, no ci, nothing
-                self.assertEqual(self.state_files(), {})             # no backup area was created
+                self.assertEqual(self.npm_calls(), [])  # no install, no ci, nothing
+                self.assertEqual(self.state_files(), {})  # no backup area was created
                 if what == "node_modules":
                     shutil.move(self.tmpdir / "nm", self.site / "node_modules")
                 elif what == "lock":
@@ -136,5 +146,7 @@ class PreflightWritesNothing(EditCase):
         self.assertEqual(self.state_files(), {})
         self.assertEqual(self.npm_calls(), [])
         self.assertEqual({p: t.tree(p) for p in (t.SKILL, t.SHARED)}, installed)
-        self.assertEqual(list(t.SKILL.rglob("__pycache__")) + list(t.SHARED.rglob("__pycache__")), [])
+        self.assertEqual(
+            list(t.SKILL.rglob("__pycache__")) + list(t.SHARED.rglob("__pycache__")), []
+        )
         self.assertEqual(t.git(self.root, "status", "--porcelain=v1", "--untracked-files=all"), "")

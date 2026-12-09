@@ -1,11 +1,10 @@
 """The setup entry point enforce the plugin's manifest contract, whatever the project's schema copy allows."""
+
 import json
-import sys
 import unittest
-from pathlib import Path
 
 from tests.support import manifest_contract as mc
-from tests.support.contract_cases import ContractMixin, NEEDLE
+from tests.support.contract_cases import NEEDLE, ContractMixin
 
 SITE = mc.SITE
 S = "setup/scripts/site_setup.py"
@@ -21,7 +20,9 @@ class SetupManifestContract(ContractMixin, unittest.TestCase):
     START = "setup verify"
     FORBIDDEN = ("sites/other.example", ".project/specs/website.managed.json", ".tmp")
 
-    def test_old_and_loosened_inputs_are_refused_by_every_setup_entry_before_install_build_or_write(self):
+    def test_old_and_loosened_inputs_are_refused_by_every_setup_entry_before_install_build_or_write(
+        self,
+    ):
         for label, manifest, schema_text in mc.refusal_cases():
             root = mc.make_project(manifest, schema_text)
             before = mc.snapshot(root)
@@ -29,10 +30,16 @@ class SetupManifestContract(ContractMixin, unittest.TestCase):
                 code, out = self.sb.run(script, *build(root))
                 # create/plan/adopt may name the schema conflict or the invalid manifest first; both are refusals with a cause
                 self.assertEqual(code, 1, (script, build(root)[0], label, out))
-                self.assertTrue(any(w in out for w in (NEEDLE[label], "conflict", "invalid")), (label, out))
+                self.assertTrue(
+                    any(w in out for w in (NEEDLE[label], "conflict", "invalid")), (label, out)
+                )
                 self.assertNotIn("Traceback", out)
-                self.assertEqual(mc.snapshot(root), before, f"{build(root)[0]} / {label}: files changed")
-                self.assertEqual(self.sb.npm_calls(), [], f"{build(root)[0]} / {label}: npm was called")
+                self.assertEqual(
+                    mc.snapshot(root), before, f"{build(root)[0]} / {label}: files changed"
+                )
+                self.assertEqual(
+                    self.sb.npm_calls(), [], f"{build(root)[0]} / {label}: npm was called"
+                )
                 for rel in self.FORBIDDEN:
                     self.assertFalse((root / rel).exists(), (label, rel))
 
@@ -51,11 +58,17 @@ class SetupManifestContract(ContractMixin, unittest.TestCase):
         self.broken_schema_matrix([ENTRIES[0]])
 
     def test_existing_foreign_schema_is_a_conflict_for_create_and_is_never_changed(self):
-        for label, schema_text in (("older foreign", mc.OLDER_SCHEMA.read_text()), ("not json", "{not json"), ("not an object", "[]\n"),
-                                   ("loosened", mc.loosened_schema_text())):
+        for label, schema_text in (
+            ("older foreign", mc.OLDER_SCHEMA.read_text()),
+            ("not json", "{not json"),
+            ("not an object", "[]\n"),
+            ("loosened", mc.loosened_schema_text()),
+        ):
             root = mc.make_project(mc.good_manifest(), schema_text)
             before = mc.snapshot(root)
-            code, out = self.sb.run(S, "create", "other.example", "--type", "astro-static", "--root", str(root))
+            code, out = self.sb.run(
+                S, "create", "other.example", "--type", "astro-static", "--root", str(root)
+            )
             self.assertEqual(code, 1, (label, out))
             self.assertIn("conflict", out, label)
             self.assertIn("never replaced automatically", out, label)
@@ -63,7 +76,9 @@ class SetupManifestContract(ContractMixin, unittest.TestCase):
 
     def test_valid_current_manifest_and_schema_still_verify_and_plan(self):
         root = mc.make_project(mc.good_manifest(), mc.CURRENT_SCHEMA.read_text())
-        code, out = self.sb.run(S, "plan", "create", "other.example", "--type", "astro-static", "--root", str(root))
+        code, out = self.sb.run(
+            S, "plan", "create", "other.example", "--type", "astro-static", "--root", str(root)
+        )
         self.assertEqual(code, 0, out)
         self.assertEqual(self.sb.npm_calls(), [])
         code, out = self.sb.run(S, "verify", SITE, "--root", str(root), "--json")
@@ -71,7 +86,9 @@ class SetupManifestContract(ContractMixin, unittest.TestCase):
         self.assertEqual(json.loads(out)["state"], "verified")
         self.assertTrue(any("build" in c for c in self.sb.npm_calls()))
 
-    def test_verify_with_a_foreign_older_schema_copy_uses_the_plugin_schema_and_leaves_the_copy(self):
+    def test_verify_with_a_foreign_older_schema_copy_uses_the_plugin_schema_and_leaves_the_copy(
+        self,
+    ):
         root = mc.make_project(mc.good_manifest(), mc.OLDER_SCHEMA.read_text())
         schema = root / ".project" / "specs" / "website.schema.json"
         before = schema.read_bytes()

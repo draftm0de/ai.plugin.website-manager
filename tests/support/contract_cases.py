@@ -1,10 +1,9 @@
 """Test-case mixin shared by the three suites: every consumer must refuse the same inputs, before any follow-up step."""
-import json
 
 from tests.support import manifest_contract as mc
 from tests.support.message_output import without_detail
 
-NEEDLE = {                     # a word the message must contain so the cause is traceable
+NEEDLE = {  # a word the message must contain so the cause is traceable
     "old manifest + old project schema": "type",
     "old manifest + current schema": "type",
     "type astro + loosened schema": "type",
@@ -14,24 +13,32 @@ NEEDLE = {                     # a word the message must contain so the cause is
     "removed field registry + loosened schema": "registry",
     "removed field retention + loosened schema": "retention",
 }
-BROKEN_SCHEMAS = (("project schema missing", None), ("project schema not JSON", "{not json"), ("project schema not an object", "[]\n"))
+BROKEN_SCHEMAS = (
+    ("project schema missing", None),
+    ("project schema not JSON", "{not json"),
+    ("project schema not an object", "[]\n"),
+)
 
 
 class ContractMixin:
-    FORBIDDEN = ()             # paths that must not exist after a refusal (follow-up artefacts of the consumer)
-    START = "The "             # how a refusal message of this consumer begins
+    FORBIDDEN = ()  # paths that must not exist after a refusal (follow-up artefacts of the consumer)
+    START = "The "  # how a refusal message of this consumer begins
 
     def setUp(self):
         self.sb = mc.Sandbox()
 
     def assert_refused(self, root, before, code, out, needle, label):
         self.assertEqual(code, 1, (label, out))
-        message = without_detail(out.lstrip())                  # further problems may stand before the message (R7)
+        message = without_detail(out.lstrip())  # further problems may stand before the message (R7)
         self.assertTrue(message.startswith(self.START), (label, out))
         self.assertNotIn("Traceback", out, label)
         self.assertIn(needle, message, (label, out))
-        self.assertEqual(mc.snapshot(root), before, f"{label}: files changed")           # manifest, schema, site: byte for byte
-        self.assertEqual(self.sb.npm_calls(), [], f"{label}: npm was called")                # no install, build or check
+        self.assertEqual(
+            mc.snapshot(root), before, f"{label}: files changed"
+        )  # manifest, schema, site: byte for byte
+        self.assertEqual(
+            self.sb.npm_calls(), [], f"{label}: npm was called"
+        )  # no install, build or check
         self.assertEqual(self.sb.state_files(), [], f"{label}: a process record was written")
         for rel in self.FORBIDDEN:
             self.assertFalse((root / rel).exists(), f"{label}: {rel} exists")

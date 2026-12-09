@@ -1,12 +1,13 @@
 """Paths and imports for the tests of the `setup` skill. Importing this module makes the skill's flat script modules and the
 shared package `site_common` importable in-process (same sys.path layout as site_setup.py builds for itself)."""
+
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PLUGIN = ROOT                                        # the repository root is the plugin root
+PLUGIN = ROOT  # the repository root is the plugin root
 SKILL = ROOT / "skills" / "setup"
 PY = SKILL / "scripts"
 RES = SKILL / "templates"

@@ -1,5 +1,6 @@
 """Every preview entry point enforces the plugin's manifest contract, whatever the project's schema copy allows, and stops
 before any follow-up: no launch entry, no state directory or record, no process, no npm call, no file change."""
+
 import json
 import unittest
 
@@ -40,8 +41,8 @@ class PreviewManifestContract(ContractMixin, unittest.TestCase):
         schema = root / ".project" / "specs" / "website.schema.json"
         before = schema.read_bytes()
         code, out = self.sb.run(P, SITE, "--root", str(root))
-        self.assertEqual(code, 0, out)                                 # judged by the plugin schema, not by the stale copy
-        self.assertEqual(schema.read_bytes(), before)                  # never rewritten by preview
+        self.assertEqual(code, 0, out)  # judged by the plugin schema, not by the stale copy
+        self.assertEqual(schema.read_bytes(), before)  # never rewritten by preview
 
 
 if __name__ == "__main__":

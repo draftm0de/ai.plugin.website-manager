@@ -1,17 +1,26 @@
 """R10, R15: the one context of a run. Where the plugin lies and its name come from the entry file, nothing else is a constant."""
+
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
-from tests.support.context import CONTEXT
-from tests.support.projects import ROOT
-
 from messages_base import Failure  # noqa: E402
 from site_common.context import context_from  # noqa: E402
 
-ENTRIES = ("_shared/scripts/which_site.py", "_shared/scripts/flow.py", "_shared/scripts/gate.py", "setup/scripts/site_setup.py", "preview/scripts/preview.py",
-           "preview/scripts/control.py", "review/scripts/audit.py", "edit/scripts/edit.py")
+from tests.support.context import CONTEXT
+from tests.support.projects import ROOT
+
+ENTRIES = (
+    "_shared/scripts/which_site.py",
+    "_shared/scripts/flow.py",
+    "_shared/scripts/gate.py",
+    "setup/scripts/site_setup.py",
+    "preview/scripts/preview.py",
+    "preview/scripts/control.py",
+    "review/scripts/audit.py",
+    "edit/scripts/edit.py",
+)
 
 
 def fictional_plugin(manifest):
@@ -39,7 +48,10 @@ class DefaultContext(unittest.TestCase):
         context = fictional_plugin(None)
         with self.assertRaises(Failure) as caught:
             context.temp_area
-        self.assertEqual((caught.exception.code, caught.exception.facts["path"]), ("PLUGIN_INCOMPLETE", str(context.root / "plugin.json")))
+        self.assertEqual(
+            (caught.exception.code, caught.exception.facts["path"]),
+            ("PLUGIN_INCOMPLETE", str(context.root / "plugin.json")),
+        )
 
 
 if __name__ == "__main__":

@@ -1,4 +1,5 @@
 """R10, R15: where the runtime keeps its state outside the project. The names are literals on purpose."""
+
 import hashlib
 import os
 import tempfile
@@ -6,9 +7,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from tests.support import edit_helpers  # noqa: F401  (puts skills/edit/scripts on sys.path)
-
 import edit  # noqa: E402
+
+from tests.support import edit_helpers  # noqa: F401  (puts skills/edit/scripts on sys.path)
 from tests.support.context import CONTEXT  # noqa: E402
 
 TEMP = "/fictional/temp"
@@ -41,8 +42,11 @@ class StateFolder(unittest.TestCase):
     def test_the_edit_backup_area_ignores_the_variable(self):
         root = Path("/fictional/project")
         with environment(WEBSITE_MANAGER_STATE_DIR="/fictional/state"):
-            self.assertEqual(edit.own_parent(CONTEXT, root),
-                             Path("/fictional/temp/website-manager") / hashlib.sha256(b"/fictional/project").hexdigest()[:12])
+            self.assertEqual(
+                edit.own_parent(CONTEXT, root),
+                Path("/fictional/temp/website-manager")
+                / hashlib.sha256(b"/fictional/project").hexdigest()[:12],
+            )
 
 
 if __name__ == "__main__":

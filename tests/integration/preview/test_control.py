@@ -2,26 +2,24 @@
 
 Every test uses a temporary fictional project and a temporary state dir; no real site is touched. Process base class:
 tests/support/preview_process.py."""
-import io
+
 import argparse
 import json
 import os
 import shutil
 import signal
-import socket
 import stat
 import sys
-import tempfile
 import time
 import unittest
-from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from tests.support import preview_helpers as helpers
-from tests.support.preview_process import ControlBase, FAKE_NPM, free_port, manifest, run
 import control
+
+from tests.support import preview_helpers as helpers
 from tests.support.context import CONTEXT
+from tests.support.preview_process import ControlBase, free_port, run
 
 
 def parsed(argv):
@@ -39,15 +37,20 @@ class StartStatusStopTests(ControlBase):
         self.assertTrue(first["launch_written"])
         self.assertTrue(control.http_ready(self.port))
         rec = control.read_record(control.record_file(CONTEXT, root, "site.test"))
-        self.assertEqual((rec["project_root"], rec["site"], rec["port"], rec["start_id"]),
-                         (str(root.resolve()), "site.test", self.port, first["start_id"]))
+        self.assertEqual(
+            (rec["project_root"], rec["site"], rec["port"], rec["start_id"]),
+            (str(root.resolve()), "site.test", self.port, first["start_id"]),
+        )
         self.assertIn("pgid", first["matched_on"])
         launch = json.loads((root / ".claude" / "launch.json").read_text())
         self.assertEqual(launch["configurations"][0]["name"], "website-manager-site.test")
         # P3 reuse: same pid, same start id, no second server
         code, again = run(root, "start", "--timeout", "20")
-        self.assertEqual((code, again["state"], again["pid"], again["start_id"]), (0, "running-reused", first["pid"], first["start_id"]))
-        self.assertFalse(again["launch_written"])          # the identical own entry is not rewritten
+        self.assertEqual(
+            (code, again["state"], again["pid"], again["start_id"]),
+            (0, "running-reused", first["pid"], first["start_id"]),
+        )
+        self.assertFalse(again["launch_written"])  # the identical own entry is not rewritten
         self.assertEqual(len(control.port_listeners(self.port)), 1)
         code, st = run(root, "status")
         self.assertEqual((code, st["state"], st["pid"]), (0, "running-reused", first["pid"]))
@@ -65,7 +68,9 @@ class StartStatusStopTests(ControlBase):
         t0 = time.monotonic()
         code, out = run(root, "start", "--timeout", "20")
         self.assertEqual(out["state"], "running-new", out)
-        self.assertGreaterEqual(time.monotonic() - t0, 1.4)   # reported only after the probe succeeded
+        self.assertGreaterEqual(
+            time.monotonic() - t0, 1.4
+        )  # reported only after the probe succeeded
 
     def test_P5_early_exit_reports_log_tail_and_leaves_nothing(self):
         root = self.project(mode="crash")
@@ -80,16 +85,20 @@ class StartStatusStopTests(ControlBase):
         pidfile = root / "sites/site.test/.pid"
         code, out = run(root, "start", "--timeout", "10")
         if pidfile.exists():
-            self.extra_pids.append((int(pidfile.read_text()), str(pidfile)))     # identity: its command line carries our pidfile path
+            self.extra_pids.append(
+                (int(pidfile.read_text()), str(pidfile))
+            )  # identity: its command line carries our pidfile path
         self.assertEqual((code, out["state"]), (1, "failed-early-exit"), out)
         self.assertIn("NOT adopted", out["detail"])
         self.assertIn("neither taken over nor stopped", out["message"])
         self.assertFalse(control.record_file(CONTEXT, root, "site.test").exists())
-        self.assertTrue(control.port_bound(self.port))                  # left alone
+        self.assertTrue(control.port_bound(self.port))  # left alone
 
     def test_start_passes_ignore_lock_to_the_dev_command(self):
         root = self.project()
-        with mock.patch.object(control.subprocess, "Popen", wraps=control.subprocess.Popen) as popen:
+        with mock.patch.object(
+            control.subprocess, "Popen", wraps=control.subprocess.Popen
+        ) as popen:
             run(root, "start", "--timeout", "20")
         dev = [c.args[0] for c in popen.call_args_list if c.args and c.args[0][0] == "npm"]
         self.assertEqual(len(dev), 1)
@@ -102,7 +111,9 @@ class StartStatusStopTests(ControlBase):
         self.assertLess(time.monotonic() - t0, 10)
         self.assertEqual((code, out["state"], out["left_running"]), (1, "timeout", True), out)
         code, st = run(root, "status")
-        self.assertEqual((code, st["state"]), (1, "starting"))          # ours, alive, not answering: never "running"
+        self.assertEqual(
+            (code, st["state"]), (1, "starting")
+        )  # ours, alive, not answering: never "running"
         code, stopped = run(root, "stop")
         self.assertEqual(stopped["state"], "stopped", stopped)
 
@@ -115,7 +126,9 @@ class StartStatusStopTests(ControlBase):
 
     def test_missing_dev_command_is_failed_not_traceback(self):
         root = self.project()
-        with mock.patch.dict(os.environ, {"PATH": str(self.tools)}):           # ps and lsof present, npm absent
+        with mock.patch.dict(
+            os.environ, {"PATH": str(self.tools)}
+        ):  # ps and lsof present, npm absent
             code, out = run(root, "start")
         self.assertEqual((code, out["state"]), (1, "failed"), out)
 
@@ -123,17 +136,19 @@ class StartStatusStopTests(ControlBase):
 class ConflictAndIsolationTests(ControlBase):
     def test_P4_foreign_listener_is_a_conflict_and_untouched(self):
         root = self.project()
-        s = self.foreign_listener()
+        _s = self.foreign_listener()
         code, out = run(root, "start")
         self.assertEqual((code, out["state"]), (1, "port-conflict"), out)
         self.assertEqual(out["foreign"][0]["pid"], os.getpid())
-        self.assertTrue(control.port_bound(self.port))                  # listener unchanged
+        self.assertTrue(control.port_bound(self.port))  # listener unchanged
         self.assertFalse(control.record_file(CONTEXT, root, "site.test").exists())
         code, st = run(root, "status")
         self.assertEqual((code, st["state"]), (0, "not-running"))
         self.assertEqual(st["foreign_candidate"][0]["pid"], os.getpid())
         code, sp = run(root, "stop")
-        self.assertEqual((code, sp["state"]), (0, "not-running"))       # nothing of ours; nothing signalled
+        self.assertEqual(
+            (code, sp["state"]), (0, "not-running")
+        )  # nothing of ours; nothing signalled
         self.assertTrue(control.port_bound(self.port))
 
     def test_P7_stale_record_dead_process_is_dropped_and_start_succeeds(self):
@@ -153,16 +168,27 @@ class ConflictAndIsolationTests(ControlBase):
 
     def test_P7_recycled_pid_is_never_signalled(self):
         root = self.project()
-        bystander = __import__("subprocess").Popen([sys.executable, "-c", "import time; time.sleep(60)"], start_new_session=True)
+        bystander = __import__("subprocess").Popen(
+            [sys.executable, "-c", "import time; time.sleep(60)"], start_new_session=True
+        )
         self.addCleanup(bystander.kill)
         info = control.proc_info(bystander.pid)
-        self.put_record(root, {
-            "start_id": "x", "project_root": str(root.resolve()), "site": "site.test",
-            "working_dir": str((root / "sites" / "site.test").resolve()), "port": self.port, "pid": bystander.pid,
-            "pgid": info["pgid"], "process_start_time": "Mon Jan  1 00:00:00 2001"})
+        self.put_record(
+            root,
+            {
+                "start_id": "x",
+                "project_root": str(root.resolve()),
+                "site": "site.test",
+                "working_dir": str((root / "sites" / "site.test").resolve()),
+                "port": self.port,
+                "pid": bystander.pid,
+                "pgid": info["pgid"],
+                "process_start_time": "Mon Jan  1 00:00:00 2001",
+            },
+        )
         code, out = run(root, "stop")
         self.assertEqual((code, out["state"]), (0, "not-running"), out)
-        self.assertIsNone(bystander.poll())                              # still alive, received no signal
+        self.assertIsNone(bystander.poll())  # still alive, received no signal
         self.assertIsNotNone(control.proc_info(bystander.pid))
 
     def test_P9_matching_record_fields_but_foreign_process_group_is_refused(self):
@@ -170,12 +196,12 @@ class ConflictAndIsolationTests(ControlBase):
         run(root, "start", "--timeout", "20")
         rec = control.read_record(control.record_file(CONTEXT, root, "site.test"))
         original = dict(rec)
-        rec["pgid"] += 1                                                 # evidence now contradicts the record
+        rec["pgid"] += 1  # evidence now contradicts the record
         control.write_record(control.record_file(CONTEXT, root, "site.test"), rec)
         try:
             code, out = run(root, "stop")
             self.assertNotEqual(out["state"], "stopped")
-            self.assertTrue(control.http_ready(self.port))               # real server untouched
+            self.assertTrue(control.http_ready(self.port))  # real server untouched
         finally:
             control.write_record(control.record_file(CONTEXT, root, "site.test"), original)
 
@@ -203,20 +229,34 @@ class ConflictAndIsolationTests(ControlBase):
         # A is unchanged
         self.assertEqual((started["pid"], control.proc_info(started["pid"])["start"]), before)
         code, sa = run(a, "status")
-        self.assertEqual((code, sa["state"], sa["start_id"]), (0, "running-reused", started["start_id"]))
+        self.assertEqual(
+            (code, sa["state"], sa["start_id"]), (0, "running-reused", started["start_id"])
+        )
         self.assertEqual((a / ".claude" / "launch.json").read_text(), launch_a)
         # B stopping its own record does not exist; A stops its own
         self.assertEqual(run(a, "stop")[1]["state"], "stopped")
 
     def test_P8_other_site_in_same_project_is_unaffected(self):
         port2 = free_port()
-        root = helpers.make_repo({"version": 2, "components": [helpers._static("site.test", port=self.port), helpers._static("other.test", port=port2)]},
-                                 ("site.test", "other.test"))
+        root = helpers.make_repo(
+            {
+                "version": 2,
+                "components": [
+                    helpers._static("site.test", port=self.port),
+                    helpers._static("other.test", port=port2),
+                ],
+            },
+            ("site.test", "other.test"),
+        )
         for n in ("site.test", "other.test"):
             (root / "sites" / n / "node_modules").mkdir()
         self.roots.append(root)
-        self.assertEqual(run(root, "start", "site.test", "--timeout", "20")[1]["state"], "running-new")
-        self.assertEqual(run(root, "start", "other.test", "--timeout", "20")[1]["state"], "running-new")
+        self.assertEqual(
+            run(root, "start", "site.test", "--timeout", "20")[1]["state"], "running-new"
+        )
+        self.assertEqual(
+            run(root, "start", "other.test", "--timeout", "20")[1]["state"], "running-new"
+        )
         self.assertEqual(run(root, "stop", "site.test")[1]["state"], "stopped")
         self.assertFalse(control.port_bound(self.port))
         self.assertTrue(control.http_ready(port2))
@@ -237,18 +277,44 @@ class LaunchJsonTests(ControlBase):
         f.write_text("{ not json")
         code, out = run(root, "start")
         self.assertEqual(code, 1)
-        self.assertTrue(out.startswith("The preview action could not be completed, because the preview settings file "), out)
+        self.assertTrue(
+            out.startswith(
+                "The preview action could not be completed, because the preview settings file "
+            ),
+            out,
+        )
         self.assertEqual(f.read_text(), "{ not json")
         self.assertFalse(control.port_bound(self.port))
 
     def test_D2_identical_entry_is_not_rewritten(self):
         import preview
+
         root = self.project()
-        preview.write_launch(CONTEXT, root, {"name": "site.test", "type": "astro-static", "path": "sites/site.test", "port": self.port})
+        preview.write_launch(
+            CONTEXT,
+            root,
+            {
+                "name": "site.test",
+                "type": "astro-static",
+                "path": "sites/site.test",
+                "port": self.port,
+            },
+        )
         f = root / ".claude" / "launch.json"
-        f.write_text(f.read_text().replace('"version": "0.0.1"', '"version":   "0.0.1"'))   # odd formatting survives
+        f.write_text(
+            f.read_text().replace('"version": "0.0.1"', '"version":   "0.0.1"')
+        )  # odd formatting survives
         before = f.read_text()
-        preview.write_launch(CONTEXT, root, {"name": "site.test", "type": "astro-static", "path": "sites/site.test", "port": self.port})
+        preview.write_launch(
+            CONTEXT,
+            root,
+            {
+                "name": "site.test",
+                "type": "astro-static",
+                "path": "sites/site.test",
+                "port": self.port,
+            },
+        )
         self.assertEqual(f.read_text(), before)
 
 
@@ -257,7 +323,7 @@ class SafeStateTests(ControlBase):
 
     def setUp(self):
         super().setUp()
-        self.outside = self.tmp / "outside"          # not inside the temporary project
+        self.outside = self.tmp / "outside"  # not inside the temporary project
         self.outside.mkdir()
         self.victim = self.outside / "victim.txt"
         self.victim.write_text("precious")
@@ -317,12 +383,23 @@ class SafeStateTests(ControlBase):
         directory = control.ensure_state_dir(CONTEXT, root)
         log = directory / "preview-site.test-deadbeef.log"
         log.symlink_to(self.victim)
-        self.put_record(root, {"start_id": "x", "project_root": str(root.resolve()), "site": "site.test",
-                               "working_dir": str((root / "sites" / "site.test").resolve()), "port": self.port,
-                               "pid": 2 ** 22 - 3, "pgid": 1, "process_start_time": "Mon Jan  1 00:00:00 2001", "log": str(log)})
+        self.put_record(
+            root,
+            {
+                "start_id": "x",
+                "project_root": str(root.resolve()),
+                "site": "site.test",
+                "working_dir": str((root / "sites" / "site.test").resolve()),
+                "port": self.port,
+                "pid": 2**22 - 3,
+                "pgid": 1,
+                "process_start_time": "Mon Jan  1 00:00:00 2001",
+                "log": str(log),
+            },
+        )
         code, out = run(root, "start", "--timeout", "20")
         self.assertEqual(out["state"], "running-new", out)
-        self.assertTrue(log.is_symlink())                      # not removed
+        self.assertTrue(log.is_symlink())  # not removed
         self.assertEqual(self.victim.read_text(), "precious")  # not written through
         self.assertEqual(control.own_log_path(CONTEXT, root, {"log": str(log)}), None)
         self.assertEqual(control.log_tail(log), [])
@@ -330,14 +407,19 @@ class SafeStateTests(ControlBase):
     def test_rename_failure_cleans_only_own_staging_and_stops_the_instance(self):
         root = self.project()
         directory = control.ensure_state_dir(CONTEXT, root)
-        planted = directory / ".preview-site.test.json.planted.tmp"      # foreign file with a staging-like name
+        planted = (
+            directory / ".preview-site.test.json.planted.tmp"
+        )  # foreign file with a staging-like name
         planted.write_text("not ours")
         real = os.replace
 
-        def refuse_the_record(source, target):      # only the record of the process; the launch entry is written
+        def refuse_the_record(
+            source, target
+        ):  # only the record of the process; the launch entry is written
             if Path(target).name.startswith("preview-"):
                 raise OSError("disk says no")
             real(source, target)
+
         with mock.patch.object(control.os, "replace", side_effect=refuse_the_record):
             code, out = run(root, "start", "--timeout", "10")
         self.assertEqual((code, out["state"], out["started"]), (1, "failed-after-start", True), out)
@@ -345,8 +427,10 @@ class SafeStateTests(ControlBase):
         self.assertIn("disk says no", out["detail"])
         self.assertEqual(planted.read_text(), "not ours")
         self.assertFalse(control.record_file(CONTEXT, root, "site.test").exists())
-        self.assertEqual([p.name for p in directory.iterdir() if p.name.endswith(".tmp")], [planted.name])
-        self.assertFalse(control.port_bound(self.port))                  # the instance just started was stopped
+        self.assertEqual(
+            [p.name for p in directory.iterdir() if p.name.endswith(".tmp")], [planted.name]
+        )
+        self.assertFalse(control.port_bound(self.port))  # the instance just started was stopped
         self.assertEqual([p.name for p in directory.iterdir() if p.name.endswith(".log")], [])
 
     def test_staging_write_failure_cleans_own_staging_only(self):
@@ -362,13 +446,16 @@ class SafeStateTests(ControlBase):
 
     def test_record_swapped_for_symlink_between_check_and_rename_is_replaced_not_followed(self):
         root = self.project()
-        directory = control.ensure_state_dir(CONTEXT, root)
+        control.ensure_state_dir(CONTEXT, root)
         target = control.record_file(CONTEXT, root, "site.test")
         real_replace = os.replace
 
         def swap_then_replace(src, dst):
-            Path(dst).symlink_to(self.victim)       # an attacker plants a link after the checks
-            return real_replace(src, dst)           # rename replaces the link itself, never writes through it
+            Path(dst).symlink_to(self.victim)  # an attacker plants a link after the checks
+            return real_replace(
+                src, dst
+            )  # rename replaces the link itself, never writes through it
+
         with mock.patch.object(control.os, "replace", swap_then_replace):
             control.write_record(target, {"a": 1})
         self.assertFalse(target.is_symlink())
@@ -412,9 +499,15 @@ class EvidenceTests(ControlBase):
     def assert_refused_before_anything(self, root, tool, kind):
         with self.subTest(tool=tool, kind=kind):
             code, out = run(root, "start", "--timeout", "5")
-        self.assertEqual((code, out["state"], out["tool"], out["kind"]), (1, "insufficient-evidence", tool, kind), out)
+        self.assertEqual(
+            (code, out["state"], out["tool"], out["kind"]),
+            (1, "insufficient-evidence", tool, kind),
+            out,
+        )
         self.assertEqual(self.spawned, [])
-        self.assertFalse((root / ".claude" / "launch.json").exists())      # no write before the capability check
+        self.assertFalse(
+            (root / ".claude" / "launch.json").exists()
+        )  # no write before the capability check
         self.assertFalse((self.tmp / "state").exists())
         self.assertFalse(control.port_bound(self.port))
 
@@ -466,7 +559,7 @@ class EvidenceTests(ControlBase):
         d = self.tmp / "blind"
         d.mkdir()
         (d / "ps").symlink_to(shutil.which("ps"))
-        self.fake_tool(d, "lsof", "exit 1")                 # looks like "no listener", is in fact blind
+        self.fake_tool(d, "lsof", "exit 1")  # looks like "no listener", is in fact blind
         with self.with_path(self.bin, d):
             self.assert_refused_before_anything(root, "lsof", "failed")
 
@@ -488,27 +581,43 @@ class EvidenceTests(ControlBase):
         with self.with_path(self.bin, only_ps):
             for verb in ("status", "stop"):
                 code, out = run(root, verb)
-                self.assertEqual((code, out["state"], out["tool"]), (1, "insufficient-evidence", "lsof"), (verb, out))
-        self.assertTrue(control.http_ready(self.port))                   # still running, untouched
+                self.assertEqual(
+                    (code, out["state"], out["tool"]),
+                    (1, "insufficient-evidence", "lsof"),
+                    (verb, out),
+                )
+        self.assertTrue(control.http_ready(self.port))  # still running, untouched
         self.assertEqual(run(root, "stop")[1]["state"], "stopped")
 
     def test_http_responder_without_attributed_listener_is_never_ready(self):
         root = self.project()
-        with mock.patch.object(control, "probe_os_evidence"), mock.patch.object(control, "port_listeners", return_value=[]):
+        with (
+            mock.patch.object(control, "probe_os_evidence"),
+            mock.patch.object(control, "port_listeners", return_value=[]),
+        ):
             code, out = run(root, "start", "--timeout", "2")
-        self.assertEqual((code, out["state"], out["kind"]), (1, "insufficient-evidence", "not-attributed"), out)
-        self.assertFalse(control.port_bound(self.port))                  # our group was stopped; nothing reported as running
+        self.assertEqual(
+            (code, out["state"], out["kind"]), (1, "insufficient-evidence", "not-attributed"), out
+        )
+        self.assertFalse(
+            control.port_bound(self.port)
+        )  # our group was stopped; nothing reported as running
         self.assertFalse(control.record_file(CONTEXT, root, "site.test").exists())
 
     def test_status_and_reuse_need_attribution_too(self):
         root = self.project()
         self.assertEqual(run(root, "start", "--timeout", "20")[1]["state"], "running-new")
-        with mock.patch.object(control, "probe_os_evidence"), mock.patch.object(control, "port_listeners", return_value=[]):
+        with (
+            mock.patch.object(control, "probe_os_evidence"),
+            mock.patch.object(control, "port_listeners", return_value=[]),
+        ):
             code, st = run(root, "status")
             self.assertEqual((code, st["state"]), (1, "insufficient-evidence"), st)
             code, again = run(root, "start", "--timeout", "1.5")
             self.assertEqual((code, again["state"]), (1, "insufficient-evidence"), again)
-        self.assertEqual(run(root, "status")[1]["state"], "running-reused")      # with evidence it is reported again
+        self.assertEqual(
+            run(root, "status")[1]["state"], "running-reused"
+        )  # with evidence it is reported again
         self.assertEqual(run(root, "stop")[1]["state"], "stopped")
 
     def test_listener_outside_our_group_is_a_conflict_not_ready(self):
@@ -526,11 +635,32 @@ class TimeoutTests(ControlBase):
 
     def test_invalid_values_are_rejected_before_start_or_write(self):
         root = self.project()
-        for value in ("nan", "NaN", "inf", "-inf", "Infinity", "0", "-1", "-0.5", "0.0", "600.0001", "601", "1e999", "1e400", "abc", ""):
+        for value in (
+            "nan",
+            "NaN",
+            "inf",
+            "-inf",
+            "Infinity",
+            "0",
+            "-1",
+            "-0.5",
+            "0.0",
+            "600.0001",
+            "601",
+            "1e999",
+            "1e400",
+            "abc",
+            "",
+        ):
             with self.subTest(value=value):
                 code, out = run(root, "start", f"--timeout={value}")
                 self.assertEqual(code, 1, out)
-                self.assertTrue(out.startswith("The preview action could not be completed, because the waiting time "), out)
+                self.assertTrue(
+                    out.startswith(
+                        "The preview action could not be completed, because the waiting time "
+                    ),
+                    out,
+                )
         self.assertEqual(self.spawned, [])
         self.assertFalse((root / ".claude").exists())
         self.assertFalse((self.tmp / "state").exists())
@@ -569,10 +699,15 @@ class PostStartFailureTests(ControlBase):
             if when():
                 raise self.evidence_error()
             return real(pid)
+
         return patched
 
     def assert_ended(self, root, out, step):
-        self.assertEqual((out["state"], out["started"], out["failed_step"]), ("failed-after-start", True, step), out)
+        self.assertEqual(
+            (out["state"], out["started"], out["failed_step"]),
+            ("failed-after-start", True, step),
+            out,
+        )
         self.assertEqual(out["cleanup"]["result"], "stopped", out)
         self.assertIn("A server was started and has been ended again", out["message"])
         self.assertIn("no process of this start remains", out["message"])
@@ -580,7 +715,7 @@ class PostStartFailureTests(ControlBase):
         pid = out["pid"]
         self.assertEqual(self.spawned, [pid])
         with self.assertRaises(ProcessLookupError):
-            os.killpg(pid, 0)                                   # no member of the group is left
+            os.killpg(pid, 0)  # no member of the group is left
         self.assertFalse(control.port_bound(self.port))
         state = self.tmp / "state"
         leftovers = [p.name for p in state.glob("*/*")] if state.exists() else []
@@ -588,7 +723,9 @@ class PostStartFailureTests(ControlBase):
 
     def test_evidence_error_immediately_after_popen(self):
         root = self.project()
-        with mock.patch.object(control, "proc_info", self.injected_proc_info(lambda: bool(self.spawned))):
+        with mock.patch.object(
+            control, "proc_info", self.injected_proc_info(lambda: bool(self.spawned))
+        ):
             code, out = run(root, "start", "--timeout", "10")
         self.assertEqual(code, 1)
         self.assert_ended(root, out, "identify the started process")
@@ -598,7 +735,11 @@ class PostStartFailureTests(ControlBase):
     def test_live_child_that_cannot_be_identified_is_ended(self):
         root = self.project(mode="hang")
         real = control.proc_info
-        with mock.patch.object(control, "proc_info", lambda pid: None if self.spawned and pid == self.spawned[0] else real(pid)):
+        with mock.patch.object(
+            control,
+            "proc_info",
+            lambda pid: None if self.spawned and pid == self.spawned[0] else real(pid),
+        ):
             code, out = run(root, "start", "--timeout", "10")
         self.assertEqual(code, 1)
         self.assert_ended(root, out, "identify the started process")
@@ -606,7 +747,10 @@ class PostStartFailureTests(ControlBase):
 
     def test_evidence_error_during_readiness(self):
         root = self.project(mode="hang")
-        record = lambda: control.record_file(CONTEXT, root, "site.test").exists()
+
+        def record():
+            return control.record_file(CONTEXT, root, "site.test").exists()
+
         with mock.patch.object(control, "proc_info", self.injected_proc_info(record)):
             code, out = run(root, "start", "--timeout", "10")
         self.assertEqual(code, 1)
@@ -618,9 +762,10 @@ class PostStartFailureTests(ControlBase):
 
         def verify(*a, **kw):
             calls.append(1)
-            if len(calls) >= 3:                              # 1: reuse check, 2: readiness, 3: final verification
+            if len(calls) >= 3:  # 1: reuse check, 2: readiness, 3: final verification
                 raise self.evidence_error()
             return real(*a, **kw)
+
         with mock.patch.object(control, "verify", verify):
             code, out = run(root, "start", "--timeout", "20")
         self.assertEqual(code, 1)
@@ -634,6 +779,7 @@ class PostStartFailureTests(ControlBase):
             calls.append(1)
             result = real(*a, **kw)
             return {**result, "attributed": False} if len(calls) == 3 else result
+
         with mock.patch.object(control, "verify", verify):
             code, out = run(root, "start", "--timeout", "20")
         self.assertEqual(code, 1)
@@ -648,6 +794,7 @@ class PostStartFailureTests(ControlBase):
             if len(calls) >= 2:
                 raise self.evidence_error()
             return real(*a, **kw)
+
         with mock.patch.object(control, "verify", verify):
             code, out = run(root, "start", "--timeout", "1")
         self.assertEqual(code, 1)
@@ -661,9 +808,15 @@ class PostStartFailureTests(ControlBase):
             if sig in (signal.SIGTERM, signal.SIGKILL):
                 raise PermissionError(1, "Operation not permitted")
             return real_killpg(pgid, sig)
-        record = lambda: control.record_file(CONTEXT, root, "site.test").exists()
-        with mock.patch.object(control, "proc_info", self.injected_proc_info(record)), \
-                mock.patch.object(control.os, "killpg", killpg), mock.patch.object(control, "STOP_GRACE", 0.3):
+
+        def record():
+            return control.record_file(CONTEXT, root, "site.test").exists()
+
+        with (
+            mock.patch.object(control, "proc_info", self.injected_proc_info(record)),
+            mock.patch.object(control.os, "killpg", killpg),
+            mock.patch.object(control, "STOP_GRACE", 0.3),
+        ):
             code, out = run(root, "start", "--timeout", "10")
         self.assertEqual((code, out["state"], out["started"]), (1, "failed-after-start", True), out)
         self.assertEqual(out["cleanup"]["result"], "incomplete", out)
@@ -675,7 +828,9 @@ class PostStartFailureTests(ControlBase):
         self.assertNotIn("No server was started", out["message"])
         # the facts needed to find it again are kept
         pid = out["pid"]
-        self.assertTrue(pid and out["pgid"] == pid and out["process_start_time"] and out["start_id"])
+        self.assertTrue(
+            pid and out["pgid"] == pid and out["process_start_time"] and out["start_id"]
+        )
         self.assertTrue(Path(out["kept"]["log"]).is_file())
         rec = control.read_record(control.record_file(CONTEXT, root, "site.test"))
         self.assertEqual((rec["pid"], rec["start_id"]), (pid, out["start_id"]))
@@ -692,12 +847,24 @@ class PostStartFailureTests(ControlBase):
             if sig in (signal.SIGTERM, signal.SIGKILL):
                 raise PermissionError(1, "Operation not permitted")
             return real_killpg(pgid, sig)
-        with mock.patch.object(control, "proc_info", self.injected_proc_info(lambda: bool(self.spawned))), \
-                mock.patch.object(control.os, "killpg", killpg), mock.patch.object(control, "STOP_GRACE", 0.3):
+
+        with (
+            mock.patch.object(
+                control, "proc_info", self.injected_proc_info(lambda: bool(self.spawned))
+            ),
+            mock.patch.object(control.os, "killpg", killpg),
+            mock.patch.object(control, "STOP_GRACE", 0.3),
+        ):
             code, out = run(root, "start", "--timeout", "10")
-        self.assertEqual((out["state"], out["cleanup"]["result"], out["kept"]["record"]), ("failed-after-start", "incomplete", None), out)
+        self.assertEqual(
+            (out["state"], out["cleanup"]["result"], out["kept"]["record"]),
+            ("failed-after-start", "incomplete", None),
+            out,
+        )
         self.assertTrue(Path(out["kept"]["log"]).is_file())
-        self.assertIsNone(out["process_start_time"])                       # identification was what failed; said so, not invented
+        self.assertIsNone(
+            out["process_start_time"]
+        )  # identification was what failed; said so, not invented
         self.assertIn("unknown", out["detail"])
         self.assertIsNotNone(control.proc_info(out["pid"]))
 
@@ -717,7 +884,7 @@ class PostStartFailureTests(ControlBase):
             code, out = run(root, "start")
         self.assertEqual((out["state"], out["started"]), ("failed", False))
         self.assertIn("No server was started", out["message"])
-        s = self.foreign_listener()
+        _s = self.foreign_listener()
         code, out = run(root, "start")
         self.assertEqual((out["state"], out["started"]), ("port-conflict", False))
         self.assertEqual(self.spawned, [])

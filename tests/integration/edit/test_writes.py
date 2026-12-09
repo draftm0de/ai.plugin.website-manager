@@ -1,22 +1,19 @@
 """edit: begin, write and replace. Only the start page changes; hash-guarded atomic writes; conflicts never overwrite; foreign
 work survives; line endings are not normalised. Temporary projects, throw-away git repositories."""
-import io
+
 import io
 import json
 import os
 import shutil
 import stat
-import subprocess
-import sys
-from contextlib import redirect_stdout
 from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from tests.support import edit_helpers as t
-from tests.support.edit_helpers import EditCase, GOOD, delta, git, sha, tree
-
 import edit as edit_mod  # noqa: E402
+
+from tests.support import edit_helpers as t
+from tests.support.edit_helpers import GOOD, EditCase, delta, git, sha, tree
 
 NEW = GOOD.replace("Training twice a week.", "Training three times a week.")
 
@@ -30,7 +27,11 @@ class ChangeWhileWriting(EditCase):
         content = self.tmpdir / "content.astro"
         content.write_text(NEW)
         out = io.StringIO()
-        with mock.patch.dict(os.environ, self.env), mock.patch.object(edit_mod.tempfile, "tempdir", str(self.tmpdir)), redirect_stdout(out):
+        with (
+            mock.patch.dict(os.environ, self.env),
+            mock.patch.object(edit_mod.tempfile, "tempdir", str(self.tmpdir)),
+            redirect_stdout(out),
+        ):
             code = edit_mod.main(["write", "--state", state, "--content-file", str(content)])
         return code, out.getvalue()
 
@@ -41,9 +42,14 @@ class ChangeWhileWriting(EditCase):
         def then_changed(*args, **kwargs):
             real(*args, **kwargs)
             self.index.write_text(self.FOREIGN)
+
         with mock.patch.object(edit_mod, "assert_base", then_changed):
             code, out = self.write_in_process(state)
-        self.assertEqual((code, json.loads(out)["state"], self.index.read_text()), (1, "conflict", self.FOREIGN), out)
+        self.assertEqual(
+            (code, json.loads(out)["state"], self.index.read_text()),
+            (1, "conflict", self.FOREIGN),
+            out,
+        )
 
     def test_a_change_right_before_the_swap_is_kept(self):
         state = self.begin()
@@ -53,47 +59,14 @@ class ChangeWhileWriting(EditCase):
             real(path, mode)
             if Path(path).name.startswith(".edit-"):
                 self.index.write_text(self.FOREIGN)
+
         with mock.patch.object(edit_mod.os, "chmod", then_changed):
             code, out = self.write_in_process(state)
-        self.assertEqual((code, json.loads(out)["state"], self.index.read_text()), (1, "conflict", self.FOREIGN), out)
-        self.assertEqual(list(self.index.parent.glob(".edit-*")), [])
-
-
-class ChangeWhileWriting(EditCase):
-    """K1/R15: a change made while `write` runs, after its first look at the page, is never written over."""
-
-    FOREIGN = GOOD.replace("Sundays", "Mondays")
-
-    def write_in_process(self, state):
-        content = self.tmpdir / "content.astro"
-        content.write_text(NEW)
-        out = io.StringIO()
-        with mock.patch.dict(os.environ, self.env), mock.patch.object(edit_mod.tempfile, "tempdir", str(self.tmpdir)), redirect_stdout(out):
-            code = edit_mod.main(["write", "--state", state, "--content-file", str(content)])
-        return code, out.getvalue()
-
-    def test_a_change_after_the_first_check_is_kept(self):
-        state = self.begin()
-        real = edit_mod.assert_base
-
-        def then_changed(*args, **kwargs):
-            real(*args, **kwargs)
-            self.index.write_text(self.FOREIGN)
-        with mock.patch.object(edit_mod, "assert_base", then_changed):
-            code, out = self.write_in_process(state)
-        self.assertEqual((code, json.loads(out)["state"], self.index.read_text()), (1, "conflict", self.FOREIGN), out)
-
-    def test_a_change_right_before_the_swap_is_kept(self):
-        state = self.begin()
-        real = edit_mod.os.chmod
-
-        def then_changed(path, mode):
-            real(path, mode)
-            if Path(path).name.startswith(".edit-"):
-                self.index.write_text(self.FOREIGN)
-        with mock.patch.object(edit_mod.os, "chmod", then_changed):
-            code, out = self.write_in_process(state)
-        self.assertEqual((code, json.loads(out)["state"], self.index.read_text()), (1, "conflict", self.FOREIGN), out)
+        self.assertEqual(
+            (code, json.loads(out)["state"], self.index.read_text()),
+            (1, "conflict", self.FOREIGN),
+            out,
+        )
         self.assertEqual(list(self.index.parent.glob(".edit-*")), [])
 
 
@@ -103,10 +76,18 @@ class AllowedChange(EditCase):
         st = self.begin()
         self.assertEqual(self.write(st, NEW)[1]["state"], "written")
         code, d = self.check(st)
-        self.assertEqual((code, d["state"], d["build"]["exit"], d["check"]["exit"]), (0, "checked", 0, 0))
+        self.assertEqual(
+            (code, d["state"], d["build"]["exit"], d["check"]["exit"]), (0, "checked", 0, 0)
+        )
         self.assertEqual(delta(before, self.snap()), {f"{self.rel}/src/pages/index.astro"})
         self.assertEqual(self.npm_calls(), ["run build", "run check"])
-        for forbidden in ("package.json", "package-lock.json", "src/styles/foundation/tokens.css", "rules/seo.md", "scripts/seo-check.mjs"):
+        for forbidden in (
+            "package.json",
+            "package-lock.json",
+            "src/styles/foundation/tokens.css",
+            "rules/seo.md",
+            "scripts/seo-check.mjs",
+        ):
             self.assertEqual(sha(self.site / forbidden), before[f"{self.rel}/{forbidden}"])
 
     def test_e2_replace_only_named_text(self):
@@ -129,27 +110,52 @@ class AllowedChange(EditCase):
         code, d = self.write(st, NEW)
         self.assertEqual((code, d["state"]), (0, "unchanged"))
         self.assertEqual((sha(self.index), self.index.stat().st_mtime_ns), (h1, mtime))
-        st2 = self.begin()                                       # a second session on the already changed page: still unchanged
+        st2 = self.begin()  # a second session on the already changed page: still unchanged
         self.assertEqual(self.write(st2, NEW)[1]["state"], "unchanged")
         self.assertEqual(self.index.read_text().count("Training three times a week."), 1)
 
     def test_other_targets_are_not_reachable_through_the_cli(self):
         st = self.begin()
         for flag in ("--file", "--path", "--target", "--site-path"):
-            self.assertEqual(self.edit("write", "--state", st, "--content-file", str(self.index), flag, "src/pages/other.astro")[0], 1)
-        self.assertEqual(self.edit("create", "--root", str(self.root))[0], 1)                  # there is no command that creates files
+            self.assertEqual(
+                self.edit(
+                    "write",
+                    "--state",
+                    st,
+                    "--content-file",
+                    str(self.index),
+                    flag,
+                    "src/pages/other.astro",
+                )[0],
+                1,
+            )
+        self.assertEqual(
+            self.edit("create", "--root", str(self.root))[0], 1
+        )  # there is no command that creates files
         self.assertFalse((self.site / "src" / "pages" / "other.astro").exists())
 
     def test_the_allow_list_is_exactly_the_start_page(self):
         self.assertEqual(edit_mod.ALLOWED, ("src/pages/index.astro",))
-        for rel in ("src/pages/about.astro", "src/pages/index.astro/../404.astro", "../x", "/etc/passwd", "package.json", "rules/seo.md",
-                    ".project/specs/website.json", "src/pages/", "src/pages/blog/index.astro", "src/pages/Index.astro"):
+        for rel in (
+            "src/pages/about.astro",
+            "src/pages/index.astro/../404.astro",
+            "../x",
+            "/etc/passwd",
+            "package.json",
+            "rules/seo.md",
+            ".project/specs/website.json",
+            "src/pages/",
+            "src/pages/blog/index.astro",
+            "src/pages/Index.astro",
+        ):
             with self.subTest(rel), self.assertRaises(edit_mod.Refused):
                 edit_mod.safe_target(self.root, self.rel, rel)
         for site in ("", "/abs", "../outside", "sites/../../outside"):
             with self.subTest(site), self.assertRaises(edit_mod.Refused):
                 edit_mod.safe_target(self.root, site, "src/pages/index.astro")
-        self.assertEqual(edit_mod.safe_target(self.root, self.rel, "src/pages/index.astro"), self.index)
+        self.assertEqual(
+            edit_mod.safe_target(self.root, self.rel, "src/pages/index.astro"), self.index
+        )
 
 
 class ForeignWork(EditCase):
@@ -158,19 +164,32 @@ class ForeignWork(EditCase):
         other.write_text(other.read_text() + "\n/* someone else's work */\n")
         (self.site / "notes.txt").write_text("untracked\n")
         (self.root / "draft.md").write_text("untracked at root\n")
-        self.index.write_text(GOOD.replace("Ask at the front desk.", "Ask at the front desk (earlier uncommitted edit)."))
-        before, status = self.snap(), git(self.root, "status", "--porcelain=v1", "--untracked-files=all")
+        self.index.write_text(
+            GOOD.replace(
+                "Ask at the front desk.", "Ask at the front desk (earlier uncommitted edit)."
+            )
+        )
+        before, status = (
+            self.snap(),
+            git(self.root, "status", "--porcelain=v1", "--untracked-files=all"),
+        )
         st = self.begin()
         start_text = self.index.read_text()
         self.write(st, start_text.replace("Training twice a week.", "Training three times a week."))
         self.assertEqual(delta(before, self.snap()), {f"{self.rel}/src/pages/index.astro"})
         self.assertIn("earlier uncommitted edit", self.index.read_text())
         self.assertEqual(git(self.root, "stash", "list"), "")
-        self.assertEqual(status, git(self.root, "status", "--porcelain=v1", "--untracked-files=all"))   # nothing cleaned, nothing staged
+        self.assertEqual(
+            status, git(self.root, "status", "--porcelain=v1", "--untracked-files=all")
+        )  # nothing cleaned, nothing staged
         _, d = self.edit("diff", "--state", st)
         self.assertIn("three times", d["diff"])
-        changed = [l for l in d["diff"].splitlines() if l[:1] in "+-" and l[:3] not in ("+++", "---")]
-        self.assertFalse([l for l in changed if "earlier uncommitted edit" in l])     # earlier foreign work is part of the original
+        changed = [
+            ln for ln in d["diff"].splitlines() if ln[:1] in "+-" and ln[:3] not in ("+++", "---")
+        ]
+        self.assertFalse(
+            [ln for ln in changed if "earlier uncommitted edit" in ln]
+        )  # earlier foreign work is part of the original
         _, f = self.finish(st)
         self.assertEqual(f["source_changes_since_begin"], [self.rel + "/src/pages/index.astro"])
 
@@ -180,7 +199,9 @@ class ForeignWork(EditCase):
         self.assertIn("draft.md", d["source_files_at_start"])
         saved = json.loads((Path(d["state_folder"]) / "index.json").read_text())
         self.assertEqual(sorted(saved["source_snapshot"]), d["source_files_at_start"])
-        self.assertTrue(saved["source_snapshot"]["draft.md"].endswith(":" + sha(self.root / "draft.md")))
+        self.assertTrue(
+            saved["source_snapshot"]["draft.md"].endswith(":" + sha(self.root / "draft.md"))
+        )
 
     def test_e5_foreign_change_is_a_conflict(self):
         st = self.begin()
@@ -193,7 +214,7 @@ class ForeignWork(EditCase):
         self.assertEqual(delta(before, self.snap()), set())
         self.assertEqual(d["backup_kept"], st)
         self.assertTrue(Path(st).is_dir())
-        self.index.unlink()                                      # removal meanwhile is a conflict as well
+        self.index.unlink()  # removal meanwhile is a conflict as well
         self.assertEqual(self.write(st, NEW)[1]["state"], "conflict")
         self.assertFalse(self.index.exists())
 
@@ -225,27 +246,27 @@ class SymlinksAndPaths(EditCase):
     def test_e7_symlinks_and_missing_target_are_refused_at_begin(self):
         victim = self.tmpdir / "victim.txt"
         victim.write_text("precious")
-        self.index.unlink()                                                     # symlink at the target
+        self.index.unlink()  # symlink at the target
         os.symlink(victim, self.index)
         self.assertEqual(self.begin_raw()[0], 1)
         self.assertEqual(victim.read_text(), "precious")
         self.assertTrue(self.index.is_symlink())
-        self.index.unlink()                                                     # absent target: nothing is created
+        self.index.unlink()  # absent target: nothing is created
         self.assertEqual(self.begin_raw()[0], 1)
         self.assertFalse(self.index.exists())
-        self.index.write_text(GOOD)                                             # symlinked parent component
+        self.index.write_text(GOOD)  # symlinked parent component
         pages = self.site / "src" / "pages"
         pages.rename(self.site / "src" / "pages_real")
         os.symlink(self.site / "src" / "pages_real", pages)
         self.assertEqual(self.begin_raw()[0], 1)
         pages.unlink()
         (self.site / "src" / "pages_real").rename(pages)
-        moved = self.tmpdir / "moved-site"                                      # symlinked site folder
+        moved = self.tmpdir / "moved-site"  # symlinked site folder
         self.site.rename(moved)
         os.symlink(moved, self.site)
         self.assertEqual(self.begin_raw()[0], 1)
         self.assertEqual(victim.read_text(), "precious")
-        self.assertEqual(self.state_files(), {})                                # no session was opened by any of these
+        self.assertEqual(self.state_files(), {})  # no session was opened by any of these
 
     def test_symlink_inserted_after_begin_is_a_conflict_without_touching_the_target(self):
         victim = self.tmpdir / "victim.txt"
@@ -273,7 +294,12 @@ class SymlinksAndPaths(EditCase):
         pages = self.site / "src" / "pages"
         pages.rename(self.site / "src" / "pages_real")
         os.symlink(outside / "pages", pages)
-        for code, d in (self.write(st, NEW), self.replace(st, "Sundays", "Mondays"), self.check(st), self.edit("diff", "--state", st)):
+        for code, d in (
+            self.write(st, NEW),
+            self.replace(st, "Sundays", "Mondays"),
+            self.check(st),
+            self.edit("diff", "--state", st),
+        ):
             self.assertEqual((code, d["state"]), (1, "conflict"))
         self.assertEqual(tree(outside), before)
         self.assertEqual(self.npm_calls(), [])
@@ -283,17 +309,32 @@ class SymlinksAndPaths(EditCase):
         (outside / "src" / "pages").mkdir(parents=True)
         (outside / "src" / "pages" / "index.astro").write_text("EXTERNAL\n")
         before = tree(outside)
-        self.assertEqual(self.edit("begin", "--root", str(self.root), "--site", self.DOMAIN, "--site-path", str(outside))[0], 1)   # no free path
-        self.make_site("other.test")                                            # a partial or other name does not authorise this site
+        self.assertEqual(
+            self.edit(
+                "begin",
+                "--root",
+                str(self.root),
+                "--site",
+                self.DOMAIN,
+                "--site-path",
+                str(outside),
+            )[0],
+            1,
+        )  # no free path
+        self.make_site("other.test")  # a partial or other name does not authorise this site
         self.assertEqual(self.edit("begin", "--root", str(self.root), "--site", "club")[0], 1)
         self.assertEqual(self.edit("begin", "--root", str(self.root), "--site", "nope.test")[0], 1)
-        mf = self.root / ".project/specs/website.json"                      # absolute, traversing or outside manifest paths
+        mf = (
+            self.root / ".project/specs/website.json"
+        )  # absolute, traversing or outside manifest paths
         orig = mf.read_text()
         for bad in (str(outside), "../outside", "sites/../../outside"):
             data = json.loads(orig)
             data["components"][0]["path"] = bad
             mf.write_text(json.dumps(data))
-            self.assertEqual(self.edit("begin", "--root", str(self.root), "--site", self.DOMAIN)[0], 1, bad)
+            self.assertEqual(
+                self.edit("begin", "--root", str(self.root), "--site", self.DOMAIN)[0], 1, bad
+            )
         mf.write_text(orig)
         self.assertEqual(tree(outside), before)
         self.assertEqual(self.index.read_text(), GOOD)
@@ -320,11 +361,18 @@ class SymlinksAndPaths(EditCase):
         c = self.tmpdir / "c"
         c.write_text("x")
         self.assertEqual(self.edit("write", "--state", str(fake), "--content-file", str(c))[0], 1)
-        st = self.begin()                                                       # a state folder copied out of the backup area
+        st = self.begin()  # a state folder copied out of the backup area
         copied = self.tmpdir / "copied"
         shutil.copytree(st, copied)
-        for command in (("write", "--content-file", str(c)), ("check",), ("diff",), ("finish", "--visual-done")):
-            self.assertEqual(self.edit(command[0], "--state", str(copied), *command[1:])[0], 1, command)
+        for command in (
+            ("write", "--content-file", str(c)),
+            ("check",),
+            ("diff",),
+            ("finish", "--visual-done"),
+        ):
+            self.assertEqual(
+                self.edit(command[0], "--state", str(copied), *command[1:])[0], 1, command
+            )
         self.assertTrue(copied.is_dir())
         self.assertEqual(self.index.read_text(), GOOD)
 
@@ -337,9 +385,14 @@ class LineEndingsAndBytes(EditCase):
         st = self.begin()
         code, d = self.replace(st, "Training twice a week.", "Training three times a week.")
         self.assertEqual(d["state"], "written")
-        self.assertEqual(self.index.read_bytes(), crlf.replace(b"Training twice a week.", b"Training three times a week."))
+        self.assertEqual(
+            self.index.read_bytes(),
+            crlf.replace(b"Training twice a week.", b"Training three times a week."),
+        )
         self.assertEqual(self.index.read_bytes().count(b"\r\n"), crlf.count(b"\r\n"))
-        self.assertNotIn(b"\n", self.index.read_bytes().replace(b"\r\n", b""))             # no bare LF was introduced
+        self.assertNotIn(
+            b"\n", self.index.read_bytes().replace(b"\r\n", b"")
+        )  # no bare LF was introduced
 
     def test_multiline_replacement_in_a_crlf_file_uses_the_requested_bytes_only(self):
         crlf = GOOD.replace("\n", "\r\n").encode()
@@ -362,9 +415,18 @@ class LineEndingsAndBytes(EditCase):
         self.index.write_bytes(mixed)
         git(self.root, "commit", "-qam", "mixed")
         st = self.begin()
-        self.replace(st, "<h2>About</h2><p>We play on Sundays.</p>", "<h2>About</h2>\n      <p>We play on Sundays.</p>")
-        self.assertEqual(self.index.read_bytes(), mixed.replace(b"<h2>About</h2><p>We play on Sundays.</p>",
-                                                               b"<h2>About</h2>\n      <p>We play on Sundays.</p>"))
+        self.replace(
+            st,
+            "<h2>About</h2><p>We play on Sundays.</p>",
+            "<h2>About</h2>\n      <p>We play on Sundays.</p>",
+        )
+        self.assertEqual(
+            self.index.read_bytes(),
+            mixed.replace(
+                b"<h2>About</h2><p>We play on Sundays.</p>",
+                b"<h2>About</h2>\n      <p>We play on Sundays.</p>",
+            ),
+        )
 
     def test_the_backup_is_the_original_bytes_even_when_they_are_not_utf8(self):
         raw = GOOD.encode() + b"<!-- \xff\xfe -->\r\n"
@@ -372,10 +434,14 @@ class LineEndingsAndBytes(EditCase):
         git(self.root, "commit", "-qam", "raw")
         st = self.begin()
         self.assertEqual((Path(st) / "original" / "src/pages/index.astro").read_bytes(), raw)
-        code, d = self.replace(st, "Training twice a week.", "Training daily.")        # bytes-level replace works on a non-UTF-8 file
+        code, d = self.replace(
+            st, "Training twice a week.", "Training daily."
+        )  # bytes-level replace works on a non-UTF-8 file
         self.assertEqual((code, d["state"]), (0, "written"))
-        self.assertEqual(self.index.read_bytes(), raw.replace(b"Training twice a week.", b"Training daily."))
-        code, d = self.edit("diff", "--state", st)                                      # no traceback for the report either
+        self.assertEqual(
+            self.index.read_bytes(), raw.replace(b"Training twice a week.", b"Training daily.")
+        )
+        code, d = self.edit("diff", "--state", st)  # no traceback for the report either
         self.assertEqual(code, 0, d)
 
     def test_the_total_diff_of_a_crlf_file_shows_only_the_changed_lines(self):
@@ -384,7 +450,9 @@ class LineEndingsAndBytes(EditCase):
         st = self.begin()
         self.replace(st, "Training twice a week.", "Training daily.")
         code, d = self.edit("diff", "--state", st)
-        changed = [l for l in d["diff"].splitlines() if l[:1] in "+-" and l[:3] not in ("+++", "---")]
+        changed = [
+            ln for ln in d["diff"].splitlines() if ln[:1] in "+-" and ln[:3] not in ("+++", "---")
+        ]
         self.assertEqual(len(changed), 2, changed)
 
     def test_a_line_ending_only_change_is_visible_in_the_total_diff(self):
@@ -407,14 +475,18 @@ class LineEndingsAndBytes(EditCase):
         st = self.begin()
         self.write(st, NEW)
         self.assertEqual(self.index.stat().st_mode & 0o777, 0o640)
-        self.assertEqual([p.name for p in self.index.parent.iterdir() if p.name.startswith(".edit-")], [])
+        self.assertEqual(
+            [p.name for p in self.index.parent.iterdir() if p.name.startswith(".edit-")], []
+        )
 
 
 class WriteFailures(EditCase):
     def test_unreadable_content_file_is_a_stop_and_writes_nothing(self):
         st = self.begin()
         before = self.snap()
-        code, d = self.edit("write", "--state", st, "--content-file", str(self.tmpdir / "missing.astro"))
+        code, d = self.edit(
+            "write", "--state", st, "--content-file", str(self.tmpdir / "missing.astro")
+        )
         self.assertEqual((code, d["state"]), (1, "stop"))
         self.assertEqual(delta(before, self.snap()), set())
 
@@ -431,8 +503,10 @@ class WriteFailures(EditCase):
         self.assertEqual((code, d["state"]), (1, "stop"), d)
         self.assertIn("The file is unchanged.", d["message"])
         self.assertEqual(delta(before, self.snap()), set())
-        self.assertEqual(json.loads((Path(st) / "index.json").read_text())["writes"], [])     # no false success recorded
-        self.assertEqual(self.write(st, NEW)[1]["state"], "written")                          # and the session still works
+        self.assertEqual(
+            json.loads((Path(st) / "index.json").read_text())["writes"], []
+        )  # no false success recorded
+        self.assertEqual(self.write(st, NEW)[1]["state"], "written")  # and the session still works
 
     def test_a_failing_replace_removes_the_temp_file_and_reports_no_success(self):
         """In-process: os.replace fails after the temp file was written."""
@@ -440,19 +514,26 @@ class WriteFailures(EditCase):
         argv = ["write", "--state", st, "--content-file", str(self.tmpdir / "c.astro")]
         (self.tmpdir / "c.astro").write_text(NEW)
         before = self.snap()
-        with mock.patch.object(edit_mod.tempfile, "tempdir", str(self.tmpdir)), \
-                mock.patch.object(edit_mod.os, "replace", side_effect=OSError(28, "No space left on device")):
+        with (
+            mock.patch.object(edit_mod.tempfile, "tempdir", str(self.tmpdir)),
+            mock.patch.object(
+                edit_mod.os, "replace", side_effect=OSError(28, "No space left on device")
+            ),
+        ):
             with mock.patch("builtins.print") as printed:
                 code = edit_mod.main(argv)
         report = json.loads(printed.call_args[0][0])
         self.assertEqual((code, report["state"]), (1, "stop"))
         self.assertIn("No space left", report["detail"])
         self.assertEqual(delta(before, self.snap()), set())
-        self.assertEqual([p.name for p in self.index.parent.iterdir() if p.name.startswith(".edit-")], [])
+        self.assertEqual(
+            [p.name for p in self.index.parent.iterdir() if p.name.startswith(".edit-")], []
+        )
         saved = json.loads((Path(st) / "index.json").read_text())
         self.assertEqual((saved["writes"], saved["expected_sha"]), ([], sha(self.index)))
 
 
 if __name__ == "__main__":
     import unittest
+
     unittest.main()

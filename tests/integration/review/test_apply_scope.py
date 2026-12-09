@@ -3,18 +3,25 @@
 All on fictional throw-away repositories with the fake npm of `tests/support/review_helpers.py`; nothing is installed.
 Cases marked BD-n cover protection corrections.
 """
+
 import os
 from unittest import mock
 
-from tests.support import review_helpers as h
 from messages_base import Failure
-import worklist as wl
+
+from tests.support import review_helpers as h
 from tests.support.message_output import without_detail
 
 
 def tree_state(case):
     """Content hash of every tracked file plus the raw git status without the project state."""
-    status = [l for l in h.sh(case.root, "git", "status", "--porcelain", "--untracked-files=all").splitlines() if ".project/" not in l]
+    status = [
+        ln
+        for ln in h.sh(
+            case.root, "git", "status", "--porcelain", "--untracked-files=all"
+        ).splitlines()
+        if ".project/" not in ln
+    ]
     return case.tracked_hashes(), status
 
 
@@ -28,7 +35,9 @@ class ApprovalBinding(h.AuditCase):
         for status in ("approved", "deferred", "wont-do", "proposed"):
             self.decide(["SEO-001"], status, change=True)
             self.assertEqual(tree_state(self), before, status)
-        self.assertEqual(self.npm_calls(), ["run build", "run seo:check", "run a11y:check"])          # decide ran nothing
+        self.assertEqual(
+            self.npm_calls(), ["run build", "run seo:check", "run a11y:check"]
+        )  # decide ran nothing
 
     def test_proposed_deferred_and_wont_do_are_never_applied(self):
         for status in ("proposed", "deferred", "wont-do"):
@@ -39,7 +48,9 @@ class ApprovalBinding(h.AuditCase):
                 self.apply(["SEO-001"], minutes=1)
             self.assertEqual(ctx.exception.code, "APPLY_NOT_APPROVED", status)
             self.assertEqual(tree_state(self), before, status)
-        self.assertEqual(self.npm_calls().count("run build"), 1)                                      # the refused applies built nothing
+        self.assertEqual(
+            self.npm_calls().count("run build"), 1
+        )  # the refused applies built nothing
 
     def test_audit_alone_never_authorises_apply(self):
         for i in (1, 2):
@@ -52,7 +63,9 @@ class ApprovalBinding(h.AuditCase):
         before, _ = tree_state(self)
         self.apply(["SEO-001"], minutes=1)
         after, status = tree_state(self)
-        self.assertEqual({k for k in after if after[k] != before[k]}, {"sites/fx.test/src/content.json"})
+        self.assertEqual(
+            {k for k in after if after[k] != before[k]}, {"sites/fx.test/src/content.json"}
+        )
         self.assertEqual(status, [" M sites/fx.test/src/content.json"])
         self.assertEqual(json_descriptions(self.site), [h.LONG, h.GOOD_A, h.SHORT_B])
 
@@ -65,7 +78,9 @@ class ApprovalBinding(h.AuditCase):
     def test_an_approval_of_one_finding_does_not_release_another(self):
         self.decide(["SEO-001"], "approved")
         with self.assertRaises(Failure):
-            self.apply(["SEO-001", "SEO-002"], minutes=1)           # SEO-002 is not approved: the whole call is refused first
+            self.apply(
+                ["SEO-001", "SEO-002"], minutes=1
+            )  # SEO-002 is not approved: the whole call is refused first
         self.assertEqual(json_descriptions(self.site), [h.LONG, h.SHORT_A, h.SHORT_B])
 
     def test_a_done_finding_cannot_be_applied_again(self):
@@ -82,14 +97,25 @@ class ApprovalBinding(h.AuditCase):
 
 def json_descriptions(site):
     import json
+
     return [p["description"] for p in json.loads((site / "src" / "content.json").read_text())]
 
 
 class EditTarget(h.AuditCase):
     """The search text, the file and the path of the mechanical edit."""
 
-    def propose_edit(self, file, find="Short one.", replace="A rewritten description that is clearly different from the former one."):
-        proposal = {"summary": "edit", "kind": "draft", "proposed": replace, "edit": {"file": file, "find": find, "replace": replace}}
+    def propose_edit(
+        self,
+        file,
+        find="Short one.",
+        replace="A rewritten description that is clearly different from the former one.",
+    ):
+        proposal = {
+            "summary": "edit",
+            "kind": "draft",
+            "proposed": replace,
+            "edit": {"file": file, "find": find, "replace": replace},
+        }
         self.audit(proposals={"seo.description-too-short|/a.html|": proposal})
         self.decide(["SEO-001"], "approved")
 
@@ -101,7 +127,9 @@ class EditTarget(h.AuditCase):
         self.assertEqual(ctx.exception.code, code)
         self.assertEqual(tree_state(self), before)
         self.assertEqual(len(self.npm_calls()), calls, "a refused apply must not build")
-        self.assertEqual(self.finding("SEO-001")["status"], "approved")           # a refusal changes no decision
+        self.assertEqual(
+            self.finding("SEO-001")["status"], "approved"
+        )  # a refusal changes no decision
         return ctx.exception.facts
 
     def test_search_text_must_occur_exactly_once(self):
@@ -123,7 +151,10 @@ class EditTarget(h.AuditCase):
         (self.site / "src" / "untracked.json").write_text("Short one.\n")
         self.propose_edit("sites/fx.test/src/untracked.json")
         self.apply(["SEO-001"], minutes=5)
-        self.assertEqual((self.site / "src/untracked.json").read_text(), "A rewritten description that is clearly different from the former one.\n")
+        self.assertEqual(
+            (self.site / "src/untracked.json").read_text(),
+            "A rewritten description that is clearly different from the former one.\n",
+        )
 
     def test_missing_file_is_refused(self):
         self.propose_edit("sites/fx.test/src/gone.json")
@@ -137,9 +168,14 @@ class EditTarget(h.AuditCase):
         h.sh(self.root, "git", "commit", "-qm", "other files")
         outside = self.tmp / "outside.txt"
         outside.write_text("Short one.\n")
-        cases = [("README.txt", "APPLY_PATH_OUTSIDE"), ("sites/fx.test2/x.json", "APPLY_PATH_OUTSIDE"),
-                 ("sites/fx.test/../fx.test2/x.json", "APPLY_PATH_INVALID"), ("sites/fx.test/../../README.txt", "APPLY_PATH_INVALID"),
-                 (str(outside), "APPLY_PATH_INVALID"), (".project/specs/website.json", "APPLY_PATH_OUTSIDE")]
+        cases = [
+            ("README.txt", "APPLY_PATH_OUTSIDE"),
+            ("sites/fx.test2/x.json", "APPLY_PATH_OUTSIDE"),
+            ("sites/fx.test/../fx.test2/x.json", "APPLY_PATH_INVALID"),
+            ("sites/fx.test/../../README.txt", "APPLY_PATH_INVALID"),
+            (str(outside), "APPLY_PATH_INVALID"),
+            (".project/specs/website.json", "APPLY_PATH_OUTSIDE"),
+        ]
         for i, (rel, code) in enumerate(cases):
             self.propose_edit(rel) if i == 0 else self.repropose(rel)
             self.refused(code, minutes=10 + i)
@@ -147,10 +183,19 @@ class EditTarget(h.AuditCase):
         self.assertEqual((self.root / "README.txt").read_text(), "Short one.\n")
 
     def repropose(self, file):
-        proposal = {"summary": "edit", "kind": "draft", "proposed": "A rewritten description that is clearly different from the former one.",
-                    "edit": {"file": file, "find": "Short one.", "replace": "A rewritten description that is clearly different from the former one."}}
+        proposal = {
+            "summary": "edit",
+            "kind": "draft",
+            "proposed": "A rewritten description that is clearly different from the former one.",
+            "edit": {
+                "file": file,
+                "find": "Short one.",
+                "replace": "A rewritten description that is clearly different from the former one.",
+            },
+        }
         self.decide(["SEO-001"], "proposed", change=True)
         import audit
+
         audit.do_propose(self.root, h.COMPONENT, {"SEO-001": proposal})
         self.decide(["SEO-001"], "approved")
 
@@ -176,13 +221,22 @@ class EditTarget(h.AuditCase):
         self.assertEqual((real / "inner.json").read_text(), '"Short one."\n')
 
     def test_bd7_line_endings_of_the_edited_file_stay_byte_exact(self):
-        raw = ('[\r\n {"url": "/", "description": "%s"},\r\n {"url": "/a.html", "description": "Short one."}\r\n]\r\n' % h.LONG).encode()
+        raw = (
+            '[\r\n {"url": "/", "description": "%s"},\r\n {"url": "/a.html", "description": "Short one."}\r\n]\r\n'
+            % h.LONG
+        ).encode()
         (self.site / "src" / "content.json").write_bytes(raw)
         h.sh(self.root, "git", "commit", "-qam", "crlf")
         self.propose_edit("sites/fx.test/src/content.json")
         self.apply(["SEO-001"], minutes=5)
         after = (self.site / "src" / "content.json").read_bytes()
-        self.assertEqual(after, raw.replace(b"Short one.", b"A rewritten description that is clearly different from the former one."))
+        self.assertEqual(
+            after,
+            raw.replace(
+                b"Short one.",
+                b"A rewritten description that is clearly different from the former one.",
+            ),
+        )
         self.assertNotIn(b"\n", after.replace(b"\r\n", b""))
 
     def test_bd8_a_file_that_is_not_utf8_text_is_refused_with_a_controlled_stop(self):
@@ -193,16 +247,32 @@ class EditTarget(h.AuditCase):
         self.refused("APPLY_FILE_NOT_TEXT")
         code, out = self.cli("apply", "SEO-001")
         self.assertEqual(code, 1)
-        self.assertTrue(without_detail(out).startswith("The review action could not be completed, because "), out)
+        self.assertTrue(
+            without_detail(out).startswith("The review action could not be completed, because "),
+            out,
+        )
         self.assertNotIn("Traceback", out)
 
     def test_bd9_a_failed_replace_restores_the_files_and_leaves_no_temp_file_in_the_site(self):
         (self.site / "src" / "second.json").write_text('{"d": "Also short text here."}\n')
         h.sh(self.root, "git", "add", "-A")
         h.sh(self.root, "git", "commit", "-qm", "second")
-        second = {"summary": "s", "kind": "draft", "proposed": "Another description sentence.",
-                  "edit": {"file": "sites/fx.test/src/second.json", "find": "Also short text here.", "replace": "Another description sentence."}}
-        self.audit(proposals={"seo.description-too-short|/a.html|": self.proposal_for(h.GOOD_A), "seo.description-too-short|/b.html|": second})
+        second = {
+            "summary": "s",
+            "kind": "draft",
+            "proposed": "Another description sentence.",
+            "edit": {
+                "file": "sites/fx.test/src/second.json",
+                "find": "Also short text here.",
+                "replace": "Another description sentence.",
+            },
+        }
+        self.audit(
+            proposals={
+                "seo.description-too-short|/a.html|": self.proposal_for(h.GOOD_A),
+                "seo.description-too-short|/b.html|": second,
+            }
+        )
         self.decide(["SEO-001", "SEO-002"], "approved")
         before = tree_state(self)
         real, calls = os.replace, []
@@ -217,7 +287,11 @@ class EditTarget(h.AuditCase):
             with self.assertRaises(OSError):
                 self.apply(["SEO-001", "SEO-002"], minutes=5)
         self.assertEqual(tree_state(self), before, "the first file must be restored byte for byte")
-        self.assertEqual([p.name for p in self.site.rglob(".optimize-apply-*")], [], "no temp file may remain in the versioned site")
+        self.assertEqual(
+            [p.name for p in self.site.rglob(".optimize-apply-*")],
+            [],
+            "no temp file may remain in the versioned site",
+        )
         self.assertEqual(self.finding("SEO-001")["status"], "approved")
 
     def test_bd11_a_file_system_error_ends_as_a_stop_message_not_a_traceback(self):
@@ -229,7 +303,10 @@ class EditTarget(h.AuditCase):
             self.skipTest("directory permissions are not enforced for this user")
         code, out = self.cli("audit")
         self.assertEqual(code, 1)
-        self.assertTrue(without_detail(out).startswith("The review action could not be completed, because "), out)
+        self.assertTrue(
+            without_detail(out).startswith("The review action could not be completed, because "),
+            out,
+        )
         self.assertNotIn("Traceback", out)
         self.assertFalse((folder / ".optimize.lock").exists())
 
@@ -238,23 +315,37 @@ class IndependentChangesSurvive(h.AuditCase):
     def test_uncommitted_and_untracked_changes_of_others_are_kept_by_audit_decide_and_apply(self):
         self.audit(proposals={"seo.description-too-short|/a.html|": self.proposal_for(h.GOOD_A)})
         self.decide(["SEO-001"], "approved")
-        (self.site / "src" / "touched.txt").write_text("someone else's uncommitted edit\n")                  # tracked, modified
-        (self.site / "notes.txt").write_text("someone else's untracked note\n")                              # untracked
-        (self.site / "src" / "content.json").write_text((self.site / "src" / "content.json").read_text() + "\n")   # their edit in the target file
-        mine = ((self.site / "src" / "touched.txt").read_bytes(), (self.site / "notes.txt").read_bytes())
+        (self.site / "src" / "touched.txt").write_text(
+            "someone else's uncommitted edit\n"
+        )  # tracked, modified
+        (self.site / "notes.txt").write_text("someone else's untracked note\n")  # untracked
+        (self.site / "src" / "content.json").write_text(
+            (self.site / "src" / "content.json").read_text() + "\n"
+        )  # their edit in the target file
+        mine = (
+            (self.site / "src" / "touched.txt").read_bytes(),
+            (self.site / "notes.txt").read_bytes(),
+        )
         r = self.apply(["SEO-001"], minutes=1)
-        self.assertEqual(r["status"], "clean-with-warnings", r)             # their edits existed before the run: no read-only violation
-        self.assertEqual(((self.site / "src" / "touched.txt").read_bytes(), (self.site / "notes.txt").read_bytes()), mine)
+        self.assertEqual(
+            r["status"], "clean-with-warnings", r
+        )  # their edits existed before the run: no read-only violation
+        self.assertEqual(
+            (
+                (self.site / "src" / "touched.txt").read_bytes(),
+                (self.site / "notes.txt").read_bytes(),
+            ),
+            mine,
+        )
         text = (self.site / "src" / "content.json").read_text()
         self.assertIn(h.GOOD_A, text)
         self.assertTrue(text.endswith("]\n\n"), "their trailing edit in the target file is kept")
         self.assertEqual(r["readonly_violations"], [])
 
 
-
-
 class EditsBindToTheOriginal(h.AuditCase):
     """All replacement spans of one apply are located in the ORIGINAL content, never in text produced by an earlier edit."""
+
     A, B = "sites/fx.test/src/words.txt", "sites/fx.test/src/more.txt"
 
     def setUp(self):
@@ -270,7 +361,13 @@ class EditsBindToTheOriginal(h.AuditCase):
     def prepare(self, first, second, approve=True):
         def proposal(edits):
             return {"summary": "multi", "kind": "draft", "proposed": "x", "edits": edits}
-        self.audit(proposals={"seo.description-too-short|/a.html|": proposal(first), "seo.description-too-short|/b.html|": proposal(second)})
+
+        self.audit(
+            proposals={
+                "seo.description-too-short|/a.html|": proposal(first),
+                "seo.description-too-short|/b.html|": proposal(second),
+            }
+        )
         if approve:
             self.decide(["SEO-001", "SEO-002"], "approved")
 
@@ -283,10 +380,15 @@ class EditsBindToTheOriginal(h.AuditCase):
                 self.setUp()
                 self.prepare([self.edit("Alpha", "Beta")], [self.edit("Beta", "Gamma")])
                 self.apply(order, minutes=1)
-                self.assertEqual(self.words(), b"Beta Gamma\r\nkeep one\r\nDelta\r\n")         # not "Gamma Beta"; CRLF kept
+                self.assertEqual(
+                    self.words(), b"Beta Gamma\r\nkeep one\r\nDelta\r\n"
+                )  # not "Gamma Beta"; CRLF kept
 
     def test_several_independent_edits_in_one_file_and_across_files(self):
-        self.prepare([self.edit("Alpha", "A1"), self.edit("Delta", "D1")], [self.edit("Beta", "B1"), self.edit("Epsilon", "E1", self.B)])
+        self.prepare(
+            [self.edit("Alpha", "A1"), self.edit("Delta", "D1")],
+            [self.edit("Beta", "B1"), self.edit("Epsilon", "E1", self.B)],
+        )
         self.apply(["SEO-001", "SEO-002"], minutes=1)
         self.assertEqual(self.words(), b"A1 B1\r\nkeep one\r\nD1\r\n")
         self.assertEqual((self.site / "src" / "more.txt").read_text(), "E1\n")
@@ -297,7 +399,9 @@ class EditsBindToTheOriginal(h.AuditCase):
         self.assertEqual(self.words(), b"XY\r\nkeep one\r\nDelta\r\n")
 
     def test_edits_that_produce_the_text_of_a_later_search_do_not_confuse_the_location(self):
-        self.prepare([self.edit("Delta", "Alpha Beta")], [self.edit("Alpha Beta", "Q")])       # the second search text also occurs once in the original
+        self.prepare(
+            [self.edit("Delta", "Alpha Beta")], [self.edit("Alpha Beta", "Q")]
+        )  # the second search text also occurs once in the original
         self.apply(["SEO-001", "SEO-002"], minutes=1)
         self.assertEqual(self.words(), b"Q\r\nkeep one\r\nAlpha Beta\r\n")
 
@@ -319,7 +423,10 @@ class EditsBindToTheOriginal(h.AuditCase):
         self.rejected("APPLY_OVERLAP")
 
     def test_overlap_in_the_second_file_does_not_leave_the_first_file_changed(self):
-        self.prepare([self.edit("Alpha", "A1"), self.edit("Epsilon", "E1", self.B)], [self.edit("Epsilon", "E2", self.B)])
+        self.prepare(
+            [self.edit("Alpha", "A1"), self.edit("Epsilon", "E1", self.B)],
+            [self.edit("Epsilon", "E2", self.B)],
+        )
         before_more = (self.site / "src" / "more.txt").read_text()
         with self.assertRaises(Failure):
             self.apply(["SEO-001", "SEO-002"], minutes=3)
@@ -338,4 +445,4 @@ class EditsBindToTheOriginal(h.AuditCase):
         self.prepare([self.edit("Alpha", "Beta")], [self.edit("Beta", "Gamma")])
         self.apply(["SEO-001", "SEO-001", "SEO-002", "SEO-001"], minutes=1)
         self.assertEqual(self.words(), b"Beta Gamma\r\nkeep one\r\nDelta\r\n")
-        self.assertEqual(self.npm_calls().count("run build"), 2)                              # first audit + one recheck
+        self.assertEqual(self.npm_calls().count("run build"), 2)  # first audit + one recheck

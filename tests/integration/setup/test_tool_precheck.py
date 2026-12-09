@@ -1,10 +1,12 @@
 """R9: before a run that installs, `setup` checks for Node and npm; if one is missing it writes nothing and says what to run."""
+
 import unittest
 
-from tests.support import setup_helpers as h
 import static_setup
 import website_messages
 from messages_base import Failure
+
+from tests.support import setup_helpers as h
 
 
 class Without(h.FakeRunner):
@@ -47,14 +49,18 @@ class ToolPrecheck(unittest.TestCase):
         self.assertEqual([name for name, _ in runner.calls], ["install", "build", "check"])
 
     def test_the_command_to_copy_fits_the_system(self):
-        for platform, code, command in (("darwin", "SETUP_TOOLS_MAC", "brew install node"),
-                                        ("win32", "SETUP_TOOLS_WINDOWS", "winget install OpenJS.NodeJS.LTS"),
-                                        ("linux", "SETUP_TOOLS_OTHER", None)):
+        for platform, code, command in (
+            ("darwin", "SETUP_TOOLS_MAC", "brew install node"),
+            ("win32", "SETUP_TOOLS_WINDOWS", "winget install OpenJS.NodeJS.LTS"),
+            ("linux", "SETUP_TOOLS_OTHER", None),
+        ):
             with self.assertRaises(Failure) as caught:
                 static_setup.require_tools(Without("npm"), platform)
             self.assertEqual(caught.exception.code, code)
             for language in ("de", "en"):
-                text = website_messages.message(caught.exception, language, "website-manager", "setup")
+                text = website_messages.message(
+                    caught.exception, language, "website-manager", "setup"
+                )
                 self.assertIn("22.23.4", text)
                 self.assertIn("https://nodejs.org", text)
                 self.assertIn("$website-manager:setup", text)
@@ -64,7 +70,9 @@ class ToolPrecheck(unittest.TestCase):
                     self.assertNotIn("```", text)
 
     def test_the_least_version_is_the_one_of_the_site_template(self):
-        template = (h.helpers.ROOT / "skills/setup/templates/astro-static/package.json.tpl").read_text()
+        template = (
+            h.helpers.ROOT / "skills/setup/templates/astro-static/package.json.tpl"
+        ).read_text()
         self.assertIn(f">={static_setup.NODE_LEAST}", template)
 
 

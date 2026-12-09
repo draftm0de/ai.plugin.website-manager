@@ -1,4 +1,5 @@
 """R69: writing an approved design into the website. Real functions on fictional projects; `npm` is a fake shell script."""
+
 import json
 import os
 import shutil
@@ -9,14 +10,20 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from messages_base import Failure
+from site_common import building, flowstate
+
 from tests.support import flow_helpers as f
 from tests.support.context import CONTEXT
-from site_common import building, flowstate
-from messages_base import Failure
 
 SITE = f.SITE
-HYBRID = {"structure": "hybrid", "pages": [{"path": "/", "title": "Start", "template": "start"},
-                                           {"path": "/ruecken/", "title": "Rücken", "template": "detail"}]}
+HYBRID = {
+    "structure": "hybrid",
+    "pages": [
+        {"path": "/", "title": "Start", "template": "start"},
+        {"path": "/ruecken/", "title": "Rücken", "template": "detail"},
+    ],
+}
 PAGE = "---\n---\n<h1>Rücken</h1>\n"
 
 
@@ -40,15 +47,27 @@ def hybrid_approved():
 
 
 def snapshot(root):
-    return {p.relative_to(site(root)).as_posix(): p.read_bytes() for p in (site(root) / "src").rglob("*") if p.is_file()}
+    return {
+        p.relative_to(site(root)).as_posix(): p.read_bytes()
+        for p in (site(root) / "src").rglob("*")
+        if p.is_file()
+    }
 
 
 class FinishTests(unittest.TestCase):
-    def test_a_build_that_changes_only_the_shared_layout_is_done_when_the_start_page_was_part_of_it(self):
+    def test_a_build_that_changes_only_the_shared_layout_is_done_when_the_start_page_was_part_of_it(
+        self,
+    ):
         root = hybrid_approved()
         flowstate.implement_start(CONTEXT, root, SITE)
-        same = {"src/pages/index.astro": f.index_path(root).read_text(), "src/pages/ruecken/index.astro": PAGE,
-                "src/layouts/BaseLayout.astro": (site(root) / "src/layouts/BaseLayout.astro").read_text() + "<!-- menu -->\n"}
+        same = {
+            "src/pages/index.astro": f.index_path(root).read_text(),
+            "src/pages/ruecken/index.astro": PAGE,
+            "src/layouts/BaseLayout.astro": (
+                site(root) / "src/layouts/BaseLayout.astro"
+            ).read_text()
+            + "<!-- menu -->\n",
+        }
         building.apply(CONTEXT, root, SITE, f.stage(same))
         self.assertEqual(building.finish(CONTEXT, root, SITE)["state"], "implemented")
 
@@ -56,7 +75,10 @@ class FinishTests(unittest.TestCase):
         for files in ({"src/pages/index.astro": None}, {"src/pages/ruecken/index.astro": PAGE}):
             root = hybrid_approved()
             flowstate.implement_start(CONTEXT, root, SITE)
-            staged = {name: (f.index_path(root).read_text() if text is None else text) for name, text in files.items()}
+            staged = {
+                name: (f.index_path(root).read_text() if text is None else text)
+                for name, text in files.items()
+            }
             building.apply(CONTEXT, root, SITE, f.stage(staged))
             if "src/pages/index.astro" in staged:
                 (site(root) / "src/pages/ruecken").mkdir(parents=True)
@@ -88,16 +110,25 @@ class KeptInStepTests(unittest.TestCase):
 
     def test_a_page_marked_noindex_stays_out_of_the_sitemap(self):
         root = hybrid_approved()
-        self.apply(root, **{"src/pages/ruecken/index.astro": PAGE + "<meta name=\"robots\" content=\"noindex\" />\n"})
+        self.apply(
+            root,
+            **{
+                "src/pages/ruecken/index.astro": PAGE + '<meta name="robots" content="noindex" />\n'
+            },
+        )
         self.assertNotIn("/ruecken", (site(root) / "src/pages/sitemap.xml.ts").read_text())
 
     def test_writing_again_changes_nothing_more_and_keeps_existing_entries(self):
         root = hybrid_approved()
         sitemap = site(root) / "src/pages/sitemap.xml.ts"
         self.apply(root, **{"src/pages/ruecken/index.astro": PAGE})
-        sitemap.write_text(sitemap.read_text().replace("{ path: '/' },", "{ path: '/' },\n  { path: '/blog' },"))
+        sitemap.write_text(
+            sitemap.read_text().replace("{ path: '/' },", "{ path: '/' },\n  { path: '/blog' },")
+        )
         before = sitemap.read_text()
-        again = building.apply(CONTEXT, root, SITE, f.stage(f.changed_index(root, "<!-- again -->\n")))
+        again = building.apply(
+            CONTEXT, root, SITE, f.stage(f.changed_index(root, "<!-- again -->\n"))
+        )
         self.assertEqual(again["kept_in_step"], [])
         self.assertEqual(sitemap.read_text(), before)
 
@@ -135,10 +166,17 @@ class ApplyTests(unittest.TestCase):
         self.assertEqual(list(started["templates"]), ["detail"])
         self.assertIn("src/pages/index.astro", started["existing"])
         self.assertEqual(started["plan"]["structure"], "hybrid")
-        result = building.apply(CONTEXT, root, SITE, f.stage(dict(f.changed_index(root), **{"src/pages/ruecken/index.astro": PAGE})))
+        result = building.apply(
+            CONTEXT,
+            root,
+            SITE,
+            f.stage(dict(f.changed_index(root), **{"src/pages/ruecken/index.astro": PAGE})),
+        )
         self.assertEqual((site(root) / "src/pages/ruecken/index.astro").read_text(), PAGE)
         self.assertEqual((root / result["backup"] / "src/pages/index.astro").read_bytes(), original)
-        building.apply(CONTEXT, root, SITE, f.stage(f.changed_index(root, "<!-- fix -->\n")))      # a repair keeps the first original
+        building.apply(
+            CONTEXT, root, SITE, f.stage(f.changed_index(root, "<!-- fix -->\n"))
+        )  # a repair keeps the first original
         self.assertEqual((root / result["backup"] / "src/pages/index.astro").read_bytes(), original)
         self.assertEqual(building.finish(CONTEXT, root, SITE)["state"], "implemented")
         self.assertEqual(building.finish(CONTEXT, root, SITE)["state"], "unchanged")
@@ -150,7 +188,9 @@ class ApplyTests(unittest.TestCase):
         building.apply(CONTEXT, root, SITE, f.stage(f.changed_index(root)))
         with self.assertRaises(Failure) as stop:
             building.finish(CONTEXT, root, SITE)
-        self.assertEqual((stop.exception.code, stop.exception.facts["value"]), ("PAGES_MISSING", "/ruecken/"))
+        self.assertEqual(
+            (stop.exception.code, stop.exception.facts["value"]), ("PAGES_MISSING", "/ruecken/")
+        )
 
     def test_a_change_by_the_person_stops_and_nothing_is_written(self):
         root = hybrid_approved()
@@ -168,9 +208,17 @@ class ApplyTests(unittest.TestCase):
         root = hybrid_approved()
         flowstate.implement_start(CONTEXT, root, SITE)
         before = snapshot(root)
-        for relative in ("package.json", "src/lib/site.ts", "astro.config.mjs", "src/pages/robots.txt.ts", "public/x.png"):
+        for relative in (
+            "package.json",
+            "src/lib/site.ts",
+            "astro.config.mjs",
+            "src/pages/robots.txt.ts",
+            "public/x.png",
+        ):
             with self.subTest(relative), self.assertRaises(Failure) as stop:
-                building.apply(CONTEXT, root, SITE, f.stage(dict(f.changed_index(root), **{relative: "x"})))
+                building.apply(
+                    CONTEXT, root, SITE, f.stage(dict(f.changed_index(root), **{relative: "x"}))
+                )
             self.assertEqual(stop.exception.code, "STAGE_OUTSIDE")
         link = Path(f.stage(f.changed_index(root)))
         (link / "src/pages/x.astro").symlink_to(__file__)
@@ -189,6 +237,7 @@ class ApplyTests(unittest.TestCase):
             if path.as_posix().endswith("ruecken/index.astro"):
                 raise OSError("disk full")
             real(base, path, data)
+
         with mock.patch.object(flowstate, "write_atomic", failing), self.assertRaises(OSError):
             building.apply(CONTEXT, root, SITE, staged)
         self.assertEqual(snapshot(root), before)
@@ -196,15 +245,26 @@ class ApplyTests(unittest.TestCase):
     def test_a_later_change_of_any_written_file_is_reported(self):
         root = hybrid_approved()
         flowstate.implement_start(CONTEXT, root, SITE)
-        building.apply(CONTEXT, root, SITE, f.stage(dict(f.changed_index(root), **{"src/pages/ruecken/index.astro": PAGE})))
+        building.apply(
+            CONTEXT,
+            root,
+            SITE,
+            f.stage(dict(f.changed_index(root), **{"src/pages/ruecken/index.astro": PAGE})),
+        )
         building.finish(CONTEXT, root, SITE)
         (site(root) / "src/pages/ruecken/index.astro").write_text("mine")
         derived = status(root)
-        self.assertEqual((derived["implementation"]["state"], derived["next_step"]), ("user-changed", "resolve-user-change"))
+        self.assertEqual(
+            (derived["implementation"]["state"], derived["next_step"]),
+            ("user-changed", "resolve-user-change"),
+        )
         with self.assertRaises(Failure) as stop:
             flowstate.implement_start(CONTEXT, root, SITE)
         self.assertEqual(stop.exception.code, "PAGE_CHANGED")
-        self.assertEqual(flowstate.implement_start(CONTEXT, root, SITE, accept_current_page=True)["state"], "started")
+        self.assertEqual(
+            flowstate.implement_start(CONTEXT, root, SITE, accept_current_page=True)["state"],
+            "started",
+        )
         self.assertEqual((site(root) / "src/pages/ruecken/index.astro").read_text(), "mine")
 
 
@@ -225,17 +285,37 @@ class PreflightTests(unittest.TestCase):
         return {"PATH": f"{folder}:/usr/bin:/bin", "TMPDIR": os.environ.get("TMPDIR", "/tmp")}
 
     def run_flow(self, root, command, *more, env=None):
-        done = subprocess.run([sys.executable, "-I", "-B", str(f.FLOW), command, "--site", SITE, "--root", str(root), *more],
-                              capture_output=True, text=True, timeout=60, env=env or self.fake_npm())
+        done = subprocess.run(
+            [
+                sys.executable,
+                "-I",
+                "-B",
+                str(f.FLOW),
+                command,
+                "--site",
+                SITE,
+                "--root",
+                str(root),
+                *more,
+            ],
+            capture_output=True,
+            text=True,
+            timeout=60,
+            env=env or self.fake_npm(),
+        )
         return done.returncode, json.loads(done.stdout)
 
     def tree(self, root):
-        return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+        return {
+            p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file()
+        }
 
     def test_a_prepared_site_is_ready(self):
         root = self.approved_and_installed()
         with mock.patch("site_common.building.shutil.which", return_value="/usr/bin/npm"):
-            self.assertEqual(building.preflight(CONTEXT, root, SITE), {"state": "ready", "site": SITE})
+            self.assertEqual(
+                building.preflight(CONTEXT, root, SITE), {"state": "ready", "site": SITE}
+            )
 
     def test_each_missing_prerequisite_stops_with_its_own_code(self):
         def no_modules(root):
@@ -251,18 +331,29 @@ class PreflightTests(unittest.TestCase):
 
         def broken(root):
             (site(root) / "package.json").write_text("{")
-        for label, damage, code in (("packages", no_modules, "EDIT_NEEDS_PACKAGES"), ("lockfile", no_lock, "EDIT_NEEDS_LOCKFILE"),
-                                    ("command", no_check, "EDIT_NEEDS_COMMAND"), ("package.json", broken, "EDIT_PACKAGE_UNUSABLE")):
+
+        for label, damage, code in (
+            ("packages", no_modules, "EDIT_NEEDS_PACKAGES"),
+            ("lockfile", no_lock, "EDIT_NEEDS_LOCKFILE"),
+            ("command", no_check, "EDIT_NEEDS_COMMAND"),
+            ("package.json", broken, "EDIT_PACKAGE_UNUSABLE"),
+        ):
             with self.subTest(label):
                 root = self.approved_and_installed()
                 damage(root)
-                with mock.patch("site_common.building.shutil.which", return_value="/usr/bin/npm"), self.assertRaises(Failure) as stop:
+                with (
+                    mock.patch("site_common.building.shutil.which", return_value="/usr/bin/npm"),
+                    self.assertRaises(Failure) as stop,
+                ):
                     building.preflight(CONTEXT, root, SITE)
                 self.assertEqual(stop.exception.code, code)
 
     def test_missing_npm_stops(self):
         root = self.approved_and_installed()
-        with mock.patch("site_common.building.shutil.which", return_value=None), self.assertRaises(Failure) as stop:
+        with (
+            mock.patch("site_common.building.shutil.which", return_value=None),
+            self.assertRaises(Failure) as stop,
+        ):
             building.preflight(CONTEXT, root, SITE)
         self.assertEqual(stop.exception.code, "NPM_MISSING")
 
@@ -270,16 +361,26 @@ class PreflightTests(unittest.TestCase):
         root = self.approved_and_installed()
         shutil.rmtree(site(root) / "node_modules")
         before = self.tree(root)
-        for command, more in (("implement-preflight", ()), ("implement-start", ()), ("implement-apply", ("--staged", f.stage(f.changed_index(root))))):
+        for command, more in (
+            ("implement-preflight", ()),
+            ("implement-start", ()),
+            ("implement-apply", ("--staged", f.stage(f.changed_index(root)))),
+        ):
             with self.subTest(command):
                 code, report = self.run_flow(root, command, *more)
-                self.assertEqual((code, report["state"], report["code"]), (1, "stop", "EDIT_NEEDS_PACKAGES"), report)
+                self.assertEqual(
+                    (code, report["state"], report["code"]),
+                    (1, "stop", "EDIT_NEEDS_PACKAGES"),
+                    report,
+                )
                 self.assertIn("npm ci", report["message"])
                 self.assertEqual(self.tree(root), before)
 
     def test_a_prepared_site_passes_the_command_line(self):
         root = self.approved_and_installed()
-        self.assertEqual(self.run_flow(root, "implement-preflight"), (0, {"state": "ready", "site": SITE}))
+        self.assertEqual(
+            self.run_flow(root, "implement-preflight"), (0, {"state": "ready", "site": SITE})
+        )
 
 
 class CheckTests(unittest.TestCase):
@@ -288,8 +389,23 @@ class CheckTests(unittest.TestCase):
         npm = folder / "npm"
         npm.write_text("#!/bin/sh\n" + script + "\n")
         npm.chmod(0o755)
-        done = subprocess.run([sys.executable, "-I", "-B", str(f.FLOW), "implement-check", "--site", SITE, "--root", str(root)],
-                              capture_output=True, text=True, timeout=60, env={"PATH": f"{folder}:/usr/bin:/bin", "TMPDIR": os.environ.get("TMPDIR", "/tmp")})
+        done = subprocess.run(
+            [
+                sys.executable,
+                "-I",
+                "-B",
+                str(f.FLOW),
+                "implement-check",
+                "--site",
+                SITE,
+                "--root",
+                str(root),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=60,
+            env={"PATH": f"{folder}:/usr/bin:/bin", "TMPDIR": os.environ.get("TMPDIR", "/tmp")},
+        )
         return json.loads(done.stdout)["state"]
 
     def test_the_technical_result_is_bound_to_the_written_files(self):
@@ -300,7 +416,9 @@ class CheckTests(unittest.TestCase):
         self.assertEqual(status(root)["checks"]["technical"], "failed")
         self.assertEqual(self.check(root, "exit 0"), "passed")
         flowstate.record_checks(CONTEXT, root, SITE, "passed", "angesehen")
-        self.assertEqual((status(root)["checks"]["technical"], status(root)["next_step"]), ("passed", "done"))
+        self.assertEqual(
+            (status(root)["checks"]["technical"], status(root)["next_step"]), ("passed", "done")
+        )
 
 
 if __name__ == "__main__":

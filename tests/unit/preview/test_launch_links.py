@@ -1,6 +1,7 @@
 """`.claude/launch.json` is never read, written or removed through a symbolic link (also a broken one) or when it is of an unsupported
 file type; the generator refuses with a concrete diagnosis instead of a traceback. Fictional data only. A controlled access spy shows
 that the content behind the link is never touched (an unchanged hash alone would not show that nothing was read)."""
+
 import io
 import json
 import os
@@ -10,10 +11,11 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-from tests.support import preview_helpers as helpers
-from tests.support.preview_process import AccessSpy
 import preview
+
+from tests.support import preview_helpers as helpers
 from tests.support.context import CONTEXT
+from tests.support.preview_process import AccessSpy
 
 
 def call(root, *argv):
@@ -25,6 +27,7 @@ def call(root, *argv):
 
 def tree(root):
     import hashlib
+
     result = {}
     for current, dirs, files in os.walk(root):
         for name in dirs + files:
@@ -37,7 +40,7 @@ def tree(root):
             elif path.is_file():
                 result[rel] = hashlib.sha256(path.read_bytes()).hexdigest()
             else:
-                result[rel] = "special"        # e.g. a FIFO: never opened by the test helper
+                result[rel] = "special"  # e.g. a FIFO: never opened by the test helper
     return result
 
 
@@ -97,16 +100,24 @@ class LaunchLinkCases:
         return root, external
 
 
-CASES = ("claude_dir_symlink", "launch_file_symlink", "launch_file_broken_symlink", "claude_dir_broken_symlink",
-         "launch_file_is_directory", "launch_file_is_fifo")
+CASES = (
+    "claude_dir_symlink",
+    "launch_file_symlink",
+    "launch_file_broken_symlink",
+    "claude_dir_broken_symlink",
+    "launch_file_is_directory",
+    "launch_file_is_fifo",
+)
 
 
 class LaunchLinkProtectionTests(unittest.TestCase):
     def setUp(self):
-        signal.alarm(30)                      # a regression that opens the FIFO would block; fail instead of hanging
+        signal.alarm(30)  # a regression that opens the FIFO would block; fail instead of hanging
         self.addCleanup(signal.alarm, 0)
 
-    def test_the_generator_refuses_every_unsafe_launch_location_without_reading_or_writing_behind_it(self):
+    def test_the_generator_refuses_every_unsafe_launch_location_without_reading_or_writing_behind_it(
+        self,
+    ):
         for name in CASES:
             with self.subTest(case=name):
                 root, external = getattr(LaunchLinkCases, name)()
@@ -114,15 +125,20 @@ class LaunchLinkProtectionTests(unittest.TestCase):
                 with AccessSpy(external) as spy:
                     code, out = call(root, "alpha.example")
                 self.assertEqual(code, 1, out)
-                self.assertTrue(out.startswith("The preview action could not be completed, because "), out)
+                self.assertTrue(
+                    out.startswith("The preview action could not be completed, because "), out
+                )
                 self.assertNotIn("Traceback", out)
                 self.assertTrue("symbolic link" in out or "is not a" in out, out)
                 self.assertEqual(spy.hits, [], "content behind the link was accessed")
-                self.assertEqual(tree(external), before_external)          # external files unchanged, nothing created (also not for a broken link)
+                self.assertEqual(
+                    tree(external), before_external
+                )  # external files unchanged, nothing created (also not for a broken link)
                 self.assertEqual(tree(root), before_project)
 
     def test_write_launch_itself_raises_a_coded_failure(self):
         from messages_base import Failure
+
         for name in CASES:
             with self.subTest(case=name):
                 root, external = getattr(LaunchLinkCases, name)()
@@ -137,7 +153,11 @@ class LaunchLinkProtectionTests(unittest.TestCase):
         (root / ".claude" / "launch.json").symlink_to(root / "real.json")
         before = tree(root)
         code, out = call(root, "alpha.example")
-        self.assertEqual((code, out.startswith("The preview action could not be completed, because ")), (1, True), out)
+        self.assertEqual(
+            (code, out.startswith("The preview action could not be completed, because ")),
+            (1, True),
+            out,
+        )
         self.assertEqual(tree(root), before)
 
     def test_a_normal_launch_file_keeps_independent_entries_and_replaces_only_the_own_one(self):
@@ -145,7 +165,14 @@ class LaunchLinkProtectionTests(unittest.TestCase):
         launch = root / ".claude" / "launch.json"
         launch.parent.mkdir()
         other = {"name": "other", "port": 1}
-        launch.write_text(json.dumps({"version": "0.0.1", "configurations": [other, {"name": "website-manager-alpha.example", "port": 9}]}))
+        launch.write_text(
+            json.dumps(
+                {
+                    "version": "0.0.1",
+                    "configurations": [other, {"name": "website-manager-alpha.example", "port": 9}],
+                }
+            )
+        )
         with AccessSpy(external) as spy:
             self.assertEqual(call(root, "alpha.example")[0], 0)
         self.assertEqual(spy.hits, [])
@@ -163,16 +190,21 @@ class LaunchLinkProtectionTests(unittest.TestCase):
         real_open = os.open
 
         def watch(path, flags, *a, **k):
-            if flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC) and os.fspath(path) == str(launch):
+            if flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC) and os.fspath(
+                path
+            ) == str(launch):
                 writes.append(path)
             return real_open(path, flags, *a, **k)
+
         os.open = watch
         try:
             self.assertEqual(call(root, "alpha.example")[0], 0)
         finally:
             os.open = real_open
         self.assertEqual(writes, [])
-        self.assertEqual((launch.read_bytes(), os.lstat(launch).st_mtime_ns, os.lstat(launch).st_ino), before)
+        self.assertEqual(
+            (launch.read_bytes(), os.lstat(launch).st_mtime_ns, os.lstat(launch).st_ino), before
+        )
 
     def test_a_missing_claude_folder_is_a_normal_case_and_gets_created(self):
         root, external = LaunchLinkCases.project_and_external()

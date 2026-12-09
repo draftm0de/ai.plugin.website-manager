@@ -3,6 +3,7 @@
 Preview processes are checked and stopped only through the preview controller (`control.py status|stop`), which proves
 ownership itself. Nothing is ever signalled by port or guessed PID. An unclear state signals nothing and keeps the fixture.
 """
+
 import shutil
 import subprocess
 
@@ -34,7 +35,10 @@ def ensure_preview_stopped(control):
     if data["state"] == NOT_RUNNING:
         return True, "no own preview process"
     if data["state"] not in OURS_RUNNING:
-        return False, f"status: ownership not established (state {data['state']}); nothing was signalled"
+        return (
+            False,
+            f"status: ownership not established (state {data['state']}); nothing was signalled",
+        )
     stopped, problem = _ask(control, "stop")
     if problem:
         return False, problem
@@ -43,7 +47,10 @@ def ensure_preview_stopped(control):
         return False, "after stop: " + problem
     if again["state"] == NOT_RUNNING:
         return True, "own preview process stopped (stop: %s)" % stopped["state"]
-    return False, f"after stop the controller still reports {again['state']} (stop: {stopped['state']})"
+    return (
+        False,
+        f"after stop the controller still reports {again['state']} (stop: {stopped['state']})",
+    )
 
 
 def finalize_fixture(base, passed, preview_ended, note="", rmtree=shutil.rmtree, say=print):

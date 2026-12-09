@@ -1,10 +1,11 @@
 """R36: the state of a website lives in `.project/sites/<site>/`; setup creates it with an empty optimize file, and the
 earlier `.project/website/` stops every entry before anything is read as missing or written. Fictional fixtures, no npm."""
+
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
-import shutil
 import unittest
 from pathlib import Path
 
@@ -20,15 +21,25 @@ class LayoutTests(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.root.parent, True)
 
     def run_script(self, script, *args):
-        done = subprocess.run([sys.executable, "-B", str(SKILLS / script), *args, "--root", str(self.root)],
-                              capture_output=True, text=True, cwd=self.root, timeout=60)
+        done = subprocess.run(
+            [sys.executable, "-B", str(SKILLS / script), *args, "--root", str(self.root)],
+            capture_output=True,
+            text=True,
+            cwd=self.root,
+            timeout=60,
+        )
         return done.returncode, done.stdout + done.stderr
 
     def create(self):
-        return self.run_script("setup/scripts/site_setup.py", "create", SITE, "--type", "astro-static", "--json")
+        return self.run_script(
+            "setup/scripts/site_setup.py", "create", SITE, "--type", "astro-static", "--json"
+        )
 
     def tree(self):
-        return {p.relative_to(self.root).as_posix(): p.read_bytes() if p.is_file() else None for p in self.root.rglob("*")}
+        return {
+            p.relative_to(self.root).as_posix(): p.read_bytes() if p.is_file() else None
+            for p in self.root.rglob("*")
+        }
 
     def test_setup_creates_the_state_folder_with_an_empty_optimize_file(self):
         code, out = self.create()
@@ -36,10 +47,14 @@ class LayoutTests(unittest.TestCase):
         folder = self.root / ".project" / "sites" / SITE
         self.assertEqual([p.name for p in folder.iterdir()], ["optimize.json"])
         document = json.loads((folder / "optimize.json").read_text())
-        self.assertEqual((document["site"], document["findings"], document["last_run"]), (SITE, [], None))
+        self.assertEqual(
+            (document["site"], document["findings"], document["last_run"]), (SITE, [], None)
+        )
         code, out = self.run_script("review/scripts/audit.py", "show", "--site", SITE)
-        self.assertEqual(code, 0, out)                                    # the created file is the current format
-        self.assertNotIn("optimize.json", (self.root / ".project" / "specs" / "website.managed.json").read_text())
+        self.assertEqual(code, 0, out)  # the created file is the current format
+        self.assertNotIn(
+            "optimize.json", (self.root / ".project" / "specs" / "website.managed.json").read_text()
+        )
         code, out = self.create()
         self.assertEqual((code, json.loads(out)["state"]), (0, "unchanged"), out)
 
@@ -58,10 +73,15 @@ class LayoutTests(unittest.TestCase):
         earlier.mkdir(parents=True)
         (earlier / "brief.json").write_text("{}")
         before = self.tree()
-        calls = (("_shared/scripts/gate.py", SITE, "--skill", "brief"), ("_shared/scripts/which_site.py", SITE),
-                 ("_shared/scripts/flow.py", "status", "--site", SITE), ("review/scripts/audit.py", "show", "--site", SITE),
-                 ("preview/scripts/control.py", "status", SITE), ("setup/scripts/site_setup.py", "create", SITE, "--type", "astro-static", "--json"),
-                 ("setup/scripts/site_setup.py", "verify", SITE, "--json"))
+        calls = (
+            ("_shared/scripts/gate.py", SITE, "--skill", "brief"),
+            ("_shared/scripts/which_site.py", SITE),
+            ("_shared/scripts/flow.py", "status", "--site", SITE),
+            ("review/scripts/audit.py", "show", "--site", SITE),
+            ("preview/scripts/control.py", "status", SITE),
+            ("setup/scripts/site_setup.py", "create", SITE, "--type", "astro-static", "--json"),
+            ("setup/scripts/site_setup.py", "verify", SITE, "--json"),
+        )
         for call in calls:
             code, out = self.run_script(*call)
             self.assertEqual(code, 1, (call, out))

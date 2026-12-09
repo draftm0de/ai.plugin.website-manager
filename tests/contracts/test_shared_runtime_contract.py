@@ -1,4 +1,5 @@
 """Contracts of the shared runtime: self-contained, standard library only, current formats, byte-identical where claimed."""
+
 import ast
 import hashlib
 import json
@@ -10,7 +11,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SHARED = ROOT / "skills" / "_shared"
 RUNTIME_SUFFIXES = {".py", ".json", ".md"}
-FORBIDDEN = ("www.draftmode", "ai.plugins", "ai.plugin.interview-coach", "/Users/", "PhpstormProjects")
+FORBIDDEN = (
+    "www.draftmode",
+    "ai.plugins",
+    "ai.plugin.interview-coach",
+    "/Users/",
+    "PhpstormProjects",
+)
 
 
 def sha(path):
@@ -29,25 +36,46 @@ class SharedLayoutTests(unittest.TestCase):
     def test_runtime_and_resources_live_inside_skills_only(self):
         self.assertTrue((SHARED / "resources" / "website.schema.json").is_file())
         self.assertTrue((SHARED / "scripts" / "which_site.py").is_file())
-        self.assertFalse((ROOT / "scripts" / "site_common").exists(), "root scripts/ holds development tools only")
+        self.assertFalse(
+            (ROOT / "scripts" / "site_common").exists(),
+            "root scripts/ holds development tools only",
+        )
         self.assertFalse(list(ROOT.glob("scripts/*schema*")))
 
     def test_exactly_one_copy_of_each_shared_module_and_the_schema(self):
         """Shared modules exist once. The setup variants of errors.py/manifest.py are deliberately separate (other signatures,
         Ask without options, own error classes) and may live only in skills/setup/scripts; they must not be byte copies."""
         setup_variants = {"errors.py", "manifest.py"}
-        for name in ("schema.py", "errors.py", "manifest.py", "sites.py", "which_site.py", "website.schema.json"):
+        for name in (
+            "schema.py",
+            "errors.py",
+            "manifest.py",
+            "sites.py",
+            "which_site.py",
+            "website.schema.json",
+        ):
             found = [p for p in (ROOT / "skills").rglob(name) if "__pycache__" not in p.parts]
-            allowed = {SHARED / "scripts" / "site_common" / name, SHARED / "scripts" / name, SHARED / "resources" / name}
+            allowed = {
+                SHARED / "scripts" / "site_common" / name,
+                SHARED / "scripts" / name,
+                SHARED / "resources" / name,
+            }
             if name in setup_variants:
                 variant = ROOT / "skills" / "setup" / "scripts" / name
                 self.assertIn(variant, found, name)
-                self.assertNotEqual(sha(variant), sha(SHARED / "scripts" / "site_common" / name), f"{name}: setup copy is a byte duplicate")
+                self.assertNotEqual(
+                    sha(variant),
+                    sha(SHARED / "scripts" / "site_common" / name),
+                    f"{name}: setup copy is a byte duplicate",
+                )
                 found.remove(variant)
             self.assertEqual(len(found), 1, (name, found))
             self.assertIn(found[0], allowed, name)
-        self.assertEqual(list((ROOT / "skills").rglob("schema.py")), [SHARED / "scripts" / "site_common" / "schema.py"],
-                         "setup uses the shared validator; no setup copy of schema.py")
+        self.assertEqual(
+            list((ROOT / "skills").rglob("schema.py")),
+            [SHARED / "scripts" / "site_common" / "schema.py"],
+            "setup uses the shared validator; no setup copy of schema.py",
+        )
 
 
 class DeveloperIndependenceTests(unittest.TestCase):
@@ -69,7 +97,11 @@ class DeveloperIndependenceTests(unittest.TestCase):
                 for module in modules:
                     top = module.split(".")[0]
                     # messages_base is the managed shipped sibling of operator_language.py (coding standard: shared code)
-                    self.assertTrue(top in stdlib or top in ("site_common", "messages_base", "website_messages"), f"{path.name}: {module}")
+                    self.assertTrue(
+                        top in stdlib
+                        or top in ("site_common", "messages_base", "website_messages"),
+                        f"{path.name}: {module}",
+                    )
 
     def test_no_relative_import_reaches_outside_the_package(self):
         for path in (SHARED / "scripts" / "site_common").glob("*.py"):
@@ -79,14 +111,18 @@ class DeveloperIndependenceTests(unittest.TestCase):
 
     def test_runtime_never_writes_into_the_plugin(self):
         for path in (SHARED / "scripts").rglob("*.py"):
-            if path.name in ('operator_language.py', 'flowstate.py'):
+            if path.name in ("operator_language.py", "flowstate.py"):
                 # R27 / R33 write project state (never the plugin folder), covered by integration tests.
                 continue
             text = path.read_text()
-            for pattern in (r"\.write_text\(", r"\.write_bytes\(", r"open\([^)]*['\"][wax]", r"\.mkdir\(", r"\.unlink\("):
+            for pattern in (
+                r"\.write_text\(",
+                r"\.write_bytes\(",
+                r"open\([^)]*['\"][wax]",
+                r"\.mkdir\(",
+                r"\.unlink\(",
+            ):
                 self.assertIsNone(re.search(pattern, text), f"{path.name}: {pattern}")
-
-
 
 
 class ReferenceScopeTests(unittest.TestCase):
@@ -95,10 +131,9 @@ class ReferenceScopeTests(unittest.TestCase):
             text = path.read_text()
             self.assertNotIn("directly affected", text, path.name)
         inventory = (SHARED / "references" / "interfaces.md").read_text()
-        row = next(l for l in inventory.splitlines() if l.startswith("| edit change"))
+        row = next(ln for ln in inventory.splitlines() if ln.startswith("| edit change"))
         self.assertIn("exactly `src/pages/index.astro`", row)
         self.assertEqual(row.count("src/"), 1)
-
 
 
 class IdentityTests(unittest.TestCase):
@@ -106,12 +141,16 @@ class IdentityTests(unittest.TestCase):
         portable = json.loads((ROOT / "plugin.json").read_text())
         host = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())
         self.assertEqual((portable["name"], host["name"]), ("website-manager", "website-manager"))
-        self.assertEqual(portable["extensions"]["com.openai"]["interface"]["displayName"], "Website Manager")
+        self.assertEqual(
+            portable["extensions"]["com.openai"]["interface"]["displayName"], "Website Manager"
+        )
         self.assertEqual(host["displayName"], "Website Manager")
         self.assertNotIn("version", portable)
         self.assertNotIn("version", host)
         self.assertEqual(portable["author"], host["author"])
-        self.assertEqual((portable["license"], portable["repository"]), (host["license"], host["repository"]))
+        self.assertEqual(
+            (portable["license"], portable["repository"]), (host["license"], host["repository"])
+        )
 
     def test_skeleton_skill_is_gone_and_not_aliased(self):
         self.assertFalse((ROOT / "skills" / "website-manager").exists())
@@ -124,7 +163,11 @@ class IdentityTests(unittest.TestCase):
         self.assertEqual((doc["languages"], doc["default_language"]), (["de", "en"], "de"))
 
     def test_no_marketplace_catalog_or_version(self):
-        for name in (".claude-plugin/marketplace.json", ".agents/plugins/marketplace.json", "marketplace.json"):
+        for name in (
+            ".claude-plugin/marketplace.json",
+            ".agents/plugins/marketplace.json",
+            "marketplace.json",
+        ):
             self.assertFalse((ROOT / name).exists(), name)
 
 

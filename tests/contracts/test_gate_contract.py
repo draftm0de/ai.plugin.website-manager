@@ -1,5 +1,6 @@
 """R35: which skills ask the gate and how their texts say so. Instruction text only; the behaviour is in
 tests/integration/shared/test_gate.py. No evidence of model behaviour."""
+
 import re
 import unittest
 from pathlib import Path
@@ -18,16 +19,24 @@ def text(name):
 
 class GateContract(unittest.TestCase):
     def test_every_skill_is_either_gated_or_deliberately_not(self):
-        self.assertEqual(sorted(p.parent.name for p in SKILLS.glob("*/SKILL.md")), sorted(WRITING + WITHOUT))
+        self.assertEqual(
+            sorted(p.parent.name for p in SKILLS.glob("*/SKILL.md")), sorted(WRITING + WITHOUT)
+        )
         for name in WITHOUT:
             self.assertNotIn("gate.py", text(name), name)
             self.assertNotIn("flows/gate.md", text(name), name)
 
-    def test_every_writing_skill_names_the_flow_the_call_with_its_own_name_and_the_permissions(self):
+    def test_every_writing_skill_names_the_flow_the_call_with_its_own_name_and_the_permissions(
+        self,
+    ):
         for name in WRITING:
             body = text(name)
             self.assertIn("`../_shared/flows/gate.md`", body, name)
-            self.assertIn(f'\npython3 -B "{SCRIPT}" [site] [--cwd <dir>] [--last <site-id>] [--root <dir>] --skill {name} --language <operator language>\n', body, name)
+            self.assertIn(
+                f'\npython3 -B "{SCRIPT}" [site] [--cwd <dir>] [--last <site-id>] [--root <dir>] --skill {name} --language <operator language>\n',
+                body,
+                name,
+            )
             self.assertIn(f'`test -f "{SCRIPT}"`', body, name)
             tools = re.findall(r"(?m)^  - '(.+)'$", body.split("\n---", 1)[0])
             self.assertIn(f'Bash(python3 -B "{SCRIPT}" *)', tools, name)

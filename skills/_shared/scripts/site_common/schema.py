@@ -4,6 +4,7 @@ Supported keywords: type, const, enum, pattern, minLength, minimum, maximum,
 uniqueItems, required, properties, additionalProperties (false), items, $ref (#/$defs/...).
 An unknown keyword in the schema is an error, so the schema cannot silently stop being checked.
 """
+
 import re
 
 
@@ -21,8 +22,24 @@ def _name(path: str) -> str:
     return re.sub(r"\[\d+\]$", "", path).rsplit(".", 1)[-1]
 
 
-KNOWN = {"$schema", "$defs", "$ref", "title", "type", "const", "enum", "pattern", "minLength", "minimum",
-         "maximum", "uniqueItems", "required", "properties", "additionalProperties", "items"}
+KNOWN = {
+    "$schema",
+    "$defs",
+    "$ref",
+    "title",
+    "type",
+    "const",
+    "enum",
+    "pattern",
+    "minLength",
+    "minimum",
+    "maximum",
+    "uniqueItems",
+    "required",
+    "properties",
+    "additionalProperties",
+    "items",
+}
 
 
 def _type_ok(value, name):
@@ -55,17 +72,40 @@ def validate(instance, schema, root=None, path="$") -> list:
         errors.append(Problem(f"{path}: must be {schema['const']!r}", kind, _name(path), instance))
     if "enum" in schema and instance not in schema["enum"]:
         kind = "type" if _name(path) == "type" else "value"
-        errors.append(Problem(f"{path}: must be one of {schema['enum']}", kind, _name(path), instance))
+        errors.append(
+            Problem(f"{path}: must be one of {schema['enum']}", kind, _name(path), instance)
+        )
     if isinstance(instance, str):
         if "pattern" in schema and not re.search(schema["pattern"], instance):
-            errors.append(Problem(f"{path}: '{instance}' does not match {schema['pattern']}", "value", _name(path), instance))
+            errors.append(
+                Problem(
+                    f"{path}: '{instance}' does not match {schema['pattern']}",
+                    "value",
+                    _name(path),
+                    instance,
+                )
+            )
         if "minLength" in schema and len(instance) < schema["minLength"]:
             errors.append(Problem(f"{path}: must not be empty", "value", _name(path), instance))
     if isinstance(instance, int) and not isinstance(instance, bool):
         if "minimum" in schema and instance < schema["minimum"]:
-            errors.append(Problem(f"{path}: {instance} is below {schema['minimum']}", "value", _name(path), instance))
+            errors.append(
+                Problem(
+                    f"{path}: {instance} is below {schema['minimum']}",
+                    "value",
+                    _name(path),
+                    instance,
+                )
+            )
         if "maximum" in schema and instance > schema["maximum"]:
-            errors.append(Problem(f"{path}: {instance} is above {schema['maximum']}", "value", _name(path), instance))
+            errors.append(
+                Problem(
+                    f"{path}: {instance} is above {schema['maximum']}",
+                    "value",
+                    _name(path),
+                    instance,
+                )
+            )
     if isinstance(instance, list):
         if schema.get("uniqueItems") and len({repr(i) for i in instance}) != len(instance):
             errors.append(Problem(f"{path}: items must be unique", "value", _name(path)))

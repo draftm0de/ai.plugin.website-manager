@@ -23,6 +23,7 @@ message on stderr), 2 a question (resolver ambiguity).
 Writable are the start page src/pages/index.astro and the pages, layouts and components that `implement` wrote into the
 site (R14); one session changes one of them. Everything else is refused.
 """
+
 import difflib
 import hashlib
 import json
@@ -30,25 +31,26 @@ import os
 import re
 import secrets
 import stat
-import shutil
 import subprocess
 import sys
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-SHARED = Path(__file__).resolve().parents[2] / "_shared" / "scripts"      # the shared scripts: code, not part of the context
-RESOLVER = SHARED / "which_site.py"                                       # the shared resolver; no copy
+SHARED = (
+    Path(__file__).resolve().parents[2] / "_shared" / "scripts"
+)  # the shared scripts: code, not part of the context
+RESOLVER = SHARED / "which_site.py"  # the shared resolver; no copy
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(SHARED))
-import website_messages
-from messages_base import Failure
-from site_common import building, flowstate, project_files
-from site_common.redact import redact, tail
-from site_common.context import context_from
+import website_messages  # noqa: E402
+from messages_base import Failure  # noqa: E402
+from site_common import building, flowstate, project_files  # noqa: E402
+from site_common.context import context_from  # noqa: E402
+from site_common.redact import tail  # noqa: E402
 
 SUPPORTED_TYPE = "astro-static"
-ALLOWED = ("src/pages/index.astro",)                       # always writable; built files are added per site
+ALLOWED = ("src/pages/index.astro",)  # always writable; built files are added per site
 BINDING_RULES = ("accessibility.md", "seo.md")
 LOCKFILES = ("package-lock.json", "npm-shrinkwrap.json")
 REPAIR_LIMIT = 2
@@ -60,7 +62,13 @@ class Refused(Exception):
 
     def __init__(self, state, failure=None, kept=None, text=None, **extra):
         super().__init__(failure.code if failure else text)
-        self.state, self.failure, self.kept, self.text, self.extra = state, failure, kept, text, extra
+        self.state, self.failure, self.kept, self.text, self.extra = (
+            state,
+            failure,
+            kept,
+            text,
+            extra,
+        )
 
 
 class SiteRefused(Refused):
@@ -81,7 +89,10 @@ def stop_report(failure, language="en", plugin=None, kept=None) -> dict:
     """`code` and the finished `message` of a failure, plus its technical `detail` when it has one."""
     if kept:
         failure.facts["changed"] = website_messages.changed(kept[0], language, **kept[1])
-    report = {"code": failure.code, "message": website_messages.message(failure, language, plugin, "edit")}
+    report = {
+        "code": failure.code,
+        "message": website_messages.message(failure, language, plugin, "edit"),
+    }
     if failure.facts.get("detail") or failure.facts.get("more"):
         report["detail"] = failure.facts.get("detail") or failure.facts["more"]
     return report
@@ -101,7 +112,11 @@ def allowed_files(root: Path, site: str) -> tuple:
     only the start page."""
     record, problem = flowstate.load_record(Path(root), site)
     built = (record or {}).get("implementation") or {}
-    more = sorted(rel for rel in built.get("files", {}) if rel.endswith(".astro") and building.ALLOWED_RE.match(rel))
+    more = sorted(
+        rel
+        for rel in built.get("files", {})
+        if rel.endswith(".astro") and building.ALLOWED_RE.match(rel)
+    )
     return ALLOWED if problem else ALLOWED + tuple(rel for rel in more if rel not in ALLOWED)
 
 
@@ -110,23 +125,23 @@ def safe_target(root: Path, site_rel: str, rel: str, allowed: tuple = ALLOWED) -
     no component from the root down to the file may be a symlink."""
     clean = Path(rel).as_posix()
     if Path(rel).is_absolute() or ".." in Path(rel).parts or clean not in allowed:
-        raise Refused("refused", Failure('EDIT_OUTSIDE_SCOPE', path=rel, value=", ".join(allowed)))
+        raise Refused("refused", Failure("EDIT_OUTSIDE_SCOPE", path=rel, value=", ".join(allowed)))
     if not site_rel or Path(site_rel).is_absolute() or ".." in Path(site_rel).parts:
-        raise Refused("refused", Failure('EDIT_SITE_PATH_INVALID', path=site_rel))
+        raise Refused("refused", Failure("EDIT_SITE_PATH_INVALID", path=site_rel))
     cur = root
     for part in (*Path(site_rel).parts, *Path(clean).parts):
         cur = cur / part
         if cur.is_symlink():
-            raise Refused("refused", Failure('EDIT_LINK', path=str(cur)))
+            raise Refused("refused", Failure("EDIT_LINK", path=str(cur)))
     if root.resolve() not in cur.resolve().parents:
-        raise Refused("refused", Failure('PATH_NOT_IN_PROJECT', path=str(cur)))
+        raise Refused("refused", Failure("PATH_NOT_IN_PROJECT", path=str(cur)))
     return root / site_rel / clean
 
 
 def read_regular(path: Path):
     """Bytes of a regular file, None when absent; a symlink or non-file is refused."""
     if path.is_symlink() or (path.exists() and not path.is_file()):
-        raise Refused("refused", Failure('FILE_NOT_REGULAR', path=str(path)))
+        raise Refused("refused", Failure("FILE_NOT_REGULAR", path=str(path)))
     return path.read_bytes() if path.exists() else None
 
 
@@ -144,7 +159,9 @@ def atomic_replace(path: Path, data: bytes, expected: str = None):
             fh.flush()
             os.fsync(fh.fileno())
         os.chmod(tmp, mode)
-        if expected and (path.is_symlink() or not path.is_file() or sha(path.read_bytes()) != expected):
+        if expected and (
+            path.is_symlink() or not path.is_file() or sha(path.read_bytes()) != expected
+        ):
             raise ChangedMeanwhile
         os.replace(tmp, path)
     except BaseException:
@@ -153,6 +170,7 @@ def atomic_replace(path: Path, data: bytes, expected: str = None):
 
 
 # ---------------------------------------------------------------- state
+
 
 def area_name(context) -> str:
     """The name of the backup area folder: the plugin's own; without it a stop like every other refusal of this skill."""
@@ -167,8 +185,20 @@ def own_parent(context, root: Path) -> Path:
     return context.temp_area / sha(str(root).encode())[:12]
 
 
-STATE_KEYS = ("token", "root", "site", "site_path", "file", "expected_sha", "original_sha", "writes", "repair_rounds",
-              "check_failed_since_write", "checks", "conflict")
+STATE_KEYS = (
+    "token",
+    "root",
+    "site",
+    "site_path",
+    "file",
+    "expected_sha",
+    "original_sha",
+    "writes",
+    "repair_rounds",
+    "check_failed_since_write",
+    "checks",
+    "conflict",
+)
 
 
 def check_state_area(context, root: Path):
@@ -176,11 +206,14 @@ def check_state_area(context, root: Path):
     and must lie neither inside the website project nor inside the installed plugin."""
     area = own_parent(context, root)
     cur = Path(tempfile.gettempdir()).resolve()
-    for part in area.parts[len(Path(tempfile.gettempdir()).parts):]:
+    for part in area.parts[len(Path(tempfile.gettempdir()).parts) :]:
         cur = cur / part
         if cur.is_symlink():
-            raise Refused("refused", Failure('EDIT_BACKUP_LINK', path=str(cur)))
-    for other, failure in ((root, Failure('EDIT_BACKUP_IN_PROJECT', path=str(cur))), (context.root, Failure('EDIT_BACKUP_IN_PLUGIN', path=str(cur)))):
+            raise Refused("refused", Failure("EDIT_BACKUP_LINK", path=str(cur)))
+    for other, failure in (
+        (root, Failure("EDIT_BACKUP_IN_PROJECT", path=str(cur))),
+        (context.root, Failure("EDIT_BACKUP_IN_PLUGIN", path=str(cur))),
+    ):
         other = other.resolve()
         if cur == other or other in cur.parents:
             raise Refused("refused", failure)
@@ -188,9 +221,13 @@ def check_state_area(context, root: Path):
 
 def safe_read(path: Path, limit: int = 4_000_000) -> bytes:
     """Bytes of a regular file opened without following a link (O_NOFOLLOW) and checked on the open descriptor."""
-    if os.path.islink(path):                          # refused before any open: no access attempt on whatever the link points to
+    if os.path.islink(
+        path
+    ):  # refused before any open: no access attempt on whatever the link points to
         raise OSError(f"{path} is a symbolic link")
-    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0))      # O_NOFOLLOW also closes the race after the check
+    fd = os.open(
+        path, os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0)
+    )  # O_NOFOLLOW also closes the race after the check
     try:
         if not stat.S_ISREG(os.fstat(fd).st_mode):
             raise OSError(f"{path} is not a regular file")
@@ -214,14 +251,24 @@ def check_session_folder(context, folder: str) -> Path:
     path = Path(os.path.abspath(folder))
     area = path.parent
     base = Path(os.path.realpath(tempfile.gettempdir()))
-    if not (re.fullmatch(r"[0-9a-f]{12}", area.name) and area.parent.name == area_name(context)
-            and os.path.realpath(area.parent.parent) == str(base)):
-        raise Refused("refused", Failure('EDIT_STATE_NOT_OURS', path=str(path)))
+    if not (
+        re.fullmatch(r"[0-9a-f]{12}", area.name)
+        and area.parent.name == area_name(context)
+        and os.path.realpath(area.parent.parent) == str(base)
+    ):
+        raise Refused("refused", Failure("EDIT_STATE_NOT_OURS", path=str(path)))
     cur = base
     for part in (area.parent.name, area.name, path.name):
         cur = cur / part
         if not is_real_dir(cur):
-            raise Refused("refused", Failure('EDIT_STATE_NOT_OURS', path=str(path), detail="missing, or a symbolic link instead of a folder"))
+            raise Refused(
+                "refused",
+                Failure(
+                    "EDIT_STATE_NOT_OURS",
+                    path=str(path),
+                    detail="missing, or a symbolic link instead of a folder",
+                ),
+            )
     return cur
 
 
@@ -230,17 +277,23 @@ def load_state(context, folder: str) -> dict:
     try:
         st = json.loads(safe_read(path / "index.json").decode("utf-8"))
     except (OSError, ValueError):
-        raise Refused("refused", Failure('EDIT_STATE_UNUSABLE', path=str(folder)))
+        raise Refused("refused", Failure("EDIT_STATE_UNUSABLE", path=str(folder)))
     if not isinstance(st, dict) or any(k not in st for k in STATE_KEYS):
-        raise Refused("refused", Failure('EDIT_STATE_NOT_OURS', path=str(folder)))
+        raise Refused("refused", Failure("EDIT_STATE_NOT_OURS", path=str(folder)))
     if not isinstance(st.get("source_snapshot"), dict):
-        raise Refused("refused", Failure('EDIT_STATE_OLD', path=str(folder), detail="source snapshot missing"))
+        raise Refused(
+            "refused", Failure("EDIT_STATE_OLD", path=str(folder), detail="source snapshot missing")
+        )
     try:
         owner = safe_read(path / ".owner", 256).decode("utf-8").strip()
     except (OSError, ValueError):
-        raise Refused("refused", Failure('EDIT_STATE_NOT_OURS', path=str(folder)))
-    if st.get("token") != owner or not isinstance(st.get("root"), str) or path.parent != Path(os.path.realpath(own_parent(context, Path(st["root"])))):
-        raise Refused("refused", Failure('EDIT_STATE_NOT_OURS', path=str(folder)))
+        raise Refused("refused", Failure("EDIT_STATE_NOT_OURS", path=str(folder)))
+    if (
+        st.get("token") != owner
+        or not isinstance(st.get("root"), str)
+        or path.parent != Path(os.path.realpath(own_parent(context, Path(st["root"]))))
+    ):
+        raise Refused("refused", Failure("EDIT_STATE_NOT_OURS", path=str(folder)))
     check_state_area(context, Path(st["root"]))
     return st
 
@@ -275,8 +328,12 @@ def bound_target(st, language="en") -> Path:
     if res.returncode != 0:
         raise resolver_stop("refused", res, SiteRefused)
     site = site_json(res)
-    if site["site"] != st["site"] or site["path"] != st["site_path"] or site.get("type") != SUPPORTED_TYPE:
-        raise SiteRefused("refused", Failure('EDIT_SITE_CHANGED'))
+    if (
+        site["site"] != st["site"]
+        or site["path"] != st["site_path"]
+        or site.get("type") != SUPPORTED_TYPE
+    ):
+        raise SiteRefused("refused", Failure("EDIT_SITE_CHANGED"))
     return safe_target(root, site["path"], st["file"], allowed_files(root, st["site"]))
 
 
@@ -285,7 +342,7 @@ def observe(st, language="en"):
     try:
         data = read_regular(bound_target(st, language))
     except SiteRefused:
-        raise                                   # the site is unusable: not a statement about the file, no conflict is recorded
+        raise  # the site is unusable: not a statement about the file, no conflict is recorded
     except Refused as r:
         return None, r.failure
     return (sha(data) if data is not None else None), None
@@ -304,19 +361,39 @@ def assert_base(st, folder, when="before this step", language="en"):
 def conflict(st, folder, found, when, problem=None):
     st["conflict"] = True
     save_state(folder, st)
-    failure = problem or Failure('EDIT_CHANGED_OUTSIDE', path=page_path(st),
-                                 detail=f"{st['file']} {'was removed' if found is None else 'changed outside this run'} {when}")
-    raise Refused("conflict", failure, kept=("newer_kept", {"path": str(folder)}), expected=st["expected_sha"],
-                  found=found or "absent/unusable", backup_kept=str(folder))
+    failure = problem or Failure(
+        "EDIT_CHANGED_OUTSIDE",
+        path=page_path(st),
+        detail=f"{st['file']} {'was removed' if found is None else 'changed outside this run'} {when}",
+    )
+    raise Refused(
+        "conflict",
+        failure,
+        kept=("newer_kept", {"path": str(folder)}),
+        expected=st["expected_sha"],
+        found=found or "absent/unusable",
+        backup_kept=str(folder),
+    )
 
 
 # ---------------------------------------------------------------- preflight
 
+
 def resolve(root: Path, site=None, cwd=None, last=None, language="en", written=None):
     if not RESOLVER.is_file():
-        raise SiteRefused("stop", Failure('PLUGIN_INCOMPLETE', path=str(RESOLVER)))
-    cmd = [sys.executable, "-I", "-B", str(RESOLVER), "--root", str(root),      # -B: never write bytecode into the installed plugin
-           "--skill", "edit", "--language", language]
+        raise SiteRefused("stop", Failure("PLUGIN_INCOMPLETE", path=str(RESOLVER)))
+    cmd = [
+        sys.executable,
+        "-I",
+        "-B",
+        str(RESOLVER),
+        "--root",
+        str(root),  # -B: never write bytecode into the installed plugin
+        "--skill",
+        "edit",
+        "--language",
+        language,
+    ]
     for flag, val in (("cwd", cwd), ("last", last), ("written", written)):
         if val:
             cmd += [f"--{flag}", val]
@@ -331,7 +408,10 @@ def site_json(res) -> dict:
     except ValueError:
         site = None
     if not isinstance(site, dict) or "site" not in site or "path" not in site:
-        raise SiteRefused("stop", Failure('EDIT_RESOLVER_UNREADABLE', detail=(res.stdout + res.stderr).strip()[:300]))
+        raise SiteRefused(
+            "stop",
+            Failure("EDIT_RESOLVER_UNREADABLE", detail=(res.stdout + res.stderr).strip()[:300]),
+        )
     return site
 
 
@@ -346,7 +426,10 @@ def preflight(args):
         if asking:
             print(res.stdout.strip())
             return 2
-        raise Refused("stop", Failure('EDIT_RESOLVER_UNREADABLE', detail=(res.stdout + res.stderr).strip()[:300]))
+        raise Refused(
+            "stop",
+            Failure("EDIT_RESOLVER_UNREADABLE", detail=(res.stdout + res.stderr).strip()[:300]),
+        )
     if res.returncode != 0:
         raise resolver_stop("stop", res)
     return out(*check_site(args.context, root, site_json(res), args.language))
@@ -358,46 +441,81 @@ def check_site(context, root: Path, site: dict, language="en", file=ALLOWED[0]):
 
     def stop(failure, **extra):
         return {**base, **stop_report(failure, language, context.plugin), **extra}, 1
+
     if site.get("type") != SUPPORTED_TYPE:
-        return stop(Failure('EDIT_TYPE_UNSUPPORTED', value=site.get("type")))
+        return stop(Failure("EDIT_TYPE_UNSUPPORTED", value=site.get("type")))
     sd = root / site["path"]
     missing = [r for r in BINDING_RULES if r not in site.get("rule_files", [])]
     if missing:
-        return stop(Failure('SITE_RULES_MISSING', path=", ".join(str(sd / "rules" / name) for name in missing)))
+        return stop(
+            Failure(
+                "SITE_RULES_MISSING", path=", ".join(str(sd / "rules" / name) for name in missing)
+            )
+        )
     allowed = allowed_files(root, site["site"])
     for rel in (file,):
         try:
             if read_regular(safe_target(root, site["path"], rel, allowed)) is None:
-                return stop(Failure('EDIT_PAGE_MISSING', path=str(sd / rel)))
+                return stop(Failure("EDIT_PAGE_MISSING", path=str(sd / rel)))
         except Refused as r:
             return stop(r.failure)
     try:
-        raw = read_regular(sd / "package.json")          # a symlinked package.json is refused, never read
+        raw = read_regular(sd / "package.json")  # a symlinked package.json is refused, never read
         pkg = json.loads(raw.decode("utf-8")) if raw is not None else None
     except (Refused, OSError, ValueError):
         pkg = None
     if not isinstance(pkg, dict):
-        return stop(Failure('EDIT_PACKAGE_UNUSABLE', path=str(sd / "package.json")))
+        return stop(Failure("EDIT_PACKAGE_UNUSABLE", path=str(sd / "package.json")))
     scripts = pkg.get("scripts")
     scripts = scripts if isinstance(scripts, dict) else {}
-    problems = []                                        # (what is missing, the way for the person, failure)
+    problems = []  # (what is missing, the way for the person, failure)
     if not (sd / "node_modules").is_dir():
-        problems.append(("node_modules missing", f"cd {site['path']} && npm ci", Failure('EDIT_NEEDS_PACKAGES', path=str(sd), site=site["path"])))
+        problems.append(
+            (
+                "node_modules missing",
+                f"cd {site['path']} && npm ci",
+                Failure("EDIT_NEEDS_PACKAGES", path=str(sd), site=site["path"]),
+            )
+        )
     for s in ("build", "check"):
         if s not in scripts:
-            problems.append((f"package.json has no '{s}' script", "run `verify` of the `setup` skill of the Website plugin or add the script",
-                             Failure('EDIT_NEEDS_COMMAND', path=str(sd / "package.json"), value=s)))
-    if not any((sd / l).is_file() for l in LOCKFILES):
-        problems.append(("lockfile missing", f"cd {site['path']} && npm install (creates package-lock.json; review it; no commit required for local work)",
-                         Failure('EDIT_NEEDS_LOCKFILE', path=str(sd), site=site["path"])))
+            problems.append(
+                (
+                    f"package.json has no '{s}' script",
+                    "run `verify` of the `setup` skill of the Website plugin or add the script",
+                    Failure("EDIT_NEEDS_COMMAND", path=str(sd / "package.json"), value=s),
+                )
+            )
+    if not any((sd / name).is_file() for name in LOCKFILES):
+        problems.append(
+            (
+                "lockfile missing",
+                f"cd {site['path']} && npm install (creates package-lock.json; review it; no commit required for local work)",
+                Failure("EDIT_NEEDS_LOCKFILE", path=str(sd), site=site["path"]),
+            )
+        )
     if problems:
-        return stop(problems[0][2], missing=[p[0] for p in problems], commands_for_the_person=[p[1] for p in problems])
-    return {"state": "ready", "site": site["site"], "title": site["title"], "path": site["path"], "reason": site["reason"],
-            "confirm": site["confirm"], "target": list(allowed), "rules": site["rules"], "rule_files": site["rule_files"],
-            "brand_files": site["brand_files"]}, 0
+        return stop(
+            problems[0][2],
+            missing=[p[0] for p in problems],
+            commands_for_the_person=[p[1] for p in problems],
+        )
+    return {
+        "state": "ready",
+        "site": site["site"],
+        "title": site["title"],
+        "path": site["path"],
+        "reason": site["reason"],
+        "confirm": site["confirm"],
+        "target": list(allowed),
+        "rules": site["rules"],
+        "rule_files": site["rule_files"],
+        "brand_files": site["brand_files"],
+    }, 0
 
 
 # ---------------------------------------------------------------- begin / write
+
 
 def begin(args):
     root = Path(args.root).resolve()
@@ -406,38 +524,62 @@ def begin(args):
         raise resolver_stop("stop", res)
     site = site_json(res)
     if site["site"] != args.site:
-        raise Refused("refused", Failure('EDIT_NOT_EXACT_NAME', value=args.site, site=site["site"]))
+        raise Refused("refused", Failure("EDIT_NOT_EXACT_NAME", value=args.site, site=site["site"]))
     rel = Path(args.file).as_posix()
-    report, code = check_site(args.context, root, site, args.language, rel)      # prerequisites before any writable session
+    report, code = check_site(
+        args.context, root, site, args.language, rel
+    )  # prerequisites before any writable session
     if code != 0:
         return out(report, code)
     data = read_regular(safe_target(root, site["path"], rel, allowed_files(root, site["site"])))
     sources = source_snapshot(root)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    check_state_area(args.context, root)              # before anything is created: outside project and plugin, no symlink
+    check_state_area(
+        args.context, root
+    )  # before anything is created: outside project and plugin, no symlink
     parent = own_parent(args.context, root)
     parent.mkdir(parents=True, exist_ok=True)
     for n in range(100):
         folder = parent / (f"edit-{site['site']}-{stamp}" + ("" if n == 0 else f"-{n}"))
         try:
-            folder.mkdir(mode=0o700)       # exclusive: never reuses a folder
+            folder.mkdir(mode=0o700)  # exclusive: never reuses a folder
             break
         except FileExistsError:
             continue
     else:
-        raise Refused("stop", Failure('EDIT_NO_BACKUP_FOLDER', path=str(parent)))
+        raise Refused("stop", Failure("EDIT_NO_BACKUP_FOLDER", path=str(parent)))
     token = secrets.token_hex(8)
     (folder / ".owner").write_text(token)
     bak = folder / "original" / rel
     bak.parent.mkdir(parents=True)
     bak.write_bytes(data)
     h = sha(data)
-    st = {"token": token, "root": str(root), "site": site["site"], "site_path": site["path"], "file": rel,
-          "source_snapshot": sources, "original_sha": h, "expected_sha": h, "writes": [], "repair_rounds": 0,
-          "check_failed_since_write": False, "checks": [], "conflict": False}
+    st = {
+        "token": token,
+        "root": str(root),
+        "site": site["site"],
+        "site_path": site["path"],
+        "file": rel,
+        "source_snapshot": sources,
+        "original_sha": h,
+        "expected_sha": h,
+        "writes": [],
+        "repair_rounds": 0,
+        "check_failed_since_write": False,
+        "checks": [],
+        "conflict": False,
+    }
     save_state(folder, st)
-    return out({"state": "begun", "state_folder": str(folder), "site": site["site"], "path": site["path"], "original_sha": h,
-                "source_files_at_start": sorted(sources)})
+    return out(
+        {
+            "state": "begun",
+            "state_folder": str(folder),
+            "site": site["site"],
+            "path": site["path"],
+            "original_sha": h,
+            "source_files_at_start": sorted(sources),
+        }
+    )
 
 
 def guarded_write(args, new_bytes_fn):
@@ -446,34 +588,60 @@ def guarded_write(args, new_bytes_fn):
     target = bound_target(st, args.language)
     cur = read_regular(target)
     cur_sha = None if cur is None else sha(cur)
-    if cur_sha != st["expected_sha"]:                 # changed since the check above: never written over, never worked on
+    if (
+        cur_sha != st["expected_sha"]
+    ):  # changed since the check above: never written over, never worked on
         conflict(st, args.state, cur_sha, "while this step ran")
     new = new_bytes_fn(cur)
     if new == cur:
-        return out({"state": "unchanged", "sha": cur_sha, "detail": "file already equals the intended result; nothing written"})
+        return out(
+            {
+                "state": "unchanged",
+                "sha": cur_sha,
+                "detail": "file already equals the intended result; nothing written",
+            }
+        )
     if st["check_failed_since_write"]:
         if st["repair_rounds"] >= REPAIR_LIMIT:
-            raise Refused("repair-limit", Failure('EDIT_REPAIR_LIMIT', value=REPAIR_LIMIT), kept=("page_written", {"path": page_path(st)}))
+            raise Refused(
+                "repair-limit",
+                Failure("EDIT_REPAIR_LIMIT", value=REPAIR_LIMIT),
+                kept=("page_written", {"path": page_path(st)}),
+            )
         st["repair_rounds"] += 1
     try:
         atomic_replace(target, new, cur_sha)
     except ChangedMeanwhile:
-        conflict(st, args.state, None if not target.is_file() else sha(target.read_bytes()), "while this step ran")
-    except OSError as error:                          # the private temp file is removed; the target was not replaced
-        raise Refused("stop", Failure('EDIT_WRITE_FAILED', path=str(target), detail=str(error)), kept=("file_unchanged", {}))
+        conflict(
+            st,
+            args.state,
+            None if not target.is_file() else sha(target.read_bytes()),
+            "while this step ran",
+        )
+    except OSError as error:  # the private temp file is removed; the target was not replaced
+        raise Refused(
+            "stop",
+            Failure("EDIT_WRITE_FAILED", path=str(target), detail=str(error)),
+            kept=("file_unchanged", {}),
+        )
     args.earlier = ("page_written", {"path": page_path(st)})
     st["expected_sha"] = sha(new)
     st["writes"].append(st["expected_sha"])
     st["check_failed_since_write"] = False
     save_state(args.state, st)
-    return out({"state": "written", "sha": st["expected_sha"], "repair_rounds": st["repair_rounds"]})
+    return out(
+        {"state": "written", "sha": st["expected_sha"], "repair_rounds": st["repair_rounds"]}
+    )
 
 
 def write(args):
     try:
         data = Path(args.content_file).read_bytes()
     except OSError as error:
-        raise Refused("stop", Failure('EDIT_CONTENT_UNREADABLE', path=str(args.content_file), detail=str(error)))
+        raise Refused(
+            "stop",
+            Failure("EDIT_CONTENT_UNREADABLE", path=str(args.content_file), detail=str(error)),
+        )
     return guarded_write(args, lambda cur: data)
 
 
@@ -482,23 +650,34 @@ def replace(args):
         try:
             find, repl = args.find.encode("utf-8"), args.replace.encode("utf-8")
         except UnicodeEncodeError:
-            raise Refused("stop", Failure('EDIT_TEXT_NOT_UTF8'))
+            raise Refused("stop", Failure("EDIT_TEXT_NOT_UTF8"))
         if not find:
-            raise Refused("stop", Failure('EDIT_FIND_EMPTY'))
-        n = cur.count(find)                           # on bytes: exactly the named bytes change, line endings stay as they are
+            raise Refused("stop", Failure("EDIT_FIND_EMPTY"))
+        n = cur.count(
+            find
+        )  # on bytes: exactly the named bytes change, line endings stay as they are
         if n != 1:
-            raise Refused("stop", Failure('EDIT_FIND_COUNT', value=n))
+            raise Refused("stop", Failure("EDIT_FIND_COUNT", value=n))
         return cur.replace(find, repl)
+
     return guarded_write(args, fn)
 
 
 # ---------------------------------------------------------------- check / diff / finish
 
+
 def run_npm(npm, script, cwd):
     try:
-        p = subprocess.run([npm, "run", script], cwd=cwd, capture_output=True, text=True, errors="replace")
-    except OSError as error:                          # the tool cannot be started: not run, never "failed" or "passed"
-        return {"ran": False, "exit": None, "unavailable": True, "reason": f"could not run: {error}"}
+        p = subprocess.run(
+            [npm, "run", script], cwd=cwd, capture_output=True, text=True, errors="replace"
+        )
+    except OSError as error:  # the tool cannot be started: not run, never "failed" or "passed"
+        return {
+            "ran": False,
+            "exit": None,
+            "unavailable": True,
+            "reason": f"could not run: {error}",
+        }
     return {"ran": True, "exit": p.returncode, "tail": tail(p.stdout + p.stderr)}
 
 
@@ -513,20 +692,48 @@ def check(args):
         assert_base(st, args.state, "during the build", args.language)
         chk = run_npm("npm", "check", sd)
     else:
-        chk = {"ran": False, "exit": None, "reason": "not run: build failed; dist/ of an earlier build is not evidence"}
-    assert_base(st, args.state, "during the checks", args.language)        # the result below belongs to exactly this content
+        chk = {
+            "ran": False,
+            "exit": None,
+            "reason": "not run: build failed; dist/ of an earlier build is not evidence",
+        }
+    assert_base(
+        st, args.state, "during the checks", args.language
+    )  # the result below belongs to exactly this content
     ok = build["exit"] == 0 and chk["exit"] == 0
     unavailable = bool(build.get("unavailable") or chk.get("unavailable"))
-    if not unavailable:                                     # a tool that could not start is no failure of the change: no repair round
+    if not unavailable:  # a tool that could not start is no failure of the change: no repair round
         st["check_failed_since_write"] = not ok
-    st["checks"].append({"build": build["exit"], "check": chk["exit"], "sha": st["expected_sha"], **({"unavailable": True} if unavailable else {})})
+    st["checks"].append(
+        {
+            "build": build["exit"],
+            "check": chk["exit"],
+            "sha": st["expected_sha"],
+            **({"unavailable": True} if unavailable else {}),
+        }
+    )
     save_state(args.state, st)
-    report = {"state": "checked" if ok else "not-run" if unavailable else "failed", "build": build, "check": chk, "checked_sha": st["expected_sha"],
-              "repair_rounds_used": st["repair_rounds"], "repair_rounds_left": max(0, REPAIR_LIMIT - st["repair_rounds"])}
+    report = {
+        "state": "checked" if ok else "not-run" if unavailable else "failed",
+        "build": build,
+        "check": chk,
+        "checked_sha": st["expected_sha"],
+        "repair_rounds_used": st["repair_rounds"],
+        "repair_rounds_left": max(0, REPAIR_LIMIT - st["repair_rounds"]),
+    }
     if not ok:
-        kept = ("page_written", {"path": page_path(st)}) if st["writes"] else ("site_files_kept", {}) if build["ran"] else None
-        failure = (Failure('TOOL_NOT_STARTED', command="npm") if unavailable
-                   else Failure('EDIT_CHECKS_FAILED', site=st["site"]))
+        kept = (
+            ("page_written", {"path": page_path(st)})
+            if st["writes"]
+            else ("site_files_kept", {})
+            if build["ran"]
+            else None
+        )
+        failure = (
+            Failure("TOOL_NOT_STARTED", command="npm")
+            if unavailable
+            else Failure("EDIT_CHECKS_FAILED", site=st["site"])
+        )
         report.update(stop_report(failure, args.language, args.context.plugin, kept))
     return out(report, 0 if ok else 1)
 
@@ -537,25 +744,39 @@ def read_backup(folder, st) -> bytes:
     for part in ("original", *Path(st["file"]).parts[:-1]):
         cur = cur / part
         if not is_real_dir(cur):
-            raise Refused("refused", Failure('EDIT_BACKUP_DAMAGED', path=str(folder), detail="not a plain folder"))
+            raise Refused(
+                "refused",
+                Failure("EDIT_BACKUP_DAMAGED", path=str(folder), detail="not a plain folder"),
+            )
     try:
         data = safe_read(cur / Path(st["file"]).name)
     except OSError:
-        raise Refused("refused", Failure('EDIT_BACKUP_DAMAGED', path=str(folder), detail="not a plain file"))
+        raise Refused(
+            "refused", Failure("EDIT_BACKUP_DAMAGED", path=str(folder), detail="not a plain file")
+        )
     if sha(data) != st["original_sha"]:
-        raise Refused("refused", Failure('EDIT_BACKUP_DAMAGED', path=str(folder), detail="differs from the recorded original"))
+        raise Refused(
+            "refused",
+            Failure(
+                "EDIT_BACKUP_DAMAGED", path=str(folder), detail="differs from the recorded original"
+            ),
+        )
     return data
 
 
 def total_diff(st, folder, language="en") -> str:
-    orig = read_backup(folder, st).decode("utf-8", "replace").splitlines(True)   # bytes: a line-ending change shows up
+    orig = (
+        read_backup(folder, st).decode("utf-8", "replace").splitlines(True)
+    )  # bytes: a line-ending change shows up
     now = read_regular(bound_target(st, language)).decode("utf-8", "replace").splitlines(True)
     return "".join(difflib.unified_diff(orig, now, "original/" + st["file"], "final/" + st["file"]))
 
 
 def diff(args):
     st = load_state(args.context, args.state)
-    assert_base(st, args.state, language=args.language)      # a foreign state of the file is never presented as this run's diff
+    assert_base(
+        st, args.state, language=args.language
+    )  # a foreign state of the file is never presented as this run's diff
     return out({"file": st["file"], "diff": total_diff(st, args.state, args.language)})
 
 
@@ -577,15 +798,21 @@ def plan_own_removal(folder: Path, st: dict) -> list:
         raise CleanupRefused("the session folder is not a plain folder")
     for directory, names in expected.items():
         if not is_real_dir(directory):
-            raise CleanupRefused(f"{directory.relative_to(folder)} is missing or replaced (not a plain folder)")
+            raise CleanupRefused(
+                f"{directory.relative_to(folder)} is missing or replaced (not a plain folder)"
+            )
         found = {p.name: p for p in directory.iterdir()}
         if set(found) != set(names):
             odd = sorted(set(found) ^ set(names))
-            raise CleanupRefused(f"unexpected or missing entries in {directory.relative_to(folder) if directory != folder else '.'}: {', '.join(odd)}")
+            raise CleanupRefused(
+                f"unexpected or missing entries in {directory.relative_to(folder) if directory != folder else '.'}: {', '.join(odd)}"
+            )
         for name, kind in names.items():
             mode = os.lstat(found[name]).st_mode
             if (kind == "f" and not stat.S_ISREG(mode)) or (kind == "d" and not stat.S_ISDIR(mode)):
-                raise CleanupRefused(f"{found[name].relative_to(folder)} was replaced by another kind of object")
+                raise CleanupRefused(
+                    f"{found[name].relative_to(folder)} was replaced by another kind of object"
+                )
     backup = folder / "original" / Path(*parts)
     try:
         if sha(safe_read(backup)) != st["original_sha"]:
@@ -613,14 +840,36 @@ def finish(args):
     if problem or found != st["expected_sha"]:
         st["conflict"] = True
         save_state(args.state, st)
-    base = {"file": st["file"], "writes": len(st["writes"]), "repair_rounds": st["repair_rounds"], "backup": "kept", "backup_folder": args.state}
+    base = {
+        "file": st["file"],
+        "writes": len(st["writes"]),
+        "repair_rounds": st["repair_rounds"],
+        "backup": "kept",
+        "backup_folder": args.state,
+    }
     if st["conflict"]:
-        reason = (website_messages.cause(problem, args.language) if problem
-                  else "the file differs from what this run last wrote or checked; its state is not attributed to this run")
-        return out({**base, "outcome": "conflict: nothing complete", "technical": "invalid", "visual": "performed" if args.visual_done else "open",
-                    **stop_report(Failure('EDIT_END_CONFLICT', path=page_path(st), stopped=True), args.language, args.context.plugin,
-                                  ("newer_kept", {"path": str(args.state)})),
-                    "detail": reason, "total_diff": "withheld: the file no longer is this run's result"}, 1)
+        reason = (
+            website_messages.cause(problem, args.language)
+            if problem
+            else "the file differs from what this run last wrote or checked; its state is not attributed to this run"
+        )
+        return out(
+            {
+                **base,
+                "outcome": "conflict: nothing complete",
+                "technical": "invalid",
+                "visual": "performed" if args.visual_done else "open",
+                **stop_report(
+                    Failure("EDIT_END_CONFLICT", path=page_path(st), stopped=True),
+                    args.language,
+                    args.context.plugin,
+                    ("newer_kept", {"path": str(args.state)}),
+                ),
+                "detail": reason,
+                "total_diff": "withheld: the file no longer is this run's result",
+            },
+            1,
+        )
     last = st["checks"][-1] if st["checks"] else None
     if not last:
         tech = "not run"
@@ -638,9 +887,16 @@ def finish(args):
         outcome = "complete"
     else:
         outcome = "technically checked, visual check open"
-    report = {**base, "outcome": outcome, "technical": tech, "visual": "performed" if args.visual_done else "open",
-              "visual_substitutes": list(args.visual_substitute), "visual_not_done": list(args.visual_not_done),
-              "source_changes_since_begin": project_files.changed(st["source_snapshot"], now), "total_diff": total_diff(st, args.state, args.language)}
+    report = {
+        **base,
+        "outcome": outcome,
+        "technical": tech,
+        "visual": "performed" if args.visual_done else "open",
+        "visual_substitutes": list(args.visual_substitute),
+        "visual_not_done": list(args.visual_not_done),
+        "source_changes_since_begin": project_files.changed(st["source_snapshot"], now),
+        "total_diff": total_diff(st, args.state, args.language),
+    }
     if ok and args.visual_done:
         folder = Path(args.state)
         if folder.name.startswith("edit-") and not folder.is_symlink():
@@ -651,15 +907,27 @@ def finish(args):
             except CleanupRefused as e:
                 report["backup"] = f"kept (nothing removed); cleanup refused: {e}"
             except OSError as e:
-                left = sorted(str(p.relative_to(folder)) for p in folder.rglob("*")) if folder.is_dir() else []
-                report["backup"] = f"kept; cleanup failed part-way ({e}); remaining: {', '.join(left) if left else 'nothing'}"
+                left = (
+                    sorted(str(p.relative_to(folder)) for p in folder.rglob("*"))
+                    if folder.is_dir()
+                    else []
+                )
+                report["backup"] = (
+                    f"kept; cleanup failed part-way ({e}); remaining: {', '.join(left) if left else 'nothing'}"
+                )
     return out(report)
 
 
 # ---------------------------------------------------------------- cli
 
 COMMANDS = ("preflight", "begin", "write", "replace", "check", "diff", "finish")
-WRITING = ("begin", "write", "replace", "check", "finish")      # after an unexpected error, whether they changed something is not known
+WRITING = (
+    "begin",
+    "write",
+    "replace",
+    "check",
+    "finish",
+)  # after an unexpected error, whether they changed something is not known
 
 
 def configure(p):
@@ -683,10 +951,18 @@ def configure(p):
             s.add_argument("--replace", required=True)
         if name == "finish":
             s.add_argument("--visual-done", action="store_true")
-            s.add_argument("--visual-substitute", action="append", default=[],
-                           help="a check done in place of the real one, e.g. 'narrow window instead of browser zoom' (repeatable)")
-            s.add_argument("--visual-not-done", action="append", default=[],
-                           help="an optional or impossible visual check that was not done (repeatable)")
+            s.add_argument(
+                "--visual-substitute",
+                action="append",
+                default=[],
+                help="a check done in place of the real one, e.g. 'narrow window instead of browser zoom' (repeatable)",
+            )
+            s.add_argument(
+                "--visual-not-done",
+                action="append",
+                default=[],
+                help="an optional or impossible visual check that was not done (repeatable)",
+            )
     for s in sub.choices.values():
         s.add_argument("--language", default=website_messages.SUPPRESS)
 
@@ -698,7 +974,7 @@ def earlier_changes(args):
     try:
         st = load_state(args.context, args.state)
         return ("page_written", {"path": page_path(st)}) if st["writes"] else None
-    except Exception:                # the command itself reports why the session cannot be used
+    except Exception:  # the command itself reports why the session cannot be used
         return ("earlier_unknown", {})
 
 
@@ -712,14 +988,23 @@ def after_error(args, language) -> dict:
 
 
 def refusal(args, refused) -> int:
-    if refused.failure is None:                  # the resolver already worded the finished message
+    if refused.failure is None:  # the resolver already worded the finished message
         return out({"state": refused.state, "message": refused.text, **refused.extra}, 1)
-    if refused.state in ("conflict", "repair-limit"):                       # a deliberate stop
+    if refused.state in ("conflict", "repair-limit"):  # a deliberate stop
         refused.failure.facts["stopped"] = True
     kept = refused.kept
-    if not kept or (kept[0] == "file_unchanged" and args.earlier and args.earlier[0] == "page_written"):
+    if not kept or (
+        kept[0] == "file_unchanged" and args.earlier and args.earlier[0] == "page_written"
+    ):
         kept = args.earlier or kept
-    return out({"state": refused.state, **stop_report(refused.failure, args.language, args.context.plugin, kept), **refused.extra}, 1)
+    return out(
+        {
+            "state": refused.state,
+            **stop_report(refused.failure, args.language, args.context.plugin, kept),
+            **refused.extra,
+        },
+        1,
+    )
 
 
 def main(argv=None, context=None) -> int:
@@ -734,16 +1019,23 @@ def main(argv=None, context=None) -> int:
         except Refused as r:
             return refusal(args, r)
         except (OSError, UnicodeError, ValueError) as error:
-            failure = Failure('FILE_OPERATION_FAILED', detail=str(error), **after_error(args, language))
+            failure = Failure(
+                "FILE_OPERATION_FAILED", detail=str(error), **after_error(args, language)
+            )
             return out({"state": "stop", **stop_report(failure, language, context.plugin)}, 1)
         except Failure as failure:
             if args.earlier:
-                failure.facts.setdefault("changed", website_messages.changed(args.earlier[0], language, **args.earlier[1]))
+                failure.facts.setdefault(
+                    "changed",
+                    website_messages.changed(args.earlier[0], language, **args.earlier[1]),
+                )
             raise
         except Exception as error:
-            raise Failure('UNKNOWN', **after_error(args, language)) from error
+            raise Failure("UNKNOWN", **after_error(args, language)) from error
 
-    return website_messages.run_command("edit", argv, context.plugin, configure, body, sys.stdout, sys.stderr)
+    return website_messages.run_command(
+        "edit", argv, context.plugin, configure, body, sys.stdout, sys.stderr
+    )
 
 
 if __name__ == "__main__":

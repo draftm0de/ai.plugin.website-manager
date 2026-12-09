@@ -2,6 +2,7 @@
 An unchanged external file hash cannot prove the second part, so the helper runs under an access spy (tests/support/edit_spy.py:
 audit hook on every `open` and directory listing of the process). The shared resolver, git and npm run as child processes and are
 not covered by the spy."""
+
 import json
 import os
 import shutil
@@ -10,7 +11,7 @@ import sys
 from pathlib import Path
 
 from tests.support import edit_helpers as t
-from tests.support.edit_helpers import EditCase, GOOD, delta, tree
+from tests.support.edit_helpers import GOOD, EditCase, tree
 
 NEW = GOOD.replace("Training twice a week.", "Training three times a week.")
 SECRET = "EXTERNAL SECRET CONTENT\n"
@@ -25,7 +26,12 @@ class SpiedCase(EditCase):
 
     def spy(self, *args):
         log = self.tmpdir / "spy.json"
-        p = subprocess.run([sys.executable, "-I", "-B", str(t.SPY), str(log), str(t.EDIT), *args], capture_output=True, text=True, env=self.env)
+        p = subprocess.run(
+            [sys.executable, "-I", "-B", str(t.SPY), str(log), str(t.EDIT), *args],
+            capture_output=True,
+            text=True,
+            env=self.env,
+        )
         try:
             data = json.loads(p.stdout)
         except ValueError:
@@ -42,14 +48,21 @@ class SpiedCase(EditCase):
     def commands(self, state=None):
         c = self.tmpdir / "content.astro"
         c.write_text(NEW)
-        base = [("preflight", ("preflight", "--root", str(self.root), self.DOMAIN)),
-                ("begin", ("begin", "--root", str(self.root), "--site", self.DOMAIN))]
+        base = [
+            ("preflight", ("preflight", "--root", str(self.root), self.DOMAIN)),
+            ("begin", ("begin", "--root", str(self.root), "--site", self.DOMAIN)),
+        ]
         if state:
-            base = [("write", ("write", "--state", state, "--content-file", str(c))),
-                    ("replace", ("replace", "--state", state, "--find", "Sundays", "--replace", "Mondays")),
-                    ("check", ("check", "--state", state)),
-                    ("diff", ("diff", "--state", state)),
-                    ("finish", ("finish", "--state", state, "--visual-done"))]
+            base = [
+                ("write", ("write", "--state", state, "--content-file", str(c))),
+                (
+                    "replace",
+                    ("replace", "--state", state, "--find", "Sundays", "--replace", "Mondays"),
+                ),
+                ("check", ("check", "--state", state)),
+                ("diff", ("diff", "--state", state)),
+                ("finish", ("finish", "--state", state, "--visual-done")),
+            ]
         return base
 
 
@@ -112,7 +125,9 @@ class SymlinksAtBegin(SpiedCase):
         self.check_refusal("site dir", "symbolic link")
 
     def test_symlinked_package_json_is_not_read(self):
-        (self.external / "package.json").write_text(json.dumps({"scripts": {"build": "x", "check": "x"}, "secret": SECRET}))
+        (self.external / "package.json").write_text(
+            json.dumps({"scripts": {"build": "x", "check": "x"}, "secret": SECRET})
+        )
         self.external_before = tree(self.external)
         (self.site / "package.json").unlink()
         os.symlink(self.external / "package.json", self.site / "package.json")
@@ -139,7 +154,9 @@ class SymlinksAfterBegin(SpiedCase):
         for name, argv in self.commands(st):
             code, d, records = self.spy(*argv)
             self.assertEqual(code, 1, (label, name, d))
-            kind = d.get("state") or ("conflict" if str(d.get("outcome", "")).startswith("conflict") else None)     # finish reports an outcome
+            kind = d.get("state") or (
+                "conflict" if str(d.get("outcome", "")).startswith("conflict") else None
+            )  # finish reports an outcome
             self.assertEqual(kind, "conflict", (label, name, d))
             self.assertNotIn("Traceback", json.dumps(d))
             self.assert_no_external_access(records, f"{label}/{name}")
@@ -183,4 +200,5 @@ class SymlinksAfterBegin(SpiedCase):
 
 if __name__ == "__main__":
     import unittest
+
     unittest.main()

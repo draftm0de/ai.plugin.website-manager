@@ -1,4 +1,5 @@
 """The repository's scratch folder (.tmp): working data that is never committed. Created and git-ignored on demand."""
+
 from pathlib import Path
 
 COMMENT = "# temporary working data (import workspaces, scratch files), never committed"
@@ -14,7 +15,9 @@ def ensure(root: Path, name: str, dry_run: bool = False) -> list:
     notes = []
     folder = root / name
     if not folder.is_dir():
-        notes.append(f"{'would create' if dry_run else 'created'} {name}/ (scratch folder, git-ignored)")
+        notes.append(
+            f"{'would create' if dry_run else 'created'} {name}/ (scratch folder, git-ignored)"
+        )
         if not dry_run:
             folder.mkdir(parents=True)
     gitignore = root / ".gitignore"
@@ -23,7 +26,9 @@ def ensure(root: Path, name: str, dry_run: bool = False) -> list:
         notes.append(f"{'would add' if dry_run else 'added'} {name}/ to .gitignore")
         if not dry_run:
             prefix = "" if not text or text.endswith("\n") else "\n"
-            gitignore.write_text(text + prefix + ("\n" if text else "") + f"{COMMENT}\n{name}/\n", encoding="utf-8")
+            gitignore.write_text(
+                text + prefix + ("\n" if text else "") + f"{COMMENT}\n{name}/\n", encoding="utf-8"
+            )
     return notes
 
 

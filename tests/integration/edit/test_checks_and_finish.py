@@ -1,11 +1,11 @@
 """edit: check, repair limit, evidence bound to content, finish states. Real process exit codes of fake npm processes.
 A test with --visual-done proves the state logic only, never a real visual inspection."""
+
 import json
 import os
 from pathlib import Path
 
-from tests.support import edit_helpers as t
-from tests.support.edit_helpers import EditCase, GOOD, delta, sha
+from tests.support.edit_helpers import GOOD, EditCase, delta
 
 NEW = GOOD.replace("Training twice a week.", "Training three times a week.")
 
@@ -20,7 +20,7 @@ class Checks(EditCase):
         self.assertEqual((code, d["state"], d["build"]["exit"]), (1, "failed", 3))
         self.assertFalse(d["check"]["ran"])
         self.assertIn("build failed", d["check"]["reason"])
-        self.assertEqual(self.npm_calls(), ["run build"])                                    # the check script never ran
+        self.assertEqual(self.npm_calls(), ["run build"])  # the check script never ran
         _, f = self.finish(st, visual=True)
         self.assertNotEqual(f["outcome"], "complete")
         self.assertEqual((f["technical"], f["backup"]), ("failed", "kept"))
@@ -29,10 +29,14 @@ class Checks(EditCase):
         st = self.begin()
         self.write(st, NEW + "<!-- BAD_CHECK -->\n")
         code, d = self.check(st)
-        self.assertEqual((code, d["state"], d["build"]["exit"], d["check"]["exit"]), (1, "failed", 0, 1))
+        self.assertEqual(
+            (code, d["state"], d["build"]["exit"], d["check"]["exit"]), (1, "failed", 0, 1)
+        )
         self.assertIn("Errors (1)", d["check"]["tail"])
-        odd = self.tmpdir / "bin" / "npm-odd"                                                # an exit code that is neither 0 nor 1
-        odd.write_text('#!/bin/sh\necho "$*" >> "$FAKE_NPM_LOG"\n[ "$2" = build ] && exit 0\nexit 42\n')
+        odd = self.tmpdir / "bin" / "npm-odd"  # an exit code that is neither 0 nor 1
+        odd.write_text(
+            '#!/bin/sh\necho "$*" >> "$FAKE_NPM_LOG"\n[ "$2" = build ] && exit 0\nexit 42\n'
+        )
         odd.chmod(0o755)
         self.write(st, NEW)
         code, d = self.check(st, npm=odd)
@@ -48,7 +52,7 @@ class Checks(EditCase):
         self.assertIn("could not run", d["build"]["reason"])
         self.assertNotIn("Traceback", json.dumps(d))
         saved = json.loads((Path(st) / "index.json").read_text())
-        self.assertFalse(saved["check_failed_since_write"])                                  # no repair round was consumed
+        self.assertFalse(saved["check_failed_since_write"])  # no repair round was consumed
         _, f = self.finish(st, visual=True)
         self.assertEqual(f["technical"], "not run: npm could not be started")
         self.assertIn("not complete", f["outcome"])
@@ -59,14 +63,16 @@ class Checks(EditCase):
         st = self.begin()
         self.write(st, NEW + "<!-- BAD_CHECK -->\n")
         self.assertEqual(self.check(st)[1]["state"], "failed")
-        code, d = self.write(st, NEW)                                                        # repair round 1: no false conflict
+        code, d = self.write(st, NEW)  # repair round 1: no false conflict
         self.assertEqual((code, d["state"], d["repair_rounds"]), (0, "written", 1))
         self.assertEqual(self.check(st)[1]["state"], "checked")
-        st2 = self.begin()                                                                   # a run that never repairs stops after two rounds
+        st2 = self.begin()  # a run that never repairs stops after two rounds
         self.write(st2, NEW + "<!-- BAD_CHECK a -->\n")
         for i, mark in enumerate(("b", "c"), 1):
             self.assertEqual(self.check(st2)[1]["state"], "failed")
-            self.assertEqual(self.write(st2, NEW + f"<!-- BAD_CHECK {mark} -->\n")[1]["repair_rounds"], i)
+            self.assertEqual(
+                self.write(st2, NEW + f"<!-- BAD_CHECK {mark} -->\n")[1]["repair_rounds"], i
+            )
         self.assertEqual(self.check(st2)[1]["state"], "failed")
         before = self.snap()
         code, d = self.write(st2, NEW)
@@ -92,7 +98,7 @@ class Outcome(EditCase):
         st = self.begin()
         self.write(st, NEW)
         self.check(st)
-        _, f = self.finish(st)                                                               # no visual inspection
+        _, f = self.finish(st)  # no visual inspection
         self.assertEqual(f["outcome"], "technically checked, visual check open")
         self.assertEqual((f["visual"], f["backup"]), ("open", "kept"))
         self.assertTrue(Path(st).is_dir())
@@ -103,7 +109,7 @@ class Outcome(EditCase):
     def test_failed_or_unrun_technique_is_never_reworded_as_visual_open(self):
         st = self.begin()
         self.write(st, NEW)
-        _, f = self.finish(st)                                                               # nothing ran
+        _, f = self.finish(st)  # nothing ran
         self.assertEqual(f["technical"], "not run")
         self.assertNotIn("technically checked", f["outcome"])
         self.write(st, NEW + "<!-- BAD_CHECK -->\n")
@@ -125,8 +131,16 @@ class Outcome(EditCase):
         st = self.begin()
         self.write(st, NEW)
         self.check(st)
-        code, f = self.edit("finish", "--state", st, "--visual-done", "--visual-substitute", "narrow window instead of browser zoom",
-                            "--visual-not-done", "200 percent zoom")
+        code, f = self.edit(
+            "finish",
+            "--state",
+            st,
+            "--visual-done",
+            "--visual-substitute",
+            "narrow window instead of browser zoom",
+            "--visual-not-done",
+            "200 percent zoom",
+        )
         self.assertEqual((code, f["outcome"]), (0, "complete"))
         self.assertEqual(f["visual_substitutes"], ["narrow window instead of browser zoom"])
         self.assertEqual(f["visual_not_done"], ["200 percent zoom"])
@@ -158,7 +172,9 @@ class EvidenceBinding(EditCase):
         self.assertIn("stale", f["technical"])
         self.assertEqual(f["backup"], "kept")
         self.assertTrue(Path(st).is_dir())
-        self.write(st, NEW.replace("Sundays", "Sundays and Fridays"))                        # a new green check makes the end regular again
+        self.write(
+            st, NEW.replace("Sundays", "Sundays and Fridays")
+        )  # a new green check makes the end regular again
         self.assertEqual(self.check(st)[1]["state"], "checked")
         code, f = self.finish(st, visual=True)
         self.assertEqual((code, f["outcome"]), (0, "complete"))
@@ -176,13 +192,17 @@ class EvidenceBinding(EditCase):
         self.assertEqual(self.index.read_text(), theirs)
         self.assertTrue(Path(st).is_dir())
         self.assertEqual(self.edit("diff", "--state", st)[1]["state"], "conflict")
-        self.assertEqual(self.write(st, NEW)[1]["state"], "conflict")                         # stays a conflict afterwards
+        self.assertEqual(self.write(st, NEW)[1]["state"], "conflict")  # stays a conflict afterwards
 
     def test_change_during_the_checks_is_a_conflict(self):
         st = self.begin()
         self.write(st, NEW)
         racing = self.tmpdir / "bin" / "npm-mutating"
-        racing.write_text(self.npm.read_text().replace("check) if", 'check) echo "<!-- raced -->" >> src/pages/index.astro; if'))
+        racing.write_text(
+            self.npm.read_text().replace(
+                "check) if", 'check) echo "<!-- raced -->" >> src/pages/index.astro; if'
+            )
+        )
         racing.chmod(0o755)
         code, d = self.check(st, npm=racing)
         self.assertEqual((code, d["state"]), (1, "conflict"))
@@ -224,7 +244,9 @@ class EvidenceBinding(EditCase):
         self.assertEqual(self.write(st, NEW)[1]["state"], "unchanged")
         self.assertEqual(self.check(st)[1]["state"], "checked")
         code, f = self.finish(st, visual=True)
-        self.assertEqual((code, f["outcome"], f["backup"]), (0, "complete", "removed (own folder only)"))
+        self.assertEqual(
+            (code, f["outcome"], f["backup"]), (0, "complete", "removed (own folder only)")
+        )
 
     def test_helper_never_calls_install_or_ci(self):
         st = self.begin()
@@ -245,4 +267,5 @@ class JudgementIsNotEvidencedHere(EditCase):
 
 if __name__ == "__main__":
     import unittest
+
     unittest.main()

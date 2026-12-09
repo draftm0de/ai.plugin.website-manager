@@ -1,14 +1,13 @@
 """The work list is read and written byte-exactly (UTF-8, no newline translation). Carriage returns inside a proposal's
 search/replacement text are part of the rendered, checksummed text; reading must give back exactly what was rendered.
 Real hand edits, damaged checksums and non-UTF-8 files still stop without touching the file. Fictional fixtures, fake npm."""
-import json
-import os
+
 import unittest
 
-from tests.support import review_helpers as h
-from messages_base import Failure
 import store
 import worklist as wl
+
+from tests.support import review_helpers as h
 from tests.support.message_output import without_detail
 
 ORIGINAL = b"one\r\ntwo\r\nthree\r\nkeep\r\n"
@@ -21,29 +20,43 @@ class Base(h.AuditCase):
         h.sh(self.root, "git", "add", "-A")
         h.sh(self.root, "git", "commit", "-qm", "crlf file")
         self.path = self.optimize_file()
-        self.proposal = {"summary": "multi-line", "kind": "draft", "current": "one\r\ntwo", "proposed": "uno\r\ndos",
-                         "edit": {"file": "sites/fx.test/src/crlf.txt", "find": "one\r\ntwo", "replace": "uno\r\ndos"}}
+        self.proposal = {
+            "summary": "multi-line",
+            "kind": "draft",
+            "current": "one\r\ntwo",
+            "proposed": "uno\r\ndos",
+            "edit": {
+                "file": "sites/fx.test/src/crlf.txt",
+                "find": "one\r\ntwo",
+                "replace": "uno\r\ndos",
+            },
+        }
 
     def audit_with_proposal(self, minutes=0):
-        return self.audit(minutes=minutes, proposals={"seo.description-too-short|/a.html|": self.proposal})
+        return self.audit(
+            minutes=minutes, proposals={"seo.description-too-short|/a.html|": self.proposal}
+        )
 
 
 class CrlfProposal(Base):
-
     def test_full_cycle_with_a_crlf_search_and_replacement_text(self):
         self.audit_with_proposal()
-        self.assertIn(b"\\r", self.path.read_bytes(), "the stored file carries the carriage returns")
+        self.assertIn(
+            b"\\r", self.path.read_bytes(), "the stored file carries the carriage returns"
+        )
         self.assertEqual(self.state()["findings"][0]["proposal"]["edits"][0]["find"], "one\r\ntwo")
-        code, out = self.cli("show")                                   # re-read through the real entry point
+        code, out = self.cli("show")  # re-read through the real entry point
         self.assertEqual(code, 0, out)
         code, out = self.cli("decide", "SEO-001", "--status", "approved")
         self.assertEqual(code, 0, out)
         before = self.tracked_hashes()
         self.apply(["SEO-001"], minutes=1)
-        self.assertEqual((self.site / "src" / "crlf.txt").read_bytes(), b"uno\r\ndos\r\nthree\r\nkeep\r\n")     # exactly the released bytes
+        self.assertEqual(
+            (self.site / "src" / "crlf.txt").read_bytes(), b"uno\r\ndos\r\nthree\r\nkeep\r\n"
+        )  # exactly the released bytes
         changed = {k for k, v in self.tracked_hashes().items() if v != before[k]}
         self.assertEqual(changed, {"sites/fx.test/src/crlf.txt"})
-        again = self.audit(minutes=2)                                  # a later audit still reads the list
+        again = self.audit(minutes=2)  # a later audit still reads the list
         self.assertEqual(again["readonly_violations"], [])
         self.assertEqual(self.cli("show")[0], 0)
 
@@ -77,10 +90,20 @@ class StillStopsOnRealDamage(Base):
     def assert_refused_untouched(self, damaged):
         self.path.write_bytes(damaged)
         calls = len(self.npm_calls())
-        for args in (("audit"), ("show",), ("decide", "SEO-001", "--status", "approved"), ("apply", "SEO-001")):
+        for args in (
+            ("audit"),
+            ("show",),
+            ("decide", "SEO-001", "--status", "approved"),
+            ("apply", "SEO-001"),
+        ):
             code, out = self.cli(*args)
             self.assertEqual(code, 1, (args, out))
-            self.assertTrue(without_detail(out).startswith("The review action could not be completed, because "), (args, out))
+            self.assertTrue(
+                without_detail(out).startswith(
+                    "The review action could not be completed, because "
+                ),
+                (args, out),
+            )
             self.assertNotIn("Traceback", out)
         self.assertEqual(self.path.read_bytes(), damaged, "the damaged list is never overwritten")
         self.assertEqual(len(self.npm_calls()), calls)
@@ -95,10 +118,12 @@ class StillStopsOnRealDamage(Base):
     def test_a_damaged_checksum_is_refused(self):
         marker = b'"checksum": "'
         i = self.good.index(marker) + len(marker)
-        flipped = b"0" if self.good[i:i + 1] != b"0" else b"1"
-        self.assert_refused_untouched(self.good[:i] + flipped + self.good[i + 1:])
+        flipped = b"0" if self.good[i : i + 1] != b"0" else b"1"
+        self.assert_refused_untouched(self.good[:i] + flipped + self.good[i + 1 :])
 
-    def test_a_list_converted_wholesale_to_other_line_endings_is_a_change_and_is_not_normalised(self):
+    def test_a_list_converted_wholesale_to_other_line_endings_is_a_change_and_is_not_normalised(
+        self,
+    ):
         self.assert_refused_untouched(self.good.replace(b"\n", b"\r\n"))
 
     def test_a_file_that_is_not_utf8_is_refused(self):
