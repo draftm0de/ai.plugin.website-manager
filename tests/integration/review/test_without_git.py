@@ -3,7 +3,7 @@
 import shutil
 from unittest.mock import patch
 
-import audit
+import audit_commands as audit
 
 from tests.support import review_helpers as h
 

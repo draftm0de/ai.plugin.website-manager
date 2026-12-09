@@ -11,7 +11,7 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-import preview
+import preview_commands as preview
 
 from tests.support import preview_helpers as helpers
 from tests.support.context import CONTEXT
@@ -21,7 +21,7 @@ from tests.support.preview_process import AccessSpy
 def call(root, *argv):
     out = io.StringIO()
     with redirect_stdout(out), redirect_stderr(out):
-        code = preview.main(["--root", str(root), *argv])
+        code = preview.main(["--root", str(root), *argv], context=CONTEXT)
     return code, out.getvalue()
 
 

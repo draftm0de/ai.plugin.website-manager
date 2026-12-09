@@ -8,8 +8,6 @@ import unittest
 
 import findings as fx
 
-from tests.support import review_helpers  # noqa: F401  (puts the skill's scripts and site_common on sys.path)
-
 SEO_WARNINGS = """
 > alpha-site@0.0.1 seo:check
 > node scripts/seo-check.mjs

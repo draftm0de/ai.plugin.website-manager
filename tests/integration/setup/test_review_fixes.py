@@ -11,7 +11,7 @@ from unittest import mock
 import static_setup
 
 from tests.support import setup_helpers as h
-from tests.support import setup_paths as helpers  # noqa: F401  (sets up sys.path first)
+from tests.support import setup_paths as helpers
 
 SCRIPT = helpers.SITE_SCRIPT
 MANAGED = ".project/specs/website.managed.json"

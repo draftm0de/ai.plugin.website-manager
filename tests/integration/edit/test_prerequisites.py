@@ -4,10 +4,10 @@ Fictional site created by the real `setup`, throw-away git repository, fake npm.
 import json
 import shutil
 
-import edit as edit_mod  # noqa: E402  (importable once edit_helpers has put the skill's scripts on sys.path)
+import edit_commands as edit_mod
 
 from tests.support import edit_helpers as t
-from tests.support.context import CONTEXT  # noqa: E402
+from tests.support.context import CONTEXT
 from tests.support.edit_helpers import EditCase, delta
 
 

@@ -7,6 +7,7 @@ import sys
 from unittest import mock
 
 from tests.support import review_helpers as h
+from tests.support.context import CONTEXT
 from tests.support.message_output import without_detail
 
 
@@ -137,10 +138,10 @@ class MessageTests(h.AuditCase):
     def run_main(self, *args):
         import io
 
-        import audit
+        import audit_commands as audit
 
         out, err = io.StringIO(), io.StringIO()
-        code = audit.main(["--root", str(self.root), *args], out, err)
+        code = audit.main(["--root", str(self.root), *args], out, err, context=CONTEXT)
         return code, out.getvalue(), err.getvalue()
 
     def test_a_list_failure_after_the_build_claims_only_what_is_true(self):
@@ -176,7 +177,7 @@ class MessageTests(h.AuditCase):
         self.decide(["SEO-001"], "approved")
 
     def test_a_failure_after_the_approved_change_says_that_it_was_written(self):
-        import audit
+        import audit_commands as audit
 
         self.approved()
         real, calls = audit.source_state, []
@@ -193,7 +194,7 @@ class MessageTests(h.AuditCase):
         self.assertIn("The approved changes were written to the website.", err)
 
     def test_a_failed_write_of_the_approved_change_says_that_it_was_restored(self):
-        import audit
+        import audit_commands as audit
 
         self.approved()
         before = self.tracked_hashes()

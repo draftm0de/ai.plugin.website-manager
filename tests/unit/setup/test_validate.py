@@ -4,8 +4,6 @@ import validate
 from errors import Ask
 from messages_base import Failure
 
-from tests.support import setup_paths as helpers  # noqa: F401  (sets up sys.path first)
-
 CONFIG = {"types": {"astro-static": {}}}
 
 

@@ -2,8 +2,6 @@ import unittest
 
 import clone
 
-from tests.support import setup_paths as helpers  # noqa: F401  (sets up sys.path first)
-
 
 class PlaceholderTests(unittest.TestCase):
     def test_render_replaces_known_placeholders_and_leaves_unknown_ones(self):

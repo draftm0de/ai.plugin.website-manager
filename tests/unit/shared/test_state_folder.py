@@ -7,10 +7,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import edit  # noqa: E402
+import edit_commands as edit
 
-from tests.support import edit_helpers  # noqa: F401  (puts skills/edit/scripts on sys.path)
-from tests.support.context import CONTEXT  # noqa: E402
+from tests.support.context import CONTEXT
 
 TEMP = "/fictional/temp"
 

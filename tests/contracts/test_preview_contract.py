@@ -22,7 +22,14 @@ def sha_bytes(data):
 
 class RuntimeHygieneTests(unittest.TestCase):
     def test_scripts_import_only_standard_library_and_the_shared_package(self):
-        local = {"preview", "site_common", "messages_base", "website_messages"}
+        local = {
+            "preview",
+            "preview_commands",
+            "control_commands",
+            "site_common",
+            "messages_base",
+            "website_messages",
+        }
         for path in (SKILL / "scripts").glob("*.py"):
             for node in ast.walk(ast.parse(path.read_text())):
                 names = (

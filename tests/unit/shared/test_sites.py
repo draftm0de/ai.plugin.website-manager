@@ -4,15 +4,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import website_messages
+from messages_base import Failure
+from site_common import sites
+from site_common.errors import Ask
+
 from tests.support import projects as P
-
-P.use_shared_scripts()
-import website_messages  # noqa: E402
-from messages_base import Failure  # noqa: E402
-from site_common import sites  # noqa: E402
-from site_common.errors import Ask  # noqa: E402
-
-from tests.support.context import CONTEXT  # noqa: E402
+from tests.support.context import CONTEXT
 
 
 class ResolveTests(unittest.TestCase):

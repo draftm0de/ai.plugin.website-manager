@@ -3,7 +3,7 @@
 import json
 import unittest
 
-import audit
+import audit_commands as audit
 import findings
 import run_report
 

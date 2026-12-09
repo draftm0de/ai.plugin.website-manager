@@ -32,6 +32,7 @@ class IdentityTests(unittest.TestCase):
                 "resources/collect.js",
                 "resources/focus.js",
                 "scripts/audit.py",
+                "scripts/audit_commands.py",
                 "scripts/browser.py",
                 "scripts/findings.py",
                 "scripts/run_report.py",
@@ -63,6 +64,7 @@ class RuntimeHygieneTests(unittest.TestCase):
             "store",
             "thirdparty",
             "worklist",
+            "audit_commands",
             "site_common",
             "messages_base",
             "website_messages",
@@ -224,7 +226,7 @@ class SkillTextTests(unittest.TestCase):
         self.assertEqual(
             listed, {"<audit|show>", "propose", "decide", "apply", "browser", "report"}
         )
-        driver = (SKILL / "scripts/audit.py").read_text()
+        driver = (SKILL / "scripts/audit_commands.py").read_text()
         self.assertIn(
             'choices=["audit", "propose", "decide", "apply", "show", "browser", "report"]', driver
         )

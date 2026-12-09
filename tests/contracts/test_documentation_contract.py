@@ -195,7 +195,10 @@ class UserDocumentation(unittest.TestCase):
                     ]
 
                 self.assertEqual(shell(read(de)), shell(read(en)), "shell commands")
-                block = lambda t: re.findall(r"```text\n(.*?)```", t, re.S)  # noqa: E731
+
+                def block(t):
+                    return re.findall(r"```text\n(.*?)```", t, re.S)
+
                 if not de.endswith(
                     "concepts.md"
                 ):  # its text block is a translated example tree, not a command

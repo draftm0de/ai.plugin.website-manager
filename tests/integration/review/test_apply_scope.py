@@ -194,7 +194,7 @@ class EditTarget(h.AuditCase):
             },
         }
         self.decide(["SEO-001"], "proposed", change=True)
-        import audit
+        import audit_commands as audit
 
         audit.do_propose(self.root, h.COMPONENT, {"SEO-001": proposal})
         self.decide(["SEO-001"], "approved")

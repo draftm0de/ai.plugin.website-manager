@@ -164,7 +164,7 @@ class SkillContractTests(unittest.TestCase):
         self.assertIn("image_assets.py", text("design"))
 
     def test_edit_scope_is_unchanged_and_publish_is_untouched(self):
-        edit = (SKILLS / "edit/scripts/edit.py").read_text(encoding="utf-8")
+        edit = (SKILLS / "edit/scripts/edit_commands.py").read_text(encoding="utf-8")
         self.assertIn('ALLOWED = ("src/pages/index.astro",)', edit)
         self.assertEqual([p.name for p in (SKILLS / "publish").iterdir()], ["SKILL.md"])
         self.assertIn("publishing is not available", text("publish").lower())

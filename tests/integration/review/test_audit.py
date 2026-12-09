@@ -485,7 +485,7 @@ class ErrorsAndIncompleteRuns(h.AuditCase):
         self.assertEqual(self.state()["findings"], [])
 
     def test_missing_npm_is_incomplete(self):
-        import audit as a
+        import audit_commands as a
 
         with mock.patch("shutil.which", return_value=None):
             r = a.do_audit(self.root, h.COMPONENT, now=self.now())
@@ -703,7 +703,7 @@ if __name__ == "__main__":
 class Propose(h.AuditCase):
     def test_propose_stores_drafts_without_a_new_audit_and_voids_changed_approvals(self):
         self.audit()
-        import audit as a
+        import audit_commands as a
 
         r = a.do_propose(self.root, h.COMPONENT, {"SEO-001": self.proposal_for(h.GOOD_A)})
         self.assertEqual(r["changes"]["proposal_changed"], ["SEO-001"])
@@ -722,7 +722,7 @@ class Propose(h.AuditCase):
     def test_propose_ignores_wont_do(self):
         self.audit()
         self.decide(["SEO-002"], "wont-do")
-        import audit as a
+        import audit_commands as a
 
         r = a.do_propose(
             self.root, h.COMPONENT, {"SEO-002": self.proposal_for(h.GOOD_A, h.SHORT_B)}

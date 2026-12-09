@@ -4,7 +4,7 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from unittest import mock
 
-import preview
+import preview_commands as preview
 
 from tests.support import preview_helpers as helpers
 from tests.support.context import CONTEXT

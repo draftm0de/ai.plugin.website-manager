@@ -3,7 +3,6 @@
 import json
 import os
 import shutil
-import sys
 import tempfile
 from pathlib import Path
 
@@ -12,13 +11,6 @@ SHARED = ROOT / "skills" / "_shared"
 SCHEMA_FILE = SHARED / "resources" / "website.schema.json"
 OLDER_SCHEMA = ROOT / "tests" / "fixtures" / "shared" / "schema-foreign-older.json"
 SITE = "alpha.example"
-
-
-def use_shared_scripts():
-    """Make `site_common` importable from the repository's shared runtime (in-process tests only)."""
-    path = str(SHARED / "scripts")
-    if path not in sys.path:
-        sys.path.insert(0, path)
 
 
 def component(name, **extra):

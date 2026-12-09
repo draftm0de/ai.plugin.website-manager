@@ -9,11 +9,10 @@ from pathlib import Path
 from unittest import mock
 
 import ownership
-import site_setup
+import site_setup_commands as site_setup
 import static_setup
 
 from tests.support import setup_helpers as h
-from tests.support import setup_paths as helpers  # noqa: F401  (sets up sys.path first)
 from tests.support.context import CONTEXT
 
 DOCKER_FILES = ["Dockerfile", ".dockerignore", "docker-compose.yml", "Caddyfile", "site.caddy"]
@@ -29,6 +28,7 @@ def cli(root, *argv, runner=None):
         code = site_setup.main(
             [*argv, "--root", str(root)] if "--root" not in argv else list(argv),
             runner=runner or h.FakeRunner(),
+            context=CONTEXT,
         )
     return code, out.getvalue()
 

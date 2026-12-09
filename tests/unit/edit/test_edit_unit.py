@@ -8,11 +8,11 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import edit
+import edit_commands as edit
 from site_common.redact import redact
 
-from tests.support import edit_helpers as t  # noqa: F401  (puts skills/edit/scripts on sys.path)
-from tests.support.context import CONTEXT  # noqa: E402
+from tests.support import edit_helpers as t
+from tests.support.context import CONTEXT
 
 
 class Dirs(unittest.TestCase):
@@ -214,7 +214,7 @@ class StateArea(Dirs):
 
 class ArgumentSurface(unittest.TestCase):
     def test_no_command_takes_a_path_to_write_to(self):
-        text = (t.PY / "edit.py").read_text()
+        text = (t.PY / "edit_commands.py").read_text()
         for flag in ('"--path"', '"--target"', '"--site-path"'):
             self.assertNotIn(flag, text)
         # R14: `--file` only chooses among the listed targets of the site; safe_target refuses every other value

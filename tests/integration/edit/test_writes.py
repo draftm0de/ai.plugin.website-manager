@@ -10,9 +10,10 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-import edit as edit_mod  # noqa: E402
+import edit_commands as edit_mod
 
 from tests.support import edit_helpers as t
+from tests.support.context import CONTEXT
 from tests.support.edit_helpers import GOOD, EditCase, delta, git, sha, tree
 
 NEW = GOOD.replace("Training twice a week.", "Training three times a week.")
@@ -32,7 +33,9 @@ class ChangeWhileWriting(EditCase):
             mock.patch.object(edit_mod.tempfile, "tempdir", str(self.tmpdir)),
             redirect_stdout(out),
         ):
-            code = edit_mod.main(["write", "--state", state, "--content-file", str(content)])
+            code = edit_mod.main(
+                ["write", "--state", state, "--content-file", str(content)], context=CONTEXT
+            )
         return code, out.getvalue()
 
     def test_a_change_after_the_first_check_is_kept(self):
@@ -521,7 +524,7 @@ class WriteFailures(EditCase):
             ),
         ):
             with mock.patch("builtins.print") as printed:
-                code = edit_mod.main(argv)
+                code = edit_mod.main(argv, context=CONTEXT)
         report = json.loads(printed.call_args[0][0])
         self.assertEqual((code, report["state"]), (1, "stop"))
         self.assertIn("No space left", report["detail"])

@@ -11,7 +11,7 @@ import io
 import os
 from unittest import mock
 
-import audit
+import audit_commands as audit
 from messages_base import Failure
 
 from tests.support import review_helpers as h

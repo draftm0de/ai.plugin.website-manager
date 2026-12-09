@@ -3,7 +3,7 @@
 import json
 import unittest
 
-import audit
+import audit_commands as audit
 import browser
 import website_messages
 from messages_base import Failure

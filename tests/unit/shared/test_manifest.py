@@ -4,13 +4,11 @@ import copy
 import json
 import unittest
 
+from messages_base import Failure
+from site_common import manifest, schema
+
 from tests.support import projects as P
-
-P.use_shared_scripts()
-from messages_base import Failure  # noqa: E402
-from site_common import manifest, schema  # noqa: E402
-
-from tests.support.context import CONTEXT  # noqa: E402
+from tests.support.context import CONTEXT
 
 SCHEMA = json.loads(P.SCHEMA_FILE.read_text())
 GOOD = {"version": 2, "components": [P.component("a.example")]}

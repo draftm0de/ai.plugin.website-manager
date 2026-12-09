@@ -99,7 +99,8 @@ class DeveloperIndependenceTests(unittest.TestCase):
                     # messages_base is the managed shipped sibling of operator_language.py (coding standard: shared code)
                     self.assertTrue(
                         top in stdlib
-                        or top in ("site_common", "messages_base", "website_messages"),
+                        or top in ("site_common", "messages_base", "website_messages")
+                        or top.endswith("_commands"),
                         f"{path.name}: {module}",
                     )
 

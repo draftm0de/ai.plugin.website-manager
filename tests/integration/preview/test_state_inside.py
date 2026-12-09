@@ -6,10 +6,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import control
+import control_commands as control
 from messages_base import Failure
 
-from tests.support import preview_helpers  # noqa: F401  (makes `control` importable)
 from tests.support.context import CONTEXT
 
 

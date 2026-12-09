@@ -17,7 +17,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import control
+import control_commands as control
 
 from tests.support import preview_helpers as helpers
 from tests.support.context import CONTEXT

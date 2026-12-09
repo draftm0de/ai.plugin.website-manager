@@ -162,7 +162,7 @@ class IsolatedCopy(EditCase):
         self.assertEqual(self.state_files(), {})
 
     def test_the_runtime_names_no_developer_checkout_and_no_environment_hint(self):
-        text = (t.PY / "edit.py").read_text()
+        text = "\n".join((t.PY / name).read_text() for name in ("edit.py", "edit_commands.py"))
         for word in (
             "www.draftmode",
             "ai.plugins",

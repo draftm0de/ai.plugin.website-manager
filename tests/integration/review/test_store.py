@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import audit
+import audit_commands as audit
 import store
 import worklist as wl
 from messages_base import Failure

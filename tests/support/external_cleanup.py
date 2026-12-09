@@ -17,7 +17,7 @@ def _ask(control, verb):
         rc, data = control(verb)
     except subprocess.TimeoutExpired:
         return None, f"{verb}: controller call timed out"
-    except Exception as exc:  # noqa: BLE001 - any failure of the call means "unclear", reported below
+    except Exception as exc:
         return None, f"{verb}: controller call failed ({type(exc).__name__}: {exc})"
     if not isinstance(data, dict) or "state" not in data:
         return None, f"{verb}: unreadable controller output"

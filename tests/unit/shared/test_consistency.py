@@ -6,8 +6,6 @@ from pathlib import Path
 
 from site_common import consistency as c
 
-from tests.support import setup_paths  # noqa: F401  (sys.path)
-
 
 class AstroConfigTests(unittest.TestCase):
     def test_site_present_absent_and_comments_are_not_configuration(self):

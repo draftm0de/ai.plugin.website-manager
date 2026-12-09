@@ -3,7 +3,7 @@ fictional project; no network, no npm run."""
 
 import unittest
 
-import edit
+import edit_commands as edit
 from messages_base import Failure
 from site_common import flowstate, media
 

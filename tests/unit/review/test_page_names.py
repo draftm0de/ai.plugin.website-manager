@@ -4,8 +4,6 @@ import unittest
 
 import website_messages
 
-from tests.support import review_helpers  # noqa: F401  (makes the shared scripts importable)
-
 
 class PageNames(unittest.TestCase):
     def test_a_built_file_is_named_like_its_page(self):

@@ -15,7 +15,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import control
+import control_commands as control
 
 from tests.support import preview_helpers as helpers
 from tests.support.context import CONTEXT
@@ -287,7 +287,7 @@ class LaunchJsonTests(ControlBase):
         self.assertFalse(control.port_bound(self.port))
 
     def test_D2_identical_entry_is_not_rewritten(self):
-        import preview
+        import preview_commands as preview
 
         root = self.project()
         preview.write_launch(

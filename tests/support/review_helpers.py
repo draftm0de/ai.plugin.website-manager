@@ -173,17 +173,17 @@ class AuditCase(unittest.TestCase):
         return self.t + timedelta(minutes=minutes)
 
     def audit(self, minutes=0, **kw):
-        import audit
+        import audit_commands as audit
 
         return audit.do_audit(self.root, COMPONENT, npm=str(self.npm), now=self.now(minutes), **kw)
 
     def decide(self, ids, status, **kw):
-        import audit
+        import audit_commands as audit
 
         return audit.do_decide(self.root, COMPONENT, ids, status, **kw)
 
     def apply(self, ids, minutes=0, **kw):
-        import audit
+        import audit_commands as audit
 
         return audit.do_apply(
             self.root, COMPONENT, ids, npm=str(self.npm), now=self.now(minutes), **kw
@@ -208,7 +208,7 @@ class AuditCase(unittest.TestCase):
             sh(self.root, "git", "commit", "-qam", "content")
 
     def tracked_hashes(self):
-        import audit
+        import audit_commands as audit
 
         return audit.source_state(self.root, audit.own_files("fx.test"))["hashes"]
 

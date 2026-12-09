@@ -5,8 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from messages_base import Failure  # noqa: E402
-from site_common.context import context_from  # noqa: E402
+from messages_base import Failure
+from site_common.context import context_from
 
 from tests.support.context import CONTEXT
 from tests.support.projects import ROOT

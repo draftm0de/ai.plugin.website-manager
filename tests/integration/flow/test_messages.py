@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import flow
+import flow_commands as flow
 from site_common import flowstate
 
 from tests.support import flow_helpers as f
@@ -186,6 +186,7 @@ class MessageTests(unittest.TestCase):
                 ["brief-save", "--root", str(root), "--site", f.SITE, "--file", str(document)],
                 out,
                 io.StringIO(),
+                context=CONTEXT,
             )
         report = json.loads(out.getvalue())
         self.assertEqual((code, report["state"]), (1, "stop"), report)

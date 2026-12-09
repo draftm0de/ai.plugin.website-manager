@@ -5,15 +5,11 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import audit
-import control
+import audit_commands as audit
+import control_commands as control
 import static_setup
 from site_common import redact
 
-from tests.support import (
-    preview_helpers,  # noqa: F401
-    review_helpers,  # noqa: F401  (makes `audit` and the shared package importable)
-)
 from tests.support import setup_helpers as h
 
 SECRET = 'Authorization: Bearer fake-token-123\n{"api_key": "alpha beta"}'

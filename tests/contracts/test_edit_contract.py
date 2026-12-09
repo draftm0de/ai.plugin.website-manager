@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SKILL = ROOT / "skills" / "edit"
 TEXT = (SKILL / "SKILL.md").read_text(encoding="utf-8")
 REFERENCE = (SKILL / "references" / "edit.md").read_text(encoding="utf-8")
-RUNTIME = SKILL / "scripts" / "edit.py"
+RUNTIME = SKILL / "scripts" / "edit_commands.py"
 
 
 def sha_bytes(data):
@@ -28,7 +28,9 @@ def sha_bytes(data):
 class IdentityTests(unittest.TestCase):
     def test_the_skill_ships_only_text_and_the_single_helper(self):
         found = {p.relative_to(SKILL).as_posix() for p in SKILL.rglob("*") if p.is_file()}
-        self.assertEqual(found, {"SKILL.md", "references/edit.md", "scripts/edit.py"})
+        self.assertEqual(
+            found, {"SKILL.md", "references/edit.md", "scripts/edit.py", "scripts/edit_commands.py"}
+        )
 
     def test_exactly_nine_public_skills_and_a_shared_folder_without_skill_md(self):
         skills = {p.parent.name for p in (ROOT / "skills").glob("*/SKILL.md")}
@@ -55,8 +57,7 @@ class IdentityTests(unittest.TestCase):
             [ROOT / "skills/_shared/scripts/which_site.py"],
         )
         text = RUNTIME.read_text()
-        self.assertIn('parents[2] / "_shared" / "scripts"', text)
-        self.assertIn('RESOLVER = SHARED / "which_site.py"', text)
+        self.assertIn('find_spec("which_site")', text)
         self.assertNotRegex(text, r"""["']review["']""")
         self.assertEqual(len(re.findall(r"import (errors|sites|manifest|schema)\b", text)), 0)
 
@@ -105,7 +106,7 @@ class RuntimeHygieneTests(unittest.TestCase):
 
     def test_resolver_child_process_never_writes_bytecode(self):
         self.assertRegex(
-            RUNTIME.read_text(), r"""\[\s*sys\.executable,\s*"-I",\s*"-B",\s*str\(RESOLVER\)"""
+            RUNTIME.read_text(), r"""\[\s*sys\.executable,\s*"-I",\s*"-B",\s*str\(resolver\)"""
         )
 
     def test_no_developer_paths_source_checkout_or_old_names_in_the_skill_payload(self):
@@ -249,7 +250,7 @@ class SkillTextTests(unittest.TestCase):
         ):
             self.assertIn(f'"{flag}"', helper, flag)
             self.assertIn(flag, TEXT, flag)
-        control = (ROOT / "skills/preview/scripts/control.py").read_text()
+        control = (ROOT / "skills/preview/scripts/control_commands.py").read_text()
         for verb in ("start", "status", "inspect"):
             self.assertIn(
                 f"`{verb}`", TEXT.replace("<start|status>", "`start` `status`") + " `inspect`"

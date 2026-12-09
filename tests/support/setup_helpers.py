@@ -7,10 +7,10 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-import static_setup  # noqa: E402  (importable after setup_paths)
+import static_setup
 
 from tests.support import setup_paths as helpers
-from tests.support.context import CONTEXT  # noqa: E402
+from tests.support.context import CONTEXT
 
 SCHEMA_FOREIGN = (
     helpers.OLDER_SCHEMA

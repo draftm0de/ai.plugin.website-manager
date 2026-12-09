@@ -5,9 +5,8 @@ import http.server
 import threading
 import unittest
 
-import control
+import control_commands as control
 
-from tests.support import preview_helpers as helpers  # noqa: F401
 from tests.support.context import CONTEXT
 from tests.support.preview_process import ControlBase, run
 

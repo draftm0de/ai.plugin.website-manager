@@ -29,7 +29,6 @@ from errors import Ask
 from messages_base import Failure
 from site_common import consistency, project_files, project_layout, redact
 from site_common import manifest as shared_manifest
-from site_common import schema as schemalib  # noqa: F401  (shared validator; used via manifest)
 from site_common.context import Context
 
 OUTPUT_DIRS = ("node_modules", "dist", ".astro")  # git-ignored local output of install/build
@@ -954,7 +953,7 @@ def apply(plan: Plan) -> dict:
                 detail="verification failed:\n  " + "\n  ".join(problems),
             )
         return {"ok": True}
-    except Exception as error:  # noqa: BLE001 - every failure before the build is rolled back
+    except Exception as error:  # every failure before the build is rolled back
         return _rollback(snapshots, created_dirs, staged, done, error)
 
 
@@ -967,19 +966,19 @@ def _rollback(snapshots, created_dirs, staged, done, error) -> dict:
                 _unlink(path)
             else:
                 _restore(_stage(path, previous[0], previous[1], staged), path)
-        except Exception as problem:  # noqa: BLE001
+        except Exception as problem:
             failures.append(f"{path}: {problem}")
     for tmp in staged:
         try:
             tmp.unlink(missing_ok=True)
-        except Exception as problem:  # noqa: BLE001
+        except Exception as problem:
             failures.append(f"{tmp}: {problem}")
     for folder in reversed(created_dirs):
         try:
             folder.rmdir()
         except FileNotFoundError:
             pass
-        except Exception as problem:  # noqa: BLE001
+        except Exception as problem:
             failures.append(f"{folder}: {problem}")
     remaining = []
     for path, previous in snapshots.items():

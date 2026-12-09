@@ -4,7 +4,7 @@ import socket
 import unittest
 from unittest import mock
 
-import control
+import control_commands as control
 
 from tests.support.preview_process import ControlBase, run
 

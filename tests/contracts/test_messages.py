@@ -4,16 +4,14 @@ words, every code the scripts raise has an entry with all its facts, and no entr
 import ast
 import re
 import string
-import sys
 import unittest
 from pathlib import Path
 
+import messages_base
+import website_messages
+
 ROOT = Path(__file__).resolve().parents[2]
 SKILLS = ROOT / "skills"
-sys.path.insert(0, str(SKILLS / "_shared" / "scripts"))
-
-import messages_base  # noqa: E402
-import website_messages  # noqa: E402
 
 OWN = {
     code: entry

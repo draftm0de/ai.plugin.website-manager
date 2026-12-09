@@ -7,16 +7,17 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-import site_setup  # noqa: E402
-import static_setup  # noqa: E402
+import site_setup_commands as site_setup
+import static_setup
 
 from tests.support import setup_helpers as h
+from tests.support.context import CONTEXT
 
 
 def cli(root, *argv, runner=None):
     out, err = io.StringIO(), io.StringIO()
     with redirect_stdout(out), redirect_stderr(err):
-        code = site_setup.main([*argv, "--root", str(root)], runner)
+        code = site_setup.main([*argv, "--root", str(root)], runner, context=CONTEXT)
     return code, out.getvalue(), err.getvalue()
 
 

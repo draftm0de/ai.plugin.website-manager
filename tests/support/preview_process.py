@@ -19,10 +19,10 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-import control  # noqa: E402  (importable after preview_helpers set up sys.path)
+import control_commands as control
 
 from tests.support import preview_helpers as helpers
-from tests.support.context import CONTEXT  # noqa: E402
+from tests.support.context import CONTEXT
 
 FAKE_NPM = '''#!PYTHON
 # fake `npm --prefix <path> run dev -- --port <n>`; behaviour from <prefix>/.fake ("ok" | "crash" | "hang" | "slow")
@@ -70,7 +70,7 @@ def run(root, verb, *argv):
     out = io.StringIO()
     err = io.StringIO()
     with redirect_stdout(out), redirect_stderr(err):
-        code = control.main([verb, "--root", str(root), *argv])
+        code = control.main([verb, "--root", str(root), *argv], context=CONTEXT)
     text = out.getvalue()
     try:
         return code, json.loads(text)

@@ -16,6 +16,7 @@ ALLOWED = (
         r"^SHARED = Path\(__file__\)\.resolve\(\)\.parents\[2\] / \"_shared\" / \"scripts\""
     ),
     re.compile(r"context or context_from\(__file__\)$"),
+    re.compile(r"^here = Path\(__file__\)\.resolve\(\)$"),
     re.compile(r"^Path\(__file__\)\.resolve\(\)\.parent,$"),  # the same, one element per line
     re.compile(r"^Path\(__file__\)\.resolve\(\)\.parents\[2\] / \"_shared\" / \"scripts\",?$"),
 )  # ... and the plugin root of the default context
