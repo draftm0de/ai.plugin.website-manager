@@ -1,4 +1,4 @@
-# Coding standards / Coding-Standards
+# Coding standards
 
 Managed by the plugin manager and identical in every plugin. Do not edit it here; a deviation is a finding of
 `verify`. The plugin's own goal and requirements live in `SCOPE.md`, never here.
@@ -15,13 +15,18 @@ Managed by the plugin manager and identical in every plugin. Do not edit it here
 
 - A runtime script takes no location or state from module globals or `__file__`. What it reads from its parent
   (manifests, templates) and the name of the running plugin come in as one explicit context parameter.
-- Production uses the default context. Code callers, tests included, pass other data. The shipped command line has no
-  option for the context.
-- The one allowed use of `__file__` is the entry file locating its own scripts folder to import from and, for the default
-  context, the plugin root where `plugin.json` lies. The name of the plugin is read from `plugin.json` there
-  (`plugin_name_from` of the managed `messages_base.py`); it is never a constant in the code, so that renaming the plugin
-  changes nothing else.
+- The context has no default value anywhere: every function that needs it receives it as a required parameter. It is
+  resolved in one place from the location of the entry file and the arguments of the call. Code callers, tests included,
+  pass other data. The shipped command line has no option for the context.
+- Only the entry file reads `__file__`: to locate its own scripts folder to import from and to hand its location to that
+  one place, where the plugin root with `plugin.json` is found. The name of the plugin is read from `plugin.json`
+  there (`plugin_name_from` of the managed `messages_base.py`); it is never a constant in the code, so that renaming the
+  plugin changes nothing else.
 - Shared scripts are code, never part of the context.
+- Wording a person reads is data in static files, loaded through the context, never a constant in code. This covers
+  messages and answers (see `messages.md`) and every sentence or word the code writes into a file: a whole text is a
+  template file, a sentence or word the code inserts stands in the text file of each language. Format is not wording and
+  may stay in code: file and field names, Markdown marks, call forms and patterns a check compares against.
 
 ## Data and formats
 
@@ -34,8 +39,8 @@ Managed by the plugin manager and identical in every plugin. Do not edit it here
 
 ## Failures
 
-- A failure a person can reach carries a catalogue code and the facts of its wording (see `messages.md`). Never raise a
+- A failure a person can reach carries a message code and the facts of its wording (see `messages.md`). Never raise a
   free text for a person; a failure without a code is reported as "cause not known".
-- The managed helpers raise failures with a code too (`operator_language.py`: `LANGUAGE_*`). The plugin's catalogue extends
-  the `BASE_CATALOGUE` of the managed `messages_base.py`, which already holds these codes.
+- The managed helpers raise failures with a code too (`operator_language.py`: `LANGUAGE_*`); the managed base texts
+  already word them.
 - Never run a repair command, retry silently or guess a cause.

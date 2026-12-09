@@ -1,0 +1,481 @@
+{
+  "layout": {
+    "failed": "The {action} action could not be completed, because {cause}. {changed}",
+    "stopped": "The {action} action was stopped, because {cause}. {changed}",
+    "then": "Then call /{plugin}:{skill} (in Codex: ${plugin}:{skill}) again.",
+    "nothing": "Nothing was changed.",
+    "unsure": "Whether anything was changed is not known."
+  },
+  "failures": {
+    "LANGUAGE_TAG_INVALID": {
+      "cause": "the language tag is not valid",
+      "fix": "Please use a tag such as de, en or pt-BR"
+    },
+    "LANGUAGE_PROJECT_MISSING": {
+      "cause": "the project folder does not exist",
+      "fix": "Please name an existing project folder"
+    },
+    "LANGUAGE_PATH_UNSAFE": {
+      "cause": "the path {path} contains a link",
+      "fix": "Please use a project folder in which .project is a plain folder, without links"
+    },
+    "LANGUAGE_PATH_CONFLICT": {
+      "cause": "{path} exists but is not a folder",
+      "fix": "Please move that entry away yourself"
+    },
+    "LANGUAGE_FORMAT_UNSUPPORTED": {
+      "cause": "the saved language setting {path} has a format this version does not read",
+      "fix": "Please move or rename that file (it is never converted or deleted)"
+    },
+    "LANGUAGE_FILE_UNUSABLE": {
+      "cause": "the language setting {path} cannot be read or written",
+      "fix": "Please make sure that {path} is a readable file and that you may write to the folder"
+    },
+    "TEST_GROUP_INVALID": {
+      "cause": "the name of the test group is not valid",
+      "fix": "Please name the group after a skill or component, such as setup, and start the tests again"
+    },
+    "TEST_CASE_UNKNOWN": {
+      "cause": "there is no model case with that name",
+      "fix": "Please either name an existing case of this plugin or leave the name out to run all cases"
+    },
+    "TEST_CLI_REQUIRED": {
+      "cause": "no host was named for the model cases",
+      "fix": "Please start them again and name claude or codex"
+    },
+    "TEST_CLI_MISSING": {
+      "cause": "the command {cli} is not available on this computer",
+      "fix": "Please either install it yourself or choose the other host (nothing is installed automatically)"
+    },
+    "TEST_CLI_UNSUPPORTED": {
+      "cause": "the host {cli} is not supported",
+      "fix": "Please choose claude or codex"
+    },
+    "TEST_HOST_TOO_OLD": {
+      "cause": "this run needs Claude Code {version} or newer",
+      "fix": "Please update Claude Code yourself and start the run again"
+    },
+    "TEST_PLUGIN_LINK": {
+      "cause": "the plugin folder {path} holds a link",
+      "fix": "Please replace the link with a plain file or folder and start the run again"
+    },
+    "ARGS_INVALID": {
+      "cause": "the call is incomplete or contains an unknown option",
+      "fix": "Please repeat the call as the skill describes it"
+    },
+    "UNKNOWN": {
+      "cause": "the cause is not known (an unexpected error)",
+      "fix": "Please either repeat the call or run the read-only check in a terminal in the repository folder"
+    },
+    "FILE_AMBIGUOUS": {
+      "cause": "the file {path} contains an entry twice or a number that cannot be kept exactly",
+      "fix": "Please correct the file so that every entry appears once and numbers are written plainly",
+      "after": "Then run the command again."
+    },
+    "FILE_FORMAT_UNSUPPORTED": {
+      "cause": "the file {path} has a content this version does not read",
+      "fix": "Please bring the file to the current format (it is never converted automatically)",
+      "after": "Then run the command again."
+    },
+    "SOURCE_NOT_REGULAR": {
+      "cause": "{path} is missing, is not a regular file or is a link",
+      "fix": "Please restore it as a regular file",
+      "after": "Then run the command again."
+    },
+    "SOURCE_PATH_UNSAFE": {
+      "cause": "the path {path} points outside the repository or leads through a link",
+      "fix": "Please use a path inside the repository that leads through no link",
+      "after": "Then run the command again."
+    },
+    "DISTRIBUTION_KEY_UNSUPPORTED": {
+      "cause": "the file {path} uses the entry {key}, which this version does not read",
+      "fix": "Please rename that entry in the file to io.draftmode.distribution and leave its content as it is",
+      "after": "Then run the command again."
+    },
+    "PLUGIN_NAME_INVALID": {
+      "cause": "the plugin name in {path} is not written in lowercase words joined by single hyphens",
+      "fix": "Please change it, for example to my-plugin",
+      "after": "Then run the command again."
+    },
+    "PLUGIN_VERSION_PINNED": {
+      "cause": "{path} pins a version, but a plugin repository is distributed by its commits",
+      "fix": "Please remove the version from that file",
+      "after": "Then run the command again."
+    },
+    "PLUGIN_DESCRIPTION_MISSING": {
+      "cause": "the plugin description in {path} is missing or empty",
+      "fix": "Please add a description to that file",
+      "after": "Then run the command again."
+    },
+    "PLUGIN_OWNS_CATALOG": {
+      "cause": "this plugin repository owns a marketplace catalog ({path}), which only a marketplace repository may own",
+      "fix": "Please remove that catalog or its setting from this repository",
+      "after": "Then run the command again."
+    },
+    "PLUGIN_LAYOUT_OBSOLETE": {
+      "cause": "{path} is a layout of an earlier version that this version does not read",
+      "fix": "Please move or remove it yourself (it is never converted or deleted)",
+      "after": "Then run the command again."
+    },
+    "PLUGIN_SKILLS_MISSING": {
+      "cause": "the folder {path} holds no skill",
+      "fix": "Please create at least one skill as skills/<name>/SKILL.md",
+      "after": "Then run the command again."
+    },
+    "DISTRIBUTION_ENTRY_FORBIDDEN": {
+      "cause": "the distribution entry {path} is reserved, private or generated and cannot be distributed",
+      "fix": "Please remove it from the distributed files of the plugin",
+      "after": "Then run the command again."
+    },
+    "DISTRIBUTION_SOURCE_MISSING": {
+      "cause": "the source {path} of a distributed file does not exist",
+      "fix": "Please either create that file or remove the entry that names it",
+      "after": "Then run the command again."
+    },
+    "DISTRIBUTION_DESTINATION_CONFLICT": {
+      "cause": "two different sources are distributed to the same place {path}",
+      "fix": "Please give one of them another destination",
+      "after": "Then run the command again."
+    },
+    "PAYLOAD_LINK": {
+      "cause": "the distributed source {path} is or contains a link",
+      "fix": "Please replace the link with the real file or folder",
+      "after": "Then run the command again."
+    },
+    "PAYLOAD_PRIVATE_FILE": {
+      "cause": "the distributed source holds the private file {path}",
+      "fix": "Please move it out of the distributed folders",
+      "after": "Then run the command again."
+    },
+    "PAYLOAD_ASSET_MISSING": {
+      "cause": "the packaged plugin lacks {name}, which the plugin file {path} refers to",
+      "fix": "Please either add that file or remove the reference from the plugin file",
+      "after": "Then run the command again."
+    },
+    "METADATA_STALE": {
+      "cause": "the committed host files are missing or out of date ({files})",
+      "fix": "Please generate them again by running this command in a terminal in the repository folder",
+      "after": "Then run the command again."
+    },
+    "MARKETPLACE_VERSION_PINNED": {
+      "cause": "{path} pins a version, which a marketplace never does",
+      "fix": "Please remove the version from that file",
+      "after": "Then run the command again."
+    },
+    "MARKETPLACE_NAME_INVALID": {
+      "cause": "the marketplace name in {path} is not written in lowercase words joined by single hyphens",
+      "fix": "Please change it, for example to my-marketplace",
+      "after": "Then run the command again."
+    },
+    "MARKETPLACE_ENTRY_EMBEDDED": {
+      "cause": "an entry in {path} embeds a plugin folder, but a marketplace embeds no plugin",
+      "fix": "Please name the separate GitHub repository of that plugin instead",
+      "after": "Then run the command again."
+    },
+    "MARKETPLACE_ENTRY_FIELDS": {
+      "cause": "an entry in {path} has settings this version does not read",
+      "fix": "Please keep only name, display name, description and repository in each entry",
+      "after": "Then run the command again."
+    },
+    "MARKETPLACE_ENTRY_REPOSITORY": {
+      "cause": "an entry in {path} has no GitHub clone address of the form https://github.com/<owner>/<name>.git",
+      "fix": "Please give every plugin its GitHub address in that form",
+      "after": "Then run the command again."
+    },
+    "MARKETPLACE_ENTRY_NAME": {
+      "cause": "a plugin name in {path} is used twice or is not written in lowercase words joined by single hyphens",
+      "fix": "Please give every plugin its own name in that form",
+      "after": "Then run the command again."
+    },
+    "CATALOG_LINK": {
+      "cause": "the catalog path {path} is or leads through a link",
+      "fix": "Please replace the link with a real folder or file",
+      "after": "Then run the command again."
+    },
+    "CATALOG_STALE": {
+      "cause": "the catalogs of the marketplace are missing or out of date ({files})",
+      "fix": "Please generate them again by running this command in a terminal in the repository folder",
+      "after": "Then run the command again."
+    },
+    "LOCAL_SOURCES_INVALID": {
+      "cause": "the local checkouts in {path} are not given as a list of plugin names with folders",
+      "fix": "Please either correct that file or let /plugin-manager:setup (in Codex: $plugin-manager:setup) write it again",
+      "after": "Then run the command again."
+    },
+    "LOCAL_CHECKOUT_MISSING": {
+      "cause": "no local folder is recorded for the plugin {name} in {path}",
+      "fix": "Please either run /plugin-manager:setup (in Codex: $plugin-manager:setup) in this marketplace to record it or enter the folder in that file yourself",
+      "after": "Then run the command again."
+    },
+    "LOCAL_IDENTITY_MISMATCH": {
+      "cause": "the folder {path} does not hold the plugin {name}",
+      "fix": "Please record the folder of that plugin for {name}",
+      "after": "Then run the command again."
+    },
+    "LOCAL_REPOSITORY_MISMATCH": {
+      "cause": "the repository address of the plugin {name} in {path} differs from the address in the marketplace",
+      "fix": "Please make both addresses the same",
+      "after": "Then run the command again."
+    },
+    "LOCAL_OUTPUT_LINK": {
+      "cause": "the folder {path} for the development copies is or leads through a link",
+      "fix": "Please remove the link yourself",
+      "after": "Then run the command again."
+    },
+    "LOCAL_OUTPUT_FOREIGN": {
+      "cause": "the folder {path} was not created by this tool and is not replaced",
+      "fix": "Please move or remove it yourself",
+      "after": "Then run the command again."
+    },
+    "LOCAL_CLI_MISSING": {
+      "cause": "the {target} command is not installed or cannot be found, so the prepared copies were not installed",
+      "fix": "Please either install it or repeat the call with --dry-run to only prepare the copies",
+      "after": "Then run the command again."
+    },
+    "LOCAL_HOST_COMMAND_FAILED": {
+      "cause": "the command {command} ended with an error",
+      "fix": "Please run that command yourself to see what the host reports",
+      "after": "Then run the command again."
+    },
+    "DOCS_OUTPUT_PATH_UNSAFE": {
+      "cause": "the documentation would be written to {path}, which leaves the repository or leads through a link",
+      "fix": "Please use a folder inside the repository that leads through no link"
+    },
+    "DOCS_POLICY_INVALID": {
+      "cause": "the documentation languages are not valid",
+      "fix": "Please select unique languages from de and en and a default language among them"
+    },
+    "REPOSITORY_FOLDER_MISSING": {
+      "cause": "the repository folder {path} does not exist",
+      "fix": "Please name the folder of an existing plugin or marketplace repository"
+    },
+    "KIND_NOT_CLEAR": {
+      "cause": "the folder {path} holds either both or neither of a plugin file and a marketplace file, so it is not clear which kind of repository it is",
+      "fix": "Please name the exact folder of one plugin repository or one marketplace repository and say which kind it is"
+    },
+    "KIND_NOT_PLUGIN": {
+      "cause": "the folder {path} holds no plugin file, but a plugin repository was requested",
+      "fix": "Please either name the folder of a plugin repository or ask for the marketplace kind"
+    },
+    "KIND_NOT_MARKETPLACE": {
+      "cause": "the folder {path} holds no marketplace file, but a marketplace repository was requested",
+      "fix": "Please either name the folder of a marketplace repository or ask for the plugin kind"
+    },
+    "DOCS_LANGUAGES_UNSET": {
+      "cause": "no documentation languages are chosen for this repository",
+      "fix": "Please either name the languages in the call or record them in {path}"
+    },
+    "DOCS_LANGUAGES_CONFLICT": {
+      "cause": "the chosen languages differ from those recorded in {path}",
+      "fix": "Please either use the recorded languages or change the record yourself first"
+    },
+    "DOCS_SETTINGS_UNSUPPORTED": {
+      "cause": "the file {path} has a content this version does not read",
+      "fix": "Please bring the file to the current format (it is never converted automatically)"
+    },
+    "DOCS_SETTINGS_SOURCE_SKILL": {
+      "cause": "{path} still holds a setting for a single source skill, which this version does not read",
+      "fix": "Please remove that setting; the documentation reads every skill of the repository"
+    },
+    "PLUGIN_README_LINK_MISSING": {
+      "cause": "the entry for the plugin {name} in {path} has no repository address, so no link to its README can be made",
+      "fix": "Please add the GitHub address of the plugin as repository to that entry",
+      "after": "Then run the command again."
+    },
+    "PLUGIN_REPOSITORY_INVALID": {
+      "cause": "the GitHub address of the plugin in {path} is missing or not of the form https://github.com/<owner>/<name>",
+      "fix": "Please enter the GitHub address of the plugin repository in that form",
+      "after": "Then run the command again."
+    },
+    "SKILL_FRONTMATTER_MISSING": {
+      "cause": "the skill file {path} has no header with a name and a description",
+      "fix": "Please add a header with a name and a description at the top of that file",
+      "after": "Then run the command again."
+    },
+    "LOCAL_CONFIGURATION_MISSING": {
+      "cause": "no local development setup is recorded for this repository ({path} does not exist)",
+      "fix": "Please run /plugin-manager:setup (in Codex: $plugin-manager:setup) to record it; on a fresh clone this is expected",
+      "after": "Then run the command again."
+    },
+    "LOCAL_MARKETPLACE_MISSING": {
+      "cause": "the local marketplace folder {path} recorded for this repository does not exist or holds no marketplace",
+      "fix": "Please record the folder of the marketplace again with /plugin-manager:setup (in Codex: $plugin-manager:setup)",
+      "after": "Then run the command again."
+    },
+    "LOCAL_CATALOG_MISMATCH": {
+      "cause": "the entry {entry} ({entry_display}) in the marketplace {path} does not match the plugin {name} ({display}) of this repository",
+      "fix": "Please update the name, the display name and the description of that entry in the marketplace repository and generate its catalogs again; a plugin repository never owns the catalog",
+      "after": "Then run the command again."
+    },
+    "LOCAL_PLUGIN_UNLISTED": {
+      "cause": "the plugin {name} is not listed in the marketplace {path}",
+      "fix": "Please add the plugin to that marketplace repository",
+      "after": "Then run the command again."
+    },
+    "MARKETPLACE_DISPLAY_MISSING": {
+      "cause": "the display name or the owner name in {path} is missing or empty",
+      "fix": "Please enter both in that file",
+      "after": "Then run the command again."
+    },
+    "MARKETPLACE_ENTRY_TEXT": {
+      "cause": "an entry in {path} has no display name or no description",
+      "fix": "Please give every plugin both as a text that is not empty",
+      "after": "Then run the command again."
+    },
+    "MANAGED_FILE_MISSING": {
+      "cause": "the managed file {path} is missing or is a link",
+      "fix": "Please bring the managed files back by running /plugin-manager:setup (in Codex: $plugin-manager:setup); never create them by hand"
+    },
+    "MANAGED_FILE_CHANGED": {
+      "cause": "the managed file {path} differs from the managed version",
+      "fix": "Please bring it back by running /plugin-manager:setup (in Codex: $plugin-manager:setup); a managed file is never edited in a repository, own instructions belong in CUSTOM.AGENTS.md"
+    },
+    "AGENTS_READING_MISSING": {
+      "cause": "the file {path} does not tell to read {named}",
+      "fix": "Please bring the managed file back by running /plugin-manager:setup (in Codex: $plugin-manager:setup)"
+    },
+    "STANDARD_TEXT_COPIED": {
+      "cause": "the file {path} copies text of a standard (\"{line}\")",
+      "fix": "Please remove the copied text and refer to the standard instead"
+    },
+    "COMMAND_FILE_MISSING": {
+      "cause": "the skill {skill_name} has no command file {path}",
+      "fix": "Please add that file, because a plugin with several skills needs one command file for each skill"
+    },
+    "FAILURE_LAYOUT_REBUILT": {
+      "cause": "the file {path} builds a failure message itself",
+      "fix": "Please remove that and let the one shared place build the layout of failure messages"
+    },
+    "FAILURE_RAISED_FREE": {
+      "cause": "a failure is raised as free text instead of with a code ({places})",
+      "fix": "Please either give each of them a code with a wording in both languages or mark a place that its own script catches with the comment \"# caught here\""
+    },
+    "FAILURE_WORDING_MISSING": {
+      "cause": "these failure codes have no wording in the message texts: {codes}, which belong in {path}",
+      "fix": "Please add each code with its wording to the message texts of both languages"
+    },
+    "MESSAGE_TEXTS_UNREADABLE": {
+      "cause": "the message texts in {path} are missing or cannot be read as failures with a cause and a fix",
+      "fix": "Please restore that file in the format the message standard describes"
+    },
+    "MESSAGE_LAYOUT_OWN": {
+      "cause": "the file {path} sets a layout of its own, but the layout is managed",
+      "fix": "Please remove the layout from that file"
+    },
+    "FAILURE_CODE_LANGUAGE": {
+      "cause": "the failure code {failure_code} is not worded in every language in {folder}",
+      "fix": "Please add the missing wording"
+    },
+    "FAILURE_CODE_PLACEHOLDERS": {
+      "cause": "the failure code {failure_code} has different placeholders in the languages of {folder}",
+      "fix": "Please use the same placeholders in every language"
+    },
+    "TEST_FOLDER_UNKNOWN": {
+      "cause": "the folder {path} is not a test folder of the standard",
+      "fix": "Please move the tests into one of the folders unit, integration, contracts, behavior, native, fixtures or support"
+    },
+    "TEST_INIT_MISSING": {
+      "cause": "the folder {path} holds tests but no file __init__.py",
+      "fix": "Please add an empty file __init__.py to that folder"
+    },
+    "SYNC_LIST_MISSING": {
+      "cause": "the list {path} of the synchronized files is missing",
+      "fix": "Please generate the list again by running this command in a terminal in the repository folder",
+      "after": "Then run the command again."
+    },
+    "SYNC_ENTRY_INVALID": {
+      "cause": "the list {path} of the synchronized files has the invalid entry {entry}",
+      "fix": "Please generate the list again by running this command in a terminal in the repository folder",
+      "after": "Then run the command again."
+    },
+    "SYNC_REMOVED_INVALID": {
+      "cause": "the list of removed files in {path} has invalid or repeated entries",
+      "fix": "Please correct that list by hand; it is never rewritten automatically",
+      "after": "Then run the command again."
+    },
+    "SYNC_LISTED_AND_REMOVED": {
+      "cause": "the list {path} of the synchronized files names the same file as synchronized and as removed ({files})",
+      "fix": "Please decide by hand whether the file stays synchronized or is removed, and correct the list",
+      "after": "Then run the command again."
+    },
+    "SYNC_FILE_LINK": {
+      "cause": "the synchronized files for {path} contain the link {file}",
+      "fix": "Please replace the link with the real file",
+      "after": "Then run the command again."
+    },
+    "SYNC_FILE_SPECIAL": {
+      "cause": "the synchronized files for {path} contain the special file {file}, which is neither a regular file nor a folder",
+      "fix": "Please either replace it with a regular file or remove it",
+      "after": "Then run the command again."
+    },
+    "SYNC_FILE_MISSING": {
+      "cause": "{path} lists the file {file}, but it is missing among the synchronized files",
+      "fix": "Please generate the list again by running this command in a terminal in the repository folder",
+      "after": "Then run the command again."
+    },
+    "SYNC_FILE_UNLISTED": {
+      "cause": "the file {file} is among the synchronized files but not listed in {path}",
+      "fix": "Please generate the list again by running this command in a terminal in the repository folder",
+      "after": "Then run the command again."
+    },
+    "SYNC_FILE_CHANGED": {
+      "cause": "the content of the file {file} differs from the state recorded in {path}",
+      "fix": "Please generate the list again by running this command in a terminal in the repository folder",
+      "after": "Then run the command again."
+    },
+    "SYNC_FILE_MODE": {
+      "cause": "the executable setting of the file {file} differs from the one in {path}",
+      "fix": "Please generate the list again by running this command in a terminal in the repository folder",
+      "after": "Then run the command again."
+    },
+    "SYNC_LIST_FORM": {
+      "cause": "the list {path} of the synchronized files is not in its canonical form (sorted, indented by two spaces, ending with a newline)",
+      "fix": "Please generate the list again by running this command in a terminal in the repository folder",
+      "after": "Then run the command again."
+    }
+  },
+  "notices": {
+    "hashes_written": "I wrote {path}."
+  },
+  "findings": {
+    "docs_skill_page_unknown": "{name}: no skill of the plugin has this name",
+    "docs_former_page": "docs/{language}/{page}: page of the former structure; remove it (nothing is converted)",
+    "docs_page_missing": "{name}: missing page",
+    "docs_placeholders": "{name}: unresolved template placeholders",
+    "docs_fence_unclosed": "{name}: unclosed fenced block",
+    "docs_headings_generated": "{name}: the headings must be exactly those of the generated page; run /plugin-manager:docs (in Codex: $plugin-manager:docs)",
+    "docs_skill_not_linked": "{name}: {skill} is not linked to its page skills/{skill}.md",
+    "docs_headings_outline": "{name}: level-two headings must match outline order",
+    "docs_title_count": "{name}: expected exactly one page title",
+    "docs_machine_path": "{name}: machine-specific path",
+    "docs_counterpart_missing": "{name}: missing language counterpart link",
+    "docs_link_escapes": "{name}: link escapes repository: {link}",
+    "docs_link_missing": "{name}: missing link target: {link}",
+    "docs_anchor_missing": "{name}: missing heading anchor: {link}",
+    "docs_ignored_artifacts": "{name}: public link to ignored test artifacts",
+    "docs_icon_missing": "assets/icon.png is missing (the single icon of the plugin)",
+    "docs_icon_unreferenced": "{name}: the icon assets/icon.png must be referenced",
+    "docs_next": "Run /plugin-manager:docs (in Codex: $plugin-manager:docs) to create the missing pages; write the texts yourself.",
+    "docs_feature_missing": "{name}: Features lacks the entry ### :{skill}",
+    "docs_feature_unknown": "{name}: Features names {title}, which is no skill of the plugin",
+    "docs_feature_link": "{name}: the feature :{skill} needs a link to docs/{language}/skills/{skill}.md",
+    "docs_feature_empty": "{name}: the feature :{skill} has no explanation",
+    "docs_feature_long": "{name}: the explanation of :{skill} has {length} characters, at most {limit}",
+    "docs_section_open": "{name}: \"{heading}\" is still to be written",
+    "docs_section_open_hint": "{name}: \"{heading}\" is still to be written: {hint}",
+    "docs_section_introduction": "introduction",
+    "docs_hint_intro": "what the plugin is and what you can do with it, in a few sentences",
+    "docs_hint_quick": "how to install and start, in a few steps",
+    "docs_hint_market_intro": "what the marketplace offers and who publishes it, in a few sentences",
+    "docs_hint_plugin": "what the plugin does in a sentence or two, with a link to its README",
+    "docs_hint_feature": "what the skill does for the person, at most {limit} characters",
+    "docs_hint_skill_0": "what the skill does, in plain words (shown in skills.md)",
+    "docs_hint_skill_1": "the steps in their order",
+    "docs_hint_skill_2": "one fictional example of a call or request",
+    "docs_hint_skill_3": "which files and data the skill reads and what it changes",
+    "docs_entry_missing": "{name}: Plugins lacks the entry ### {title}",
+    "docs_entry_unlisted": "{name}: Plugins names {title}, which marketplace.json does not list",
+    "docs_entry_link": "{name}: the entry {title} needs a link to the README of the plugin ({address})",
+    "structure_limitation": "Structural verification only; host acceptance and remote repository contents require separate checks."
+  }
+}

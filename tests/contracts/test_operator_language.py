@@ -29,7 +29,7 @@ class OperatorLanguageTests(unittest.TestCase):
     def test_an_explicit_choice_is_saved_per_project_and_reused(self):
         self.assertEqual({'operator_language': 'de', 'needs_choice': False}, json.loads(call(self.project, '--set', 'de').stdout))
         self.assertEqual('de', json.loads(call(self.project).stdout)['operator_language'])
-        self.assertEqual({'schema_version': 1, 'operator_language': 'de'}, json.loads((self.project / '.project/operator.json').read_text()))
+        self.assertEqual({'version': 1, 'language': 'de'}, json.loads((self.project / '.project/operator.json').read_text()))
         other = self.project / 'other'
         other.mkdir()
         self.assertTrue(json.loads(call(other).stdout)['needs_choice'])  # another project is unaffected
@@ -55,7 +55,7 @@ class OperatorLanguageTests(unittest.TestCase):
     def test_a_corrupt_or_unsupported_saved_setting_is_rejected_and_preserved(self):
         (self.project / '.project').mkdir()
         path = self.project / '.project/operator.json'
-        for content in ('{broken', json.dumps({'schema_version': 2, 'operator_language': 'de'})):
+        for content in ('{broken', json.dumps({'version': 2, 'language': 'de'})):
             path.write_text(content)
             result = call(self.project, '--set', 'en')
             self.assertEqual(1, result.returncode)

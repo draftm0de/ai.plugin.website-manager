@@ -1,58 +1,63 @@
 #!/usr/bin/env python3
 """Structure check: manifests, catalogs, skill entry points and the local development mapping. Read-only.
 Usage: python3 -B scripts/verify/structure.py --source <repository>. Managed by the plugin manager: do not edit."""
-import argparse
 import json
 from pathlib import Path
 import re
 import sys
-from common import NAME, kind_of, read, safe, skeleton_marker
+from common import NAME, Problems, failure, findings, kind_of, read, run_command, safe, skeleton_marker
+
+
+MARKETPLACE_FILES = '.claude-plugin/marketplace.json, .agents/plugins/marketplace.json'  # the host catalogs written from marketplace.json
 
 
 def plugin(root):
     manifest = read(root, 'plugin.json')
+    file = str(root / 'plugin.json')
     name = manifest.get('name')
     if not isinstance(name, str) or not NAME.fullmatch(name):
-        raise ValueError('Invalid plugin name')
+        raise failure('PLUGIN_NAME_INVALID', path=file)
     if 'version' in manifest:
-        raise ValueError('Repository plugin manifests must not pin a version')
+        raise failure('PLUGIN_VERSION_PINNED', path=file)
     if not isinstance(manifest.get('description'), str) or not manifest['description'].strip():
-        raise ValueError('Plugin description is missing')
+        raise failure('PLUGIN_DESCRIPTION_MISSING', path=file)
     extensions = manifest.get('extensions', {})
     other = sorted(key for key in extensions if key.endswith('.distribution') and key != 'io.draftmode.distribution')
     if other:
-        raise ValueError('Unsupported distribution key in plugin.json: ' + ', '.join(other) + '; only io.draftmode.distribution is read')
+        raise failure('DISTRIBUTION_KEY_UNSUPPORTED', path=file, key=', '.join(other))
     distribution = extensions.get('io.draftmode.distribution', {})
     if (not isinstance(distribution, dict) or set(distribution) - {'skillRoot', 'files', 'catalogs'}
             or not isinstance(distribution.get('catalogs', False), bool)):
-        raise ValueError('Unsupported distribution configuration')
-    if distribution.get('skillRoot', 'skills') != 'skills' or distribution.get('catalogs', False):
-        raise ValueError('Plugin requires skills/ and no own catalogs')
+        raise failure('FILE_FORMAT_UNSUPPORTED', path=file)
+    if distribution.get('skillRoot', 'skills') != 'skills':
+        raise failure('FILE_FORMAT_UNSUPPORTED', path=file)
+    if distribution.get('catalogs', False):
+        raise failure('PLUGIN_OWNS_CATALOG', path=file)
     for relative in ('.claude/skills', '.agents/skills'):
         if (root/relative).exists() or (root/relative).is_symlink():
-            raise ValueError('Host-local source is not canonical: ' + relative)
+            raise failure('PLUGIN_LAYOUT_OBSOLETE', path=str(root / relative))
     extra = distribution.get('files', {})
     if not isinstance(extra, dict):
-        raise ValueError('Distribution files must map destination paths to source paths')
+        raise failure('FILE_FORMAT_UNSUPPORTED', path=file)
     for destination, origin in extra.items():
         if (not isinstance(destination, str) or not destination or Path(destination).is_absolute()
                 or any(part in ('.', '..') or part.startswith('.') for part in destination.split('/'))
                 or destination == 'plugin.json'):
-            raise ValueError('Unsafe or reserved distribution destination')
+            raise failure('DISTRIBUTION_ENTRY_FORBIDDEN', path=str(destination))
         if isinstance(origin, str) and (any(part.startswith('.env') for part in Path(origin).parts) or Path(origin).suffix in ('.pem', '.key')):
-            raise ValueError('Private distribution source forbidden')
+            raise failure('DISTRIBUTION_ENTRY_FORBIDDEN', path=str(origin))
         for mapped in (destination, origin):
             if isinstance(mapped, str) and (set(Path(mapped).parts) & {'.git', '.local', '.tmp', 'dist', '.idea', '.venv', 'node_modules', '__pycache__', '.DS_Store'} or Path(mapped).suffix in ('.pyc', '.pyo', '.pyd')):
-                raise ValueError('Generated/local files cannot be distributed: ' + mapped)
+                raise failure('DISTRIBUTION_ENTRY_FORBIDDEN', path=mapped)
         if not safe(root, origin).is_file():
-            raise ValueError('Distribution source file missing: ' + str(origin))
+            raise failure('DISTRIBUTION_SOURCE_MISSING', path=str(origin))
     repository = manifest.get('repository', '')
     if not isinstance(repository, str) or not re.fullmatch(r'https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:\.git)?', repository):
-        raise ValueError('Plugin GitHub repository URL is missing or invalid')
+        raise failure('PLUGIN_REPOSITORY_INVALID', path=file)
     skills = safe(root, 'skills')
     entries = list(skills.glob('*/SKILL.md'))
     if not entries:
-        raise ValueError('No skill entry points found under skills/')
+        raise failure('PLUGIN_SKILLS_MISSING', path=str(root / 'skills'))
     skeleton = False
     for entry in entries:
         entry = safe(root, str(entry.relative_to(root)))
@@ -60,150 +65,158 @@ def plugin(root):
         skeleton = skeleton or skeleton_marker(text) is not None
         front = text.split('---', 2)
         if not text.startswith('---\n') or len(front) < 3 or not all(re.search('^' + field + r':\s*\S', front[1], re.M) for field in ('name', 'description')):
-            raise ValueError('Missing skill frontmatter: ' + str(entry.relative_to(root)))
+            raise failure('SKILL_FRONTMATTER_MISSING', path=str(entry))
     host = manifest.get('extensions', {}).get('com.openai', {})
     interface = host.get('interface', {})
     for relative in [host.get('onboardingSkill'), interface.get('logo'), interface.get('composerIcon')]:
         if relative and not safe(root, relative).is_file():
-            raise ValueError('Missing declared plugin asset or entry point: ' + relative)
+            raise failure('PAYLOAD_ASSET_MISSING', name=relative, path=file)
+    if not (root / '.claude-plugin/plugin.json').is_file():
+        raise failure('METADATA_STALE', files='.claude-plugin/plugin.json')
     claude = read(root, '.claude-plugin/plugin.json')
     expected = {key: manifest[key] for key in ('name','description','author','homepage','repository','license','keywords') if key in manifest}
     expected_claude = dict(expected)
     if interface.get('displayName'):
         expected_claude['displayName'] = interface['displayName']
     if claude != expected_claude:
-        raise ValueError('Claude manifest drift')
+        raise failure('METADATA_STALE', files='.claude-plugin/plugin.json')
     codex_path = safe(root, '.codex-plugin/plugin.json')
     if codex_path.exists():
         if read(root, '.codex-plugin/plugin.json') != dict(expected,interface=interface,skills='./skills/'):
-            raise ValueError('Codex manifest drift')
+            raise failure('METADATA_STALE', files='.codex-plugin/plugin.json')
     for relative in ('marketplace.json', '.claude-plugin/marketplace.json', '.agents/plugins/marketplace.json', '.codex-plugin/marketplace.json'):
         if (root/relative).exists() or (root/relative).is_symlink():
-            raise ValueError('Plugin repository must not own marketplace catalogs: ' + relative)
+            raise failure('PLUGIN_OWNS_CATALOG', path=str(root / relative))
     return {'name': name, 'skills': len(entries), 'valid': True,
             'implementation_status': 'skeleton' if skeleton else 'not_assessed'}
 
 
 def marketplace(root):
     config = read(root, 'marketplace.json')
+    file = str(root / 'marketplace.json')
     if 'version' in config:
-        raise ValueError('Marketplace manifests must not pin a version')
+        raise failure('MARKETPLACE_VERSION_PINNED', path=file)
     name = config.get('name')
     if not isinstance(name, str) or not NAME.fullmatch(name):
-        raise ValueError('Invalid marketplace name')
+        raise failure('MARKETPLACE_NAME_INVALID', path=file)
+    for relative in ('.claude-plugin/marketplace.json', '.agents/plugins/marketplace.json'):
+        if not (root / relative).is_file():
+            raise failure('CATALOG_STALE', files=MARKETPLACE_FILES)
     claude = read(root, '.claude-plugin/marketplace.json')
     codex = read(root, '.agents/plugins/marketplace.json')
     for host in (claude, codex):
         if host.get('name') != name:
-            raise ValueError('Marketplace identity drift')
+            raise failure('CATALOG_STALE', files=MARKETPLACE_FILES)
     if claude.get('owner') != config.get('owner') or codex.get('interface', {}).get('displayName') != config.get('displayName'):
-        raise ValueError('Marketplace owner/displayName drift')
+        raise failure('CATALOG_STALE', files=MARKETPLACE_FILES)
     if not isinstance(config.get('displayName'), str) or not config['displayName'].strip() or not isinstance(config.get('owner'), dict) or not config['owner'].get('name'):
-        raise ValueError('Marketplace displayName and owner.name are required')
+        raise failure('MARKETPLACE_DISPLAY_MISSING', path=file)
     if claude.get('metadata', {}).get('description') != config['displayName']:
-        raise ValueError('Claude marketplace display metadata drift')
+        raise failure('CATALOG_STALE', files=MARKETPLACE_FILES)
     if not all(isinstance(value.get('plugins'), list) for value in (config, claude, codex)):
-        raise ValueError('Marketplace plugins must be lists')
+        raise failure('FILE_FORMAT_UNSUPPORTED', path=file)
     plugins = []
     expected_claude = {'name':name,'owner':config['owner'],'metadata':{'description':config['displayName']},'plugins':[]}
     expected_codex = {'name':name,'interface':{'displayName':config['displayName']},'plugins':[]}
     for entry in config['plugins']:
+        if not isinstance(entry, dict):
+            raise failure('FILE_FORMAT_UNSUPPORTED', path=file)
         if 'version' in entry:
-            raise ValueError('Marketplace entries must not pin a version')
+            raise failure('MARKETPLACE_VERSION_PINNED', path=file)
         if 'path' in entry:
-            raise ValueError('A marketplace embeds no plugin: each entry names the repository of a separate plugin')
+            raise failure('MARKETPLACE_ENTRY_EMBEDDED', path=file)
         allowed = {'name', 'displayName', 'description', 'repository'}
         if set(entry) - allowed:
-            raise ValueError('Unsupported marketplace entry fields: ' + ', '.join(sorted(set(entry) - allowed)))
+            raise failure('MARKETPLACE_ENTRY_FIELDS', path=file)
         if 'repository' not in entry:
-            raise ValueError('Each plugin needs its remote repository')
+            raise failure('MARKETPLACE_ENTRY_REPOSITORY', path=file)
         repository = entry['repository']
-        if not re.fullmatch(r'https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\.git', repository):
-            raise ValueError('Invalid remote GitHub source')
-        result = {'name':entry['name'], 'valid':True, 'remote_content_verified':False}
-        display, description = entry['displayName'], entry['description']
+        if not isinstance(repository, str) or not re.fullmatch(r'https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\.git', repository):
+            raise failure('MARKETPLACE_ENTRY_REPOSITORY', path=file)
+        result = {'name':entry.get('name'), 'valid':True, 'remote_content_verified':False}
+        display, description = entry.get('displayName'), entry.get('description')
         sources = ({'source':'url', 'url':repository},) * 2
         if not isinstance(display, str) or not display.strip() or not isinstance(description, str) or not description.strip():
-            raise ValueError('Plugin catalog displayName and description must be nonempty strings')
+            raise failure('MARKETPLACE_ENTRY_TEXT', path=file)
         plugin_name = result['name']
         if not isinstance(plugin_name, str) or not NAME.fullmatch(plugin_name) or any(p['name'] == plugin_name for p in plugins):
-            raise ValueError('Duplicate or invalid plugin name')
+            raise failure('MARKETPLACE_ENTRY_NAME', path=file)
         for host, source in zip((claude, codex), sources):
             matches = [item for item in host['plugins'] if item.get('name') == plugin_name]
             if len(matches) != 1 or matches[0].get('source') != source or 'version' in matches[0]:
-                raise ValueError('Catalog entry/source drift: ' + plugin_name)
+                raise failure('CATALOG_STALE', files=MARKETPLACE_FILES)
         codex_entry = next(item for item in codex['plugins'] if item['name'] == plugin_name)
         if codex_entry.get('policy') != {'installation':'AVAILABLE', 'authentication':'ON_INSTALL'} or codex_entry.get('category') != 'Productivity':
-            raise ValueError('Codex catalog policy/category drift: ' + plugin_name)
+            raise failure('CATALOG_STALE', files=MARKETPLACE_FILES)
         matching = next(item for item in claude['plugins'] if item['name'] == plugin_name)
         if matching.get('displayName') != display or matching.get('description') != description:
-            raise ValueError('Catalog display metadata drift: ' + plugin_name)
+            raise failure('CATALOG_STALE', files=MARKETPLACE_FILES)
         expected_claude['plugins'].append({'name':plugin_name,'source':sources[0],'description':description,'displayName':display})
         expected_codex['plugins'].append({'name':plugin_name,'source':sources[1],'policy':{'installation':'AVAILABLE','authentication':'ON_INSTALL'},'category':'Productivity'})
         plugins.append(result)
     if any(len(host['plugins']) != len(plugins) for host in (claude, codex)):
-        raise ValueError('Unexpected catalog entries')
+        raise failure('CATALOG_STALE', files=MARKETPLACE_FILES)
     if claude != expected_claude or codex != expected_codex:
-        raise ValueError('Marketplace host catalog drift')
+        raise failure('CATALOG_STALE', files=MARKETPLACE_FILES)
     return {'name':name, 'plugins':plugins, 'valid':True}
 
 
-def local_configuration(root, kind):
-    """Optional checkout availability is independent of published structure validity."""
-    findings = []
+def local_configuration(root, kind, texts, language='en'):
+    """Optional checkout availability is independent of published structure validity; its findings are finished messages."""
+    import messages_base
+    found = []
     try:
-        # A plugin keeps the path of its one marketplace in the ignored .project/plugins/plugin-manager/local.json,
+        # A plugin keeps the path of its one marketplace in the ignored local file of the Manager that the texts name,
         # a marketplace the checkouts of its plugins in .local/marketplace.json.
-        local_file = '.project/plugins/plugin-manager/local.json' if kind == 'plugin' else '.local/marketplace.json'
+        local_file = texts.neutral('local_configuration')[kind]
         local_path = safe(root, local_file)
         if not local_path.is_file():
-            return {'status': 'unavailable', 'complete': False, 'findings': ['No local marketplace configuration (expected on a fresh clone)']}
+            raise failure('LOCAL_CONFIGURATION_MISSING', path=str(local_path))
         local = read(root, local_file)
         if kind == 'plugin':
             if set(local) != {'schema_version', 'marketplace_path'} or local['schema_version'] != 1:
-                raise ValueError('Unsupported local marketplace association; run plugin-manager (associate)')
+                raise failure('FILE_FORMAT_UNSUPPORTED', path=str(local_path))
             selected = local['marketplace_path']
             if not isinstance(selected, str) or not selected:
-                raise ValueError('No local marketplace path')
+                raise failure('FILE_FORMAT_UNSUPPORTED', path=str(local_path))
             market = Path(selected).expanduser()
             market = market if market.is_absolute() else root/market
             market = market.resolve()
             if not (market/'marketplace.json').is_file():
-                raise ValueError('Selected local marketplace checkout unavailable')
+                raise failure('LOCAL_MARKETPLACE_MISSING', path=str(market))
             marketplace(market)
             config = read(market, 'marketplace.json')
             manifest = read(root, 'plugin.json')
             repository = manifest['repository'].removesuffix('.git')
             display = manifest.get('extensions', {}).get('com.openai', {}).get('interface', {}).get('displayName')
             for entry in config['plugins']:
-                if 'path' in entry or entry.get('repository', '').removesuffix('.git') != repository:
+                if entry.get('repository', '').removesuffix('.git') != repository:
                     continue
                 if entry.get('name') != manifest['name'] or (display and entry.get('displayName') != display):
-                    raise ValueError(
-                        f"Marketplace catalog entry '{entry.get('name')}' ('{entry.get('displayName')}') does not match plugin.json "
-                        f"'{manifest['name']}' ('{display}'). A plugin repository does not own the catalog: update the entry "
-                        "(name, displayName, description) in the marketplace repository and run its make sync.")
+                    raise failure('LOCAL_CATALOG_MISMATCH', entry=str(entry.get('name')), entry_display=str(entry.get('displayName')),
+                                  name=str(manifest['name']), display=str(display), path=str(market / 'marketplace.json'))
+            mapping = market / '.local/marketplace.json'
             sources = read(market, '.local/marketplace.json').get('sources', {})
+            if not isinstance(sources, dict):
+                raise failure('LOCAL_SOURCES_INVALID', path=str(mapping))
             selected_path = sources.get(manifest['name'])
-            if not selected_path:
-                raise ValueError('Local marketplace does not map this plugin')
+            if not isinstance(selected_path, str) or not selected_path:
+                raise failure('LOCAL_CHECKOUT_MISSING', name=str(manifest['name']), path=str(mapping))
             checkout = Path(selected_path).expanduser()
             checkout = checkout if checkout.is_absolute() else market/checkout
             if checkout.resolve() != root:
-                raise ValueError('Local marketplace maps a different checkout')
+                raise failure('LOCAL_IDENTITY_MISMATCH', name=str(manifest['name']), path=str(checkout.resolve()))
             if not any(e.get('name') == manifest['name'] and e.get('repository', '').removesuffix('.git') == manifest['repository'].removesuffix('.git') for e in config['plugins']):
-                raise ValueError('Plugin repository is not registered in the selected marketplace')
+                raise failure('LOCAL_PLUGIN_UNLISTED', name=str(manifest['name']), path=str(market / 'marketplace.json'))
         else:
             config = read(root, 'marketplace.json')
             sources = local.get('sources', {})
             if not isinstance(sources, dict):
-                raise ValueError('sources must be an object')
+                raise failure('LOCAL_SOURCES_INVALID', path=str(local_path))
             for entry in config['plugins']:
-                if 'path' in entry:
-                    continue
                 selected = sources.get(entry['name'])
                 if not isinstance(selected, str) or not selected:
-                    findings.append(entry['name'] + ': local checkout unavailable')
+                    found += findings(failure('LOCAL_CHECKOUT_MISSING', name=str(entry['name']), path=str(local_path)), texts, language)
                     continue
                 checkout = Path(selected).expanduser()
                 checkout = checkout if checkout.is_absolute() else root/checkout
@@ -212,16 +225,17 @@ def local_configuration(root, kind):
                     result = plugin(checkout)
                     manifest = read(checkout, 'plugin.json')
                     if result['name'] != entry['name'] or manifest['repository'].removesuffix('.git') != entry['repository'].removesuffix('.git'):
-                        raise ValueError('checkout identity differs from catalog')
-                except (ValueError, OSError, KeyError, TypeError, AttributeError) as exc:
-                    findings.append(entry['name'] + ': ' + str(exc))
-        return {'status': 'unavailable' if findings else 'complete', 'complete': not findings, 'findings': findings}
-    except (ValueError, OSError, KeyError, TypeError, AttributeError) as exc:
-        return {'status': 'unavailable', 'complete': False, 'findings': [str(exc)]}
+                        raise failure('LOCAL_IDENTITY_MISMATCH', name=str(entry['name']), path=str(checkout))
+                except (messages_base.Failure, Problems, OSError, UnicodeError) as exc:
+                    found += findings(exc, texts, language)
+        return {'status': 'unavailable' if found else 'complete', 'complete': not found, 'findings': found}
+    except (messages_base.Failure, Problems, OSError, UnicodeError) as exc:  # anything else was not foreseen (command frame)
+        return {'status': 'unavailable', 'complete': False, 'findings': findings(exc, texts, language)}
 
 
-def verify(source, kind='auto', also=()):
+def verify(source, kind='auto', also=(), *, texts, language='en'):
     """The structure of the repository; `also` are further checks `(root, kind)` whose findings fail the same result."""
+    import messages_base
     root = Path(source).expanduser().resolve()
     selected = kind
     try:
@@ -230,20 +244,25 @@ def verify(source, kind='auto', also=()):
         for check in also:
             check(root, selected)
         return dict(result, kind=selected, source=str(root), structure_valid=True,
-                    local_development=local_configuration(root, selected), target_code_executed=False,
-                    limitations=['Structural verification only; host acceptance and remote repository contents require separate checks.'])
-    except (ValueError, OSError, KeyError, TypeError, AttributeError, IndexError) as exc:
-        return {'valid': False, 'structure_valid': False, 'kind': selected, 'source': str(root), 'errors': [str(exc)], 'target_code_executed': False}
+                    local_development=local_configuration(root, selected, texts, language), target_code_executed=False,
+                    limitations=[messages_base.finding_text(texts, 'structure_limitation', language)])
+    except (messages_base.Failure, Problems, OSError, UnicodeError) as exc:  # anything else was not foreseen (command frame)
+        return {'valid': False, 'structure_valid': False, 'kind': selected, 'source': str(root), 'errors': findings(exc, texts, language), 'target_code_executed': False}
+
+
+def add_arguments(parser):
+    parser.add_argument('--source', type=Path, default=Path.cwd(), help='Project repository root')
+    parser.add_argument('--kind', choices=['auto', 'plugin', 'marketplace'], default='auto')
+
+
+def operate(args, language, out):
+    result = verify(args.source, args.kind, texts=args.texts, language=language)
+    out.write(json.dumps(result, ensure_ascii=False, indent=2) + '\n')
+    return not result['valid']
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--source', type=Path, default=Path.cwd(), help='Project repository root')
-    parser.add_argument('--kind', choices=['auto', 'plugin', 'marketplace'], default='auto')
-    args = parser.parse_args(argv)
-    result = verify(args.source, args.kind)
-    print(json.dumps(result, ensure_ascii=False, indent=2))
-    return 0 if result['valid'] else 1
+    return run_command(__file__, argv, add_arguments, operate)
 
 
 if __name__ == '__main__':

@@ -1,114 +1,121 @@
 #!/usr/bin/env python3
 """Generate or validate the committed host metadata of this plugin. Never publishes or installs."""
-import argparse
 import json
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'skills/_shared/scripts'))
+import messages_base  # noqa: E402
+
+
+class Failure(messages_base.Failure, ValueError):
+    """A failure with a message code; still a ValueError for callers that catch one."""
+
+
 CONFIG_KEY = 'io.draftmode.distribution'
 
 
-def strict_json(text):
+def strict_json(text, path):
     """Reject ambiguous or non-round-trippable JSON before planning writes."""
     def unique(pairs):
         result = {}
         for key, value in pairs:
             if key in result:
-                raise ValueError('Duplicate JSON field: ' + key)
+                raise Failure('FILE_AMBIGUOUS', path=str(path))
             result[key] = value
         return result
     def invalid_constant(value):
-        raise ValueError('Invalid JSON numeric constant: ' + value)
+        raise Failure('FILE_AMBIGUOUS', path=str(path))
     def finite_number(value):
         import math
         from decimal import Decimal
         number = float(value)
         if not math.isfinite(number):
-            raise ValueError('Invalid JSON numeric constant: ' + value)
+            raise Failure('FILE_AMBIGUOUS', path=str(path))
         if Decimal(value) != Decimal(str(number)):
-            raise ValueError('Unsupported JSON numeric precision: ' + value)
+            raise Failure('FILE_AMBIGUOUS', path=str(path))
         return number
     return json.loads(text, object_pairs_hook=unique, parse_constant=invalid_constant, parse_float=finite_number)
 
 
 def read_file(path):
     if path.is_symlink() or not path.is_file():
-        raise ValueError(f'Expected a regular source file: {path}')
+        raise Failure('SOURCE_NOT_REGULAR', path=str(path))
     return path.read_bytes()
 
 
 def source_path(root, relative):
     if not isinstance(relative, str) or not relative or Path(relative).is_absolute() or '..' in Path(relative).parts:
-        raise ValueError('Source paths must be repository-relative')
+        raise Failure('SOURCE_PATH_UNSAFE', path=str(relative))
     path = root
     for part in Path(relative).parts:
         path /= part
         if path.is_symlink():
-            raise ValueError(f'Symlink in source: {relative}')
+            raise Failure('SOURCE_PATH_UNSAFE', path=str(relative))
     return path
 
 
-def distribution(manifest):
+def distribution(manifest, root):
     """The distribution configuration. Another `*.distribution` key is an unsupported format, never ignored."""
     extensions = manifest.get('extensions', {})
     other = sorted(key for key in extensions if key.endswith('.distribution') and key != CONFIG_KEY)
     if other:
-        raise ValueError('Unsupported distribution key in plugin.json: ' + ', '.join(other) + '; only ' + CONFIG_KEY + ' is read')
+        raise Failure('DISTRIBUTION_KEY_UNSUPPORTED', path=str(root / 'plugin.json'), key=', '.join(other))
     return extensions.get(CONFIG_KEY, {})
 
 
 def configuration(root=None):
     root = Path(root) if root is not None else ROOT
-    manifest = strict_json(read_file(root / 'plugin.json'))
+    manifest = strict_json(read_file(root / 'plugin.json'), root / 'plugin.json')
     if not isinstance(manifest, dict):
-        raise ValueError('plugin.json must be an object')
+        raise Failure('FILE_FORMAT_UNSUPPORTED', path=str(root / 'plugin.json'))
     name = manifest.get('name')
     if not isinstance(name, str) or not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', name):
-        raise ValueError('Plugin name must be lowercase kebab-case')
+        raise Failure('PLUGIN_NAME_INVALID', path=str(root / 'plugin.json'))
     if 'version' in manifest:
-        raise ValueError('Repository distribution follows commits; remove version from plugin.json')
+        raise Failure('PLUGIN_VERSION_PINNED', path=str(root / 'plugin.json'))
     if not isinstance(manifest.get('description'), str) or not manifest['description'].strip():
-        raise ValueError('Plugin description is required')
+        raise Failure('PLUGIN_DESCRIPTION_MISSING', path=str(root / 'plugin.json'))
     if not isinstance(manifest.get('extensions', {}), dict):
-        raise ValueError('extensions must be an object')
-    config = distribution(manifest)
+        raise Failure('FILE_FORMAT_UNSUPPORTED', path=str(root / 'plugin.json'))
+    config = distribution(manifest, root)
     if not isinstance(config, dict) or set(config) - {'skillRoot', 'files', 'catalogs'}:
-        raise ValueError('Unsupported distribution configuration')
+        raise Failure('FILE_FORMAT_UNSUPPORTED', path=str(root / 'plugin.json'))
     if not isinstance(config.get('catalogs', True), bool):
-        raise ValueError('catalogs must be a boolean')
+        raise Failure('FILE_FORMAT_UNSUPPORTED', path=str(root / 'plugin.json'))
     skill_root = config.get('skillRoot', 'skills')
     if skill_root != 'skills':
-        raise ValueError('Current plugin layout requires skillRoot=skills')
+        raise Failure('FILE_FORMAT_UNSUPPORTED', path=str(root / 'plugin.json'))
     if config.get('catalogs', False):
-        raise ValueError('Plugin repositories must not own marketplace catalogs')
+        raise Failure('PLUGIN_OWNS_CATALOG', path=str(root / 'plugin.json'))
     for obsolete in ('.claude/skills', '.agents/skills', 'marketplace.json', '.claude-plugin/marketplace.json', '.agents/plugins/marketplace.json', '.codex-plugin/marketplace.json'):
         if (root/obsolete).exists() or (root/obsolete).is_symlink():
-            raise ValueError('Unsupported host-local skill layout: ' + obsolete)
+            raise Failure('PLUGIN_LAYOUT_OBSOLETE', path=str(root / obsolete))
     source = source_path(root, skill_root)
     if not source.is_dir() or not list(source.glob('*/SKILL.md')):
-        raise ValueError('skillRoot must contain canonical skill folders')
+        raise Failure('PLUGIN_SKILLS_MISSING', path=str(source))
     market = name
     if 'marketplace' in config:
-        raise ValueError('Unsupported distribution configuration: marketplace')
+        raise Failure('FILE_FORMAT_UNSUPPORTED', path=str(root / 'plugin.json'))
     if not isinstance(market, str) or not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', market):
-        raise ValueError('Invalid marketplace name')
+        raise Failure('PLUGIN_NAME_INVALID', path=str(root / 'plugin.json'))
     extra = config.get('files', {})
     if not isinstance(extra, dict):
-        raise ValueError('Distribution files must map destination paths to source paths')
+        raise Failure('FILE_FORMAT_UNSUPPORTED', path=str(root / 'plugin.json'))
     for destination, origin in extra.items():
         if (not isinstance(destination, str) or not destination or Path(destination).is_absolute()
                 or any(part in ('.', '..') or part.startswith('.') for part in destination.split('/'))
                 or destination == 'plugin.json'):
-            raise ValueError('Unsafe or reserved distribution destination')
+            raise Failure('DISTRIBUTION_ENTRY_FORBIDDEN', path=str(destination))
         if isinstance(origin, str) and (any(part.startswith('.env') for part in Path(origin).parts) or Path(origin).suffix in ('.pem', '.key')):
-            raise ValueError('Private distribution source forbidden')
+            raise Failure('DISTRIBUTION_ENTRY_FORBIDDEN', path=str(origin))
         for mapped in (destination, origin):
             if isinstance(mapped, str) and (set(Path(mapped).parts) & {'.git', '.local', '.tmp', 'dist', '.idea', '.venv', 'node_modules', '__pycache__', '.DS_Store'} or Path(mapped).suffix in ('.pyc', '.pyo', '.pyd')):
-                raise ValueError('Generated/local files cannot be distributed: ' + mapped)
+                raise Failure('DISTRIBUTION_ENTRY_FORBIDDEN', path=mapped)
         if not source_path(root, origin).is_file():
-            raise ValueError('Distribution source file missing: ' + str(origin))
+            raise Failure('DISTRIBUTION_SOURCE_MISSING', path=str(origin))
     return manifest, source, market, extra
 
 
@@ -116,19 +123,19 @@ def repository_files(manifest=None):
     """Derive committed host metadata from the portable identity; no version pins."""
     manifest = manifest or configuration()[0]
     if 'version' in manifest:
-        raise ValueError('Repository distribution follows commits; remove version from plugin.json')
+        raise Failure('PLUGIN_VERSION_PINNED', path=str(ROOT / 'plugin.json'))
     name = manifest['name']
-    config = distribution(manifest)
+    config = distribution(manifest, ROOT)
     market = name
     if 'marketplace' in config:
-        raise ValueError('Unsupported distribution configuration: marketplace')
+        raise Failure('FILE_FORMAT_UNSUPPORTED', path=str(ROOT / 'plugin.json'))
     interface = manifest.get('extensions', {}).get('com.openai', {}).get('interface', {})
     claude = {key: manifest[key] for key in ('name', 'description', 'author', 'homepage', 'repository', 'license', 'keywords') if key in manifest}
     display_name = manifest.get('extensions', {}).get('com.openai', {}).get('interface', {}).get('displayName')
     if display_name:
         claude['displayName'] = display_name
     if config.get('catalogs', False):
-        raise ValueError('Plugin repositories must not own marketplace catalogs')
+        raise Failure('PLUGIN_OWNS_CATALOG', path=str(ROOT / 'plugin.json'))
     return {'.claude-plugin/plugin.json': claude}
 
 
@@ -136,15 +143,15 @@ def repository_metadata(check=False):
     expected = repository_files()
     for relative in ('.claude-plugin/marketplace.json', '.agents/plugins/marketplace.json'):
         if (ROOT / relative).exists():
-            raise ValueError('Plugin repository must not own marketplace catalogs: ' + relative)
+            raise Failure('PLUGIN_OWNS_CATALOG', path=str(ROOT / relative))
     targets = {relative: source_path(ROOT, relative) for relative in expected}
     drift = []
     for relative, data in expected.items():
         path = targets[relative]
-        if not path.is_file() or strict_json(read_file(path)) != data:
+        if not path.is_file() or strict_json(read_file(path), path) != data:
             drift.append(relative)
     if check and drift:
-        raise ValueError('Repository metadata missing or stale: ' + ', '.join(drift) + '; run make sync-plugin')
+        raise Failure('METADATA_STALE', files=', '.join(drift))
     if not check:
         for relative in drift:
             path = targets[relative]
@@ -153,17 +160,16 @@ def repository_metadata(check=False):
     return {'valid': True, 'files': list(expected), 'updated': [] if check else drift}
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__, epilog='Git + Python 3.10+; Make is optional. Local installation is run in the marketplace of this plugin (make install-local there).')
-    parser.add_argument('command', choices=('check', 'sync'))
-    args = parser.parse_args(argv)
-    try:
-        print(json.dumps(repository_metadata(check=args.command == 'check'), indent=2))
-        return 0
-    except (OSError, ValueError, KeyError) as exc:
-        print(f'ERROR: {exc}', file=sys.stderr)
-        return 1
+def main(argv, out, err):
+    """The command frame prints a failure as its finished message; this tool is no skill, so the message names no call."""
+    def configure(parser):
+        parser.add_argument('command', choices=('check', 'sync'))
+
+    def body(args, language, out):
+        out.write(json.dumps(repository_metadata(check=args.command == 'check'), indent=2) + '\n')
+    skill = next((word for word in argv if word in ('check', 'sync')), 'sync')
+    return messages_base.run(skill, argv, None, out, err, configure, body, messages_base.Texts(ROOT / 'skills/_shared/messages'))
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:], sys.stdout, sys.stderr))

@@ -34,7 +34,7 @@ Save that answer with `--set <language-tag>` (e.g. de, en, pt-BR) before continu
 Never guess a language from technical names, documentation, website content or the
 language of the skill instructions. Do not continue if saving fails.
 
-The helper persists only `{"schema_version": 1, "operator_language": "de"}` in
+The helper persists only `{"version": 1, "language": "de"}` in
 `.project/operator.json` of the selected project. It is not a website manifest or
 documentation policy. Do not inspect unrelated private state. Unsupported or corrupt
 preferences and symlinks fail explicitly without overwriting or migrating data.

@@ -1,4 +1,4 @@
-# Skill standards / Skill-Standards
+# Skill standards
 
 Managed by the plugin manager and identical in every plugin. Do not edit it here.
 

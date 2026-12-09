@@ -15,18 +15,16 @@ Marketplace repositories own catalogs; plugin repositories never own catalogs.
 Follow the layered tests described in tests/README.md. Add acceptance tests for
 confirmed requirements. Generated structural tests do not establish product behavior.
 
-Use verify for read-only checks and its explicit --review mode for scope/source
-review. Do not execute target code as part of review. Run tests only as a separately
-authorized development step and report actual results. Do not change scope to hide
-implementation gaps. Never read private workspaces, credentials or ignored personal data.
-Do not install tools, commit, push or publish without the corresponding authorization.
+Use verify for read-only checks. Do not execute target code as part of verify.
+Tests, downloads, model access and desktop actions need the authorization that
+`docs/standards/testing.md` describes (sections "Reporting" and "Tests today"). Do not change scope to hide
+implementation gaps. Do not install tools, commit, push or publish without the corresponding authorization.
 
 ## Current formats only
 
-No legacy layouts, compatibility aliases, fallback discovery or automatic migrations.
-Reject unsupported formats explicitly before writes; preserve all existing user data.
-Changes to rules may make an existing plugin fail verification. Update it only under
-an explicit implementation request; never weaken scope to accept outdated content.
+The rule stands in `docs/standards/coding.md`, section "Data and formats". Changes to rules may make an
+existing plugin fail verification. Update it only under an explicit implementation request; never weaken
+scope to accept outdated content.
 
 ## Operator language
 
@@ -36,10 +34,11 @@ skills. Persist the explicit preference per consuming project; never in the plug
 
 ## Standards
 
-Before implementing, read `docs/standards/coding.md`, `messages.md`, `testing.md` and `skills.md`. They are
+Before implementing, read `docs/standards/coding.md`, `messages.md`, `testing.md`, `skills.md` and `documents.md`. They are
 managed by the plugin manager and identical in every plugin: never edit them here, never copy their text into
 SCOPE.md and never deviate from them. SCOPE.md holds only the goal and requirements of this plugin; when it
-contradicts a standard, the standard wins and `verify` reports the contradiction.
+contradicts a standard, the standard wins: `verify` reports what it can read mechanically (a missing, changed or copied
+standard and the conventions); resolve every other contradiction with the person.
 
 ## Plugin-specific instructions
 
@@ -53,3 +52,4 @@ Imports for Claude Code (other hosts read the files named above as text):
 @docs/standards/messages.md
 @docs/standards/testing.md
 @docs/standards/skills.md
+@docs/standards/documents.md

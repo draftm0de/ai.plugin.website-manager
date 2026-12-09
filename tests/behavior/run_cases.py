@@ -5,7 +5,6 @@ A case (tests/fixtures/skills/cases.json, owned by the plugin) holds the real sk
 skill starts with (fictional, already run) and the conversation so far. The model has no tools and answers with what it
 would say and run next; the grading is deterministic. One run on one model shows that the text steers a model, not how
 often; it does not test host routing."""
-import argparse
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -17,6 +16,7 @@ import sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import model_call  # noqa: E402  (the one place that starts a model)
+import messages_base  # noqa: E402  (model_call puts the shared scripts on the path)
 ROOT = Path(__file__).resolve().parents[2]
 CASES = ROOT / 'tests/fixtures/skills/cases.json'
 STRING = {'type': 'string'}
@@ -25,6 +25,8 @@ SCHEMA = {'type': 'object', 'additionalProperties': False,
                          'next_step': {'type': 'string', 'enum': ['reports_only', 'asks_question', 'asks_confirmation']},
                          'options': {'type': 'array', 'items': STRING}, 'writes': {'type': 'boolean'}},
           'required': ['reply', 'commands', 'next_step', 'options', 'writes']}
+EXPECTATION_KEYS = ('language', 'mentions', 'contains', 'in_order', 'forbidden_text', 'mentions_any', 'next_step', 'options',
+                    'writes', 'max_questions', 'required_commands', 'forbidden_commands')
 ENGLISH = {'the', 'and', 'is', 'not', 'to', 'of', 'this', 'run', 'first', 'please', 'before', 'with', 'was', 'are', 'it', 'you'}
 GERMAN = {'der', 'die', 'das', 'und', 'ist', 'nicht', 'zu', 'bitte', 'zuerst', 'vor', 'mit', 'wurde', 'sind', 'es', 'sie', 'noch', 'bevor', 'kann'}
 
@@ -52,10 +54,11 @@ def build_prompt(case, root=ROOT):
 
 def grade(case, report):
     """Deterministic grading of one answer against case['expect']; returns the list of errors."""
-    expect, errors = case['expect'], []
+    expect = case['expect']
+    errors = ['unknown expectation key ' + key + ' (the case cannot be judged)' for key in expect if key not in EXPECTATION_KEYS]
     reply, commands = report.get('reply', ''), report.get('commands', [])
     if not isinstance(reply, str) or not reply.strip():
-        return ['empty reply']
+        return errors + ['empty reply']
     if 'language' in expect and language_of(reply) != expect['language']:
         errors.append('reply is not in ' + expect['language'])
     for key in ('mentions', 'contains'):
@@ -127,28 +130,32 @@ def run_case(cli, case, output, timeout):
     return result
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def add_arguments(parser):
     parser.add_argument('--cli', choices=['claude', 'codex'])
     parser.add_argument('--case')
     parser.add_argument('--list', action='store_true')
     parser.add_argument('--timeout', type=int, default=240)
-    args = parser.parse_args(argv)
+
+
+def operate(args, language, out):
     if not CASES.is_file():
         print('NOT RUN: no model cases at tests/fixtures/skills/cases.json')
         return 0
     cases = json.loads(CASES.read_text())
+    if not cases:
+        print('NOT RUN: no model cases in tests/fixtures/skills/cases.json')
+        return 0
     if args.case:
         cases = [c for c in cases if c['id'] == args.case]
     if not cases:
-        parser.error('unknown case')
+        raise messages_base.Failure('TEST_CASE_UNKNOWN', changed='none')
     if args.list:
         print('\n'.join(case['id'] for case in cases))
         return 0
     if not args.cli:
-        parser.error('--cli required')
+        raise messages_base.Failure('TEST_CLI_REQUIRED', changed='none')
     if not shutil.which(args.cli):
-        parser.error('CLI unavailable; no automatic installation')
+        raise messages_base.Failure('TEST_CLI_MISSING', changed='none', cli=args.cli)
     output = ROOT / '.tmp/tests/behavior' / args.cli / datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
     output.mkdir(parents=True, exist_ok=False)
     results = []
@@ -159,6 +166,12 @@ def main(argv=None):
     (output / 'summary.json').write_text(json.dumps({'results': results}, indent=2, ensure_ascii=False) + '\n')
     print(str(sum(r['passed'] for r in results)) + '/' + str(len(results)) + ' model cases passed; artifacts: ' + str(output), flush=True)
     return int(any(not r['passed'] for r in results))
+
+
+def main(argv=None):
+    return messages_base.run('test-behavior', sys.argv[1:] if argv is None else argv, None, sys.stdout, sys.stderr, add_arguments, operate,
+                             messages_base.Texts(model_call.SHARED / 'messages'),
+                             saved_language=lambda args: messages_base.saved_language_in(ROOT))
 
 
 if __name__ == '__main__':

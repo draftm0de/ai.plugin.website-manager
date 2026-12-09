@@ -13,10 +13,11 @@ CLI: `operator_language.py --root <project> [--set <language-tag>] [--skill <ski
 - `--set <tag>` validates the tag (`[a-z]{2,3}` with optional `-` subtags, e.g. `de`,
   `pt-BR`), checks the existing state, then writes atomically (temporary file and
   replace) and prints the same result shape. An identical stored value is not rewritten.
-- Exit codes: 0 = successful operation, including a missing preference; 1 = validation,
-  format, path or I/O error within the operation; 2 = invalid CLI invocation (for
-  example missing `--root` or unknown arguments), as reported by `argparse`.
-- Every operation error with exit 1 (invalid tag, corrupt JSON, unsupported `schema_version`, wrong types,
+- Exit codes: 0 = successful operation, including a missing preference; 1 = every failure:
+  validation, format, path or I/O error within the operation, and an invalid CLI invocation
+  (for example missing `--root` or unknown arguments), which is reported as the finished
+  message for an incomplete call, never as a usage text.
+- Every operation error with exit 1 (invalid call, invalid tag, corrupt JSON, unsupported `version`, wrong types,
   extra keys, symlink in the managed path, file/directory conflict (including a regular
   file named `.project`, also when reading), missing project,
   read or write failure) writes the finished failure message (layout and wording of `messages_base.py`; a failure without a code is reported as not known) to stderr and nothing to stdout. Write it to the person unchanged. Such states

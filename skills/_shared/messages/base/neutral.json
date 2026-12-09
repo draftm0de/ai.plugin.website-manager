@@ -1,0 +1,38 @@
+{
+  "commands": {
+    "METADATA_STALE": [
+      "make sync"
+    ],
+    "CATALOG_STALE": [
+      "make sync"
+    ],
+    "SYNC_LIST_MISSING": [
+      "make build-skeleton-hashes"
+    ],
+    "SYNC_ENTRY_INVALID": [
+      "make build-skeleton-hashes"
+    ],
+    "SYNC_FILE_MISSING": [
+      "make build-skeleton-hashes"
+    ],
+    "SYNC_FILE_UNLISTED": [
+      "make build-skeleton-hashes"
+    ],
+    "SYNC_FILE_CHANGED": [
+      "make build-skeleton-hashes"
+    ],
+    "SYNC_FILE_MODE": [
+      "make build-skeleton-hashes"
+    ],
+    "SYNC_LIST_FORM": [
+      "make build-skeleton-hashes"
+    ],
+    "UNKNOWN": [
+      "make verify"
+    ]
+  },
+  "local_configuration": {
+    "plugin": ".project/plugins/plugin-manager/local.json",
+    "marketplace": ".local/marketplace.json"
+  }
+}

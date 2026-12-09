@@ -1,4 +1,4 @@
-# Test standards / Test-Standards
+# Test standards
 
 Managed by the plugin manager and identical in every plugin. Do not edit it here.
 
@@ -19,6 +19,86 @@ directories that are needed, and add `__init__.py` to every discovered directory
 
 `make test` runs unit, integration and contracts only, never native or model tests. A missing layer reports
 `NOT RUN`, which is not a passed test. Regressions belong to their test type, not to a `regression` directory.
+
+## Tests today
+
+This section holds the rules that apply now. The existing folders and the ways to run them stay as they are.
+
+### Kinds of tests
+
+The kind of a test is decided by the scope that is checked: not by the number of temporary folders, by reading files of
+the repository, by the programming language or by starting a process alone.
+
+- **unit**: one delimited function or rule; components it does not need are replaced.
+- **integration**: several components working together through their real interfaces, for example a script entry point
+  with the file system or Git; a complete user flow is not required. In the same scope a model may take part, but it runs
+  only as described under "Model runs".
+- **e2e**: a defined user flow from the actual entry point to an observable result in the intended host. The current
+  runner offers no standardized end-to-end execution; such scenarios may be documented as not yet executable, never as
+  automated.
+
+`contracts`, `native` and `behavior` are folder conventions of the current runner and name a subject of checking, a real
+tool or a model. They are not kinds of tests of their own.
+
+### Where a new test goes
+
+Apply the first rule that fits:
+
+1. A real model takes part: `tests/behavior/`.
+2. The test needs the separate native runner: `tests/native/`.
+3. `tests/contracts/` holds checks whose immediate subject is the shipped repository artifacts themselves, such as
+   sources, manifests, message catalogues or documentation, and their structure or consistency. If the test instead
+   checks the behavior of a product function or of a script with prepared inputs, it belongs under `unit` or
+   `integration` according to its scope, even when the requirement it checks holds across the repository. That a test
+   uses helper functions to read or evaluate the artifacts does not make it a behavior test of those helpers.
+4. The behavior of one delimited function or rule: `tests/unit/`.
+5. Components working together through real interfaces: `tests/integration/`.
+
+Rules 1 and 2 take precedence: a model or native test is never placed under `contracts` because it checks a contract.
+A test in a folder that does not fit is reported as a known structure finding, not as a failed test run, and is not moved in the same step; the report does not order an automatic move. Existing tests are not
+moved or renamed to make them "migrated".
+
+### Model runs
+
+Every model run goes only through the separate model test path (`make test-behavior CLI=claude|codex`) and needs its own
+authorization. No model call may reach the ordinary `make test` by being placed under `unit`, `integration` or
+`contracts`. The scope of a test and the permission to run it are separate things.
+
+### Development loop
+
+When the instruction authorizes running tests and builds or changes source and tests:
+
+1. Run the tests the change affects first, then the broader checks that are relevant for it. A single module can be
+   started today from the repository root, for example `python3 -B -m unittest tests.unit.<component>.<module>`, and a
+   component with `make test TEST_GROUP=<component>`. This describes the present means; it claims no isolation and is
+   not a rule that fixes this way of starting tests.
+2. After a fix, repeat the failed check first. Run checks that already passed again only after further changes or when
+   there is a reason to doubt them.
+3. Do not change `SCOPE.md`, a standard, a requirement or a safety check to make a test pass. A test that cannot honestly
+   pass is reported as failing.
+4. If a failure repeats without a new diagnosis or a correction, do not start unchanged repetitions; report the open
+   finding. A run budget agreed in the instruction applies in addition. There is no fixed number of loops.
+
+### Final check
+
+An instruction that authorizes running tests and implements or changes source or tests is reported as finished only
+after the complete deterministic `make test` has run successfully on the final state. A successful complete run need not
+be repeated when no relevant change followed it; after further relevant changes it is required again. If the final check
+cannot be run or does not pass, the instruction is not reported as completely checked: the result and the obstacle are
+reported explicitly. The authorization covers the deterministic `make test` only.
+
+### Selection and reports
+
+The report names what was actually run, what failed and what was not run (`NOT RUN`, skipped, blocked). A selection that
+finds no test is not a passed check, also with exit code 0. Known implementation gap: a completely empty overall
+selection can end with exit code 0 despite `NOT RUN`. It must therefore not be reported as a passed check. The technical
+correction is made separately.
+
+### Names
+
+Component folders below a test folder are optional. Files with the same name may exist in different folders; the complete
+relative path below `tests/` identifies a test. Suffixes for the kind of a test are not required and not prescribed.
+Existing files are not renamed.
 
 ## Rules
 
@@ -66,5 +146,5 @@ Whenever a model answers, a host run included, it is a model test under `tests/b
 
 ## Reporting
 
-Run tests only as a separately authorized step and report the actual result. Local success does not certify a
+Run tests only as a separately authorized step and report the actual result. An instruction that includes running tests provides the required authorization within its scope; do not request that authorization again for the same instruction. Downloads, model access and desktop actions require explicit authorization for the respective action. If the existing instruction already provides that authorization, do not request it again. A general instruction to run tests is insufficient for those actions. Local success does not certify a
 published or host acceptance.

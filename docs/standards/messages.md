@@ -1,4 +1,4 @@
-# Message standards / Meldungs-Standards
+# Message standards
 
 Managed by the plugin manager and identical in every plugin. Do not edit it here.
 
@@ -28,27 +28,40 @@ per line, and the remaining sentences follow the block. Nothing else uses a bloc
 
 ## Language and address
 
-- Write in the language of the person's text, else the saved operator language, else English. German uses "du" and the
+- Write in the saved operator language, else the language of the person's text, else English. Of a language tag the
+  primary language counts (de-AT is German). German uses "du" and the
   singular imperative ("Öffne", "Führe aus"), never "Sie" or "Ihr". Other languages use their informal form.
 
-## One catalogue, built in code
+## Texts in files, layout in code
 
 - The layout lives once, in the managed `skills/_shared/scripts/messages_base.py` (`render_failure`); a plugin never builds
-  it again. The wording lives in a catalogue keyed by a code, in each supported language: the plugin extends the
-  `BASE_CATALOGUE` of `messages_base.py` with the entries of its own failures, in its own module.
+  it again.
+- The wording is data, never a constant in code. It stands in static files, one per supported language:
+  `skills/_shared/messages/base/<language>.json` is managed and holds the layout sentences and the failures every plugin
+  has; `skills/_shared/messages/plugin/<language>.json` belongs to the plugin. What is the same in every language (shell
+  commands of a fix) stands in a neutral file: `skills/_shared/messages/base/neutral.json` (managed) holds the commands of
+  the base failures, `skills/_shared/messages/plugin/neutral.json` those of the plugin; an own entry of the same code
+  replaces the base entry.
+- `failures` maps a code to `cause`, `fix` and optionally `after`, each a whole sentence or part of one with
+  `{placeholders}`. Every code stands in every language with the same placeholders. An own entry replaces the base entry
+  of the same code as a whole; the layout is never replaced. Other texts a person reads from a script (questions, lists)
+  are further parts of the plugin's own files.
+- Code reads the texts through one explicit context (`messages_base.Texts`).
 - Scripts raise failures (`messages_base.Failure`) with a code and facts (path, address); the command frame
   `messages_base.run` prints the finished message, so that no script handles its own errors. The model
   writes that message unchanged and never composes, translates, shortens or extends it.
-- A new cause is a new catalogue entry with a code, never a sentence in a skill or flow.
+- A new cause is a new entry with a code in every language, never a sentence in a skill, flow or script.
 - A failure without a code, an error of the host or a crash gets the same layout with "the cause is not known (an
   unexpected error)", a repeat and a read-only check as ways. The raw text stays technical detail, shown only when the
   person asks.
+- The one wording in code is the English emergency message of `messages_base.py`, used only when the text files
+  themselves are missing or damaged.
 - When no script of the plugin reported the failure (a command fails, a tool is missing), the skill obtains that text with
-  `python3 -B skills/_shared/scripts/messages_base.py --skill <skill> --language <operator language>` and writes it
+  `python3 -B skills/_shared/scripts/messages_base.py --skill <skill> --message-language <operator language>` and writes it
   unchanged; it never words such a message itself.
 
 ## Evidence
 
-Tests check that every catalogue entry has the layout in every language without technical words, that every code the
-scripts raise is in the catalogue and that no other place builds the layout. Model cases check that the model writes
+Tests check that every entry has the layout in every language without technical words, that every code the scripts raise
+is worded in every language and that no other place builds the layout. Model cases check that the model writes
 the finished message unchanged; they show that the text steers a model, not how often.

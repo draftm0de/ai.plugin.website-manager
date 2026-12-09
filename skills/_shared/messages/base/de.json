@@ -1,0 +1,481 @@
+{
+  "layout": {
+    "failed": "Die Aktion {action} konnte nicht abgeschlossen werden, weil {cause}. {changed}",
+    "stopped": "Die Aktion {action} wurde abgebrochen, weil {cause}. {changed}",
+    "then": "Rufe danach /{plugin}:{skill} (in Codex: ${plugin}:{skill}) erneut auf.",
+    "nothing": "Es wurde nichts geändert.",
+    "unsure": "Ob etwas geändert wurde, ist nicht bekannt."
+  },
+  "failures": {
+    "LANGUAGE_TAG_INVALID": {
+      "cause": "das Sprachkürzel nicht gültig ist",
+      "fix": "Bitte verwende ein Kürzel wie de, en oder pt-BR"
+    },
+    "LANGUAGE_PROJECT_MISSING": {
+      "cause": "der Projektordner nicht existiert",
+      "fix": "Bitte nenne einen vorhandenen Projektordner"
+    },
+    "LANGUAGE_PATH_UNSAFE": {
+      "cause": "der Pfad {path} einen Link enthält",
+      "fix": "Bitte verwende einen Projektordner, in dem .project ein normaler Ordner ohne Links ist"
+    },
+    "LANGUAGE_PATH_CONFLICT": {
+      "cause": "{path} existiert, aber kein Ordner ist",
+      "fix": "Bitte verschiebe diesen Eintrag selbst"
+    },
+    "LANGUAGE_FORMAT_UNSUPPORTED": {
+      "cause": "die gespeicherte Spracheinstellung {path} ein Format hat, das diese Version nicht liest",
+      "fix": "Bitte verschiebe oder benenne diese Datei um (sie wird nie umgewandelt oder gelöscht)"
+    },
+    "LANGUAGE_FILE_UNUSABLE": {
+      "cause": "die Spracheinstellung {path} nicht gelesen oder geschrieben werden kann",
+      "fix": "Bitte stelle sicher, dass {path} eine lesbare Datei ist und du den Ordner beschreiben darfst"
+    },
+    "TEST_GROUP_INVALID": {
+      "cause": "der Name der Testgruppe nicht gültig ist",
+      "fix": "Bitte nenne die Gruppe nach einem Skill oder Baustein, zum Beispiel setup, und starte die Tests erneut"
+    },
+    "TEST_CASE_UNKNOWN": {
+      "cause": "es keinen Modellfall mit diesem Namen gibt",
+      "fix": "Bitte nenne entweder einen vorhandenen Fall dieses Plugins oder lass den Namen weg, damit alle Fälle laufen"
+    },
+    "TEST_CLI_REQUIRED": {
+      "cause": "für die Modellfälle kein Programm genannt wurde",
+      "fix": "Bitte starte sie erneut und nenne claude oder codex"
+    },
+    "TEST_CLI_MISSING": {
+      "cause": "der Befehl {cli} auf diesem Rechner nicht verfügbar ist",
+      "fix": "Bitte installiere ihn entweder selbst oder wähle das andere Programm (es wird nichts automatisch installiert)"
+    },
+    "TEST_CLI_UNSUPPORTED": {
+      "cause": "das Programm {cli} nicht unterstützt wird",
+      "fix": "Bitte wähle claude oder codex"
+    },
+    "TEST_HOST_TOO_OLD": {
+      "cause": "dieser Lauf Claude Code {version} oder neuer braucht",
+      "fix": "Bitte aktualisiere Claude Code selbst und starte den Lauf erneut"
+    },
+    "TEST_PLUGIN_LINK": {
+      "cause": "der Plugin-Ordner {path} eine Verknüpfung enthält",
+      "fix": "Bitte ersetze die Verknüpfung durch eine normale Datei oder einen Ordner und starte den Lauf erneut"
+    },
+    "ARGS_INVALID": {
+      "cause": "der Aufruf unvollständig ist oder eine unbekannte Option enthält",
+      "fix": "Bitte wiederhole den Aufruf, wie es im Skill beschrieben ist"
+    },
+    "UNKNOWN": {
+      "cause": "die Ursache nicht bekannt ist (ein unerwarteter Fehler)",
+      "fix": "Bitte wiederhole entweder den Aufruf oder führe die reine Lese-Prüfung in einem Terminal im Repository-Ordner aus"
+    },
+    "FILE_AMBIGUOUS": {
+      "cause": "die Datei {path} einen Eintrag doppelt oder eine Zahl enthält, die sich nicht genau erhalten lässt",
+      "fix": "Bitte korrigiere die Datei, sodass jeder Eintrag nur einmal vorkommt und Zahlen schlicht geschrieben sind",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "FILE_FORMAT_UNSUPPORTED": {
+      "cause": "die Datei {path} einen Inhalt hat, den diese Version nicht liest",
+      "fix": "Bitte bringe die Datei auf das aktuelle Format (sie wird nie automatisch umgewandelt)",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "SOURCE_NOT_REGULAR": {
+      "cause": "{path} fehlt, keine normale Datei ist oder ein Link ist",
+      "fix": "Bitte stelle sie als normale Datei wieder her",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "SOURCE_PATH_UNSAFE": {
+      "cause": "der Pfad {path} aus dem Repository hinausführt oder über einen Link läuft",
+      "fix": "Bitte verwende einen Pfad innerhalb des Repositorys, der über keinen Link läuft",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "DISTRIBUTION_KEY_UNSUPPORTED": {
+      "cause": "die Datei {path} den Eintrag {key} verwendet, den diese Version nicht liest",
+      "fix": "Bitte benenne diesen Eintrag in der Datei in io.draftmode.distribution um und lasse seinen Inhalt unverändert",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "PLUGIN_NAME_INVALID": {
+      "cause": "der Plugin-Name in {path} nicht aus kleingeschriebenen, mit einzelnen Bindestrichen verbundenen Wörtern besteht",
+      "fix": "Bitte ändere ihn, zum Beispiel in mein-plugin",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "PLUGIN_VERSION_PINNED": {
+      "cause": "{path} eine Version festlegt, ein Plugin-Repository aber über seine Commits verteilt wird",
+      "fix": "Bitte entferne die Version aus dieser Datei",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "PLUGIN_DESCRIPTION_MISSING": {
+      "cause": "die Beschreibung des Plugins in {path} fehlt oder leer ist",
+      "fix": "Bitte ergänze eine Beschreibung in dieser Datei",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "PLUGIN_OWNS_CATALOG": {
+      "cause": "dieses Plugin-Repository einen Marketplace-Katalog besitzt ({path}), den nur ein Marketplace-Repository besitzen darf",
+      "fix": "Bitte entferne diesen Katalog oder seine Einstellung aus diesem Repository",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "PLUGIN_LAYOUT_OBSOLETE": {
+      "cause": "{path} ein Aufbau einer früheren Version ist, den diese Version nicht liest",
+      "fix": "Bitte verschiebe oder entferne ihn selbst (er wird nie umgewandelt oder gelöscht)",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "PLUGIN_SKILLS_MISSING": {
+      "cause": "der Ordner {path} keinen Skill enthält",
+      "fix": "Bitte lege mindestens einen Skill als skills/<name>/SKILL.md an",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "DISTRIBUTION_ENTRY_FORBIDDEN": {
+      "cause": "der Verteilungseintrag {path} reserviert, privat oder erzeugt ist und nicht verteilt werden kann",
+      "fix": "Bitte entferne ihn aus den verteilten Dateien des Plugins",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "DISTRIBUTION_SOURCE_MISSING": {
+      "cause": "die Quelle {path} einer verteilten Datei nicht existiert",
+      "fix": "Bitte lege diese Datei entweder an oder entferne den Eintrag, der sie nennt",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "DISTRIBUTION_DESTINATION_CONFLICT": {
+      "cause": "zwei verschiedene Quellen an dieselbe Stelle {path} verteilt werden",
+      "fix": "Bitte gib einer der beiden Quellen ein anderes Ziel",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "PAYLOAD_LINK": {
+      "cause": "die verteilte Quelle {path} ein Link ist oder einen enthält",
+      "fix": "Bitte ersetze den Link durch die echte Datei oder den echten Ordner",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "PAYLOAD_PRIVATE_FILE": {
+      "cause": "die verteilte Quelle die private Datei {path} enthält",
+      "fix": "Bitte verschiebe sie aus den verteilten Ordnern heraus",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "PAYLOAD_ASSET_MISSING": {
+      "cause": "dem gepackten Plugin {name} fehlt, worauf die Plugin-Datei {path} verweist",
+      "fix": "Bitte ergänze entweder diese Datei oder entferne den Verweis aus der Plugin-Datei",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "METADATA_STALE": {
+      "cause": "die eingecheckten Host-Dateien fehlen oder veraltet sind ({files})",
+      "fix": "Bitte erzeuge sie neu, indem du in einem Terminal im Repository-Ordner diesen Befehl ausführst",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "MARKETPLACE_VERSION_PINNED": {
+      "cause": "{path} eine Version festlegt, was ein Marketplace nie tut",
+      "fix": "Bitte entferne die Version aus dieser Datei",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "MARKETPLACE_NAME_INVALID": {
+      "cause": "der Marketplace-Name in {path} nicht aus kleingeschriebenen, mit einzelnen Bindestrichen verbundenen Wörtern besteht",
+      "fix": "Bitte ändere ihn, zum Beispiel in mein-marketplace",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "MARKETPLACE_ENTRY_EMBEDDED": {
+      "cause": "ein Eintrag in {path} einen Plugin-Ordner einbettet, ein Marketplace aber kein Plugin einbettet",
+      "fix": "Bitte nenne stattdessen das eigene GitHub-Repository dieses Plugins",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "MARKETPLACE_ENTRY_FIELDS": {
+      "cause": "ein Eintrag in {path} Einstellungen hat, die diese Version nicht liest",
+      "fix": "Bitte behalte in jedem Eintrag nur Name, Anzeigename, Beschreibung und Repository",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "MARKETPLACE_ENTRY_REPOSITORY": {
+      "cause": "ein Eintrag in {path} keine GitHub-Klonadresse der Form https://github.com/<owner>/<name>.git hat",
+      "fix": "Bitte gib jedem Plugin seine GitHub-Adresse in dieser Form an",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "MARKETPLACE_ENTRY_NAME": {
+      "cause": "ein Plugin-Name in {path} doppelt vorkommt oder nicht aus kleingeschriebenen, mit einzelnen Bindestrichen verbundenen Wörtern besteht",
+      "fix": "Bitte gib jedem Plugin einen eigenen Namen in dieser Form",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "CATALOG_LINK": {
+      "cause": "der Katalogpfad {path} ein Link ist oder über einen läuft",
+      "fix": "Bitte ersetze den Link durch einen echten Ordner oder eine echte Datei",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "CATALOG_STALE": {
+      "cause": "die Kataloge des Marketplace fehlen oder veraltet sind ({files})",
+      "fix": "Bitte erzeuge sie neu, indem du in einem Terminal im Repository-Ordner diesen Befehl ausführst",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "LOCAL_SOURCES_INVALID": {
+      "cause": "die lokalen Checkouts in {path} nicht als Liste von Plugin-Namen mit Ordnern angegeben sind",
+      "fix": "Bitte korrigiere entweder diese Datei oder lasse sie mit /plugin-manager:setup (in Codex: $plugin-manager:setup) neu schreiben",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "LOCAL_CHECKOUT_MISSING": {
+      "cause": "für das Plugin {name} in {path} kein lokaler Ordner eingetragen ist",
+      "fix": "Bitte rufe entweder /plugin-manager:setup (in Codex: $plugin-manager:setup) in diesem Marketplace auf, um ihn einzutragen, oder trage den Ordner selbst in dieser Datei ein",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "LOCAL_IDENTITY_MISMATCH": {
+      "cause": "der Ordner {path} nicht das Plugin {name} enthält",
+      "fix": "Bitte trage für {name} den Ordner dieses Plugins ein",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "LOCAL_REPOSITORY_MISMATCH": {
+      "cause": "die Repository-Adresse des Plugins {name} in {path} von der Adresse im Marketplace abweicht",
+      "fix": "Bitte gleiche beide Adressen an",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "LOCAL_OUTPUT_LINK": {
+      "cause": "der Ordner {path} für die Entwicklungskopien ein Link ist oder über einen läuft",
+      "fix": "Bitte entferne den Link selbst",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "LOCAL_OUTPUT_FOREIGN": {
+      "cause": "der Ordner {path} nicht von diesem Werkzeug angelegt wurde und nicht ersetzt wird",
+      "fix": "Bitte verschiebe oder entferne ihn selbst",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "LOCAL_CLI_MISSING": {
+      "cause": "der Befehl {target} nicht installiert oder nicht auffindbar ist, die vorbereiteten Kopien also nicht installiert wurden",
+      "fix": "Bitte installiere ihn entweder selbst oder wiederhole den Aufruf mit --dry-run, um die Kopien nur vorzubereiten",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "LOCAL_HOST_COMMAND_FAILED": {
+      "cause": "der Befehl {command} mit einem Fehler endete",
+      "fix": "Bitte führe diesen Befehl selbst aus, um die Meldung des Hosts zu sehen",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "DOCS_OUTPUT_PATH_UNSAFE": {
+      "cause": "die Dokumentation nach {path} geschrieben würde, was aus dem Repository hinausführt oder über einen Link läuft",
+      "fix": "Bitte verwende einen Ordner innerhalb des Repositorys, der über keinen Link läuft"
+    },
+    "DOCS_POLICY_INVALID": {
+      "cause": "die Dokumentationssprachen nicht gültig sind",
+      "fix": "Bitte wähle eindeutige Sprachen aus de und en und eine Standardsprache darunter"
+    },
+    "REPOSITORY_FOLDER_MISSING": {
+      "cause": "der Repository-Ordner {path} nicht existiert",
+      "fix": "Bitte gib den Ordner eines bestehenden Plugin- oder Marketplace-Repositorys an"
+    },
+    "KIND_NOT_CLEAR": {
+      "cause": "der Ordner {path} entweder beide oder keine der Dateien eines Plugins und eines Marketplace enthält, sodass nicht klar ist, welche Art von Repository er ist",
+      "fix": "Bitte gib den genauen Ordner eines einzelnen Plugin- oder Marketplace-Repositorys an und sage dazu, welche Art es ist"
+    },
+    "KIND_NOT_PLUGIN": {
+      "cause": "der Ordner {path} keine Plugin-Datei enthält, obwohl ein Plugin-Repository verlangt wurde",
+      "fix": "Bitte gib entweder den Ordner eines Plugin-Repositorys an oder verlange ein Marketplace-Repository"
+    },
+    "KIND_NOT_MARKETPLACE": {
+      "cause": "der Ordner {path} keine Marketplace-Datei enthält, obwohl ein Marketplace-Repository verlangt wurde",
+      "fix": "Bitte gib entweder den Ordner eines Marketplace-Repositorys an oder verlange ein Plugin-Repository"
+    },
+    "DOCS_LANGUAGES_UNSET": {
+      "cause": "für dieses Repository keine Dokumentationssprachen gewählt sind",
+      "fix": "Bitte nenne die Sprachen entweder im Aufruf oder trage sie in {path} ein"
+    },
+    "DOCS_LANGUAGES_CONFLICT": {
+      "cause": "die gewählten Sprachen von denen in {path} abweichen",
+      "fix": "Bitte verwende entweder die eingetragenen Sprachen oder ändere den Eintrag zuerst selbst"
+    },
+    "DOCS_SETTINGS_UNSUPPORTED": {
+      "cause": "die Datei {path} einen Inhalt hat, den diese Version nicht liest",
+      "fix": "Bitte bringe die Datei auf das aktuelle Format (sie wird nie automatisch umgewandelt)"
+    },
+    "DOCS_SETTINGS_SOURCE_SKILL": {
+      "cause": "{path} noch eine Einstellung für einen einzelnen Quell-Skill enthält, die diese Version nicht liest",
+      "fix": "Bitte entferne diese Einstellung; die Dokumentation liest jeden Skill des Repositorys"
+    },
+    "PLUGIN_README_LINK_MISSING": {
+      "cause": "der Eintrag für das Plugin {name} in {path} keine Repository-Adresse hat, sodass kein Link zu seiner README entstehen kann",
+      "fix": "Bitte trage in diesem Eintrag die GitHub-Adresse des Plugins als repository ein",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "PLUGIN_REPOSITORY_INVALID": {
+      "cause": "die GitHub-Adresse des Plugins in {path} fehlt oder nicht die Form https://github.com/<Inhaber>/<Name> hat",
+      "fix": "Bitte trage die GitHub-Adresse des Plugin-Repositorys in dieser Form ein",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "SKILL_FRONTMATTER_MISSING": {
+      "cause": "die Skill-Datei {path} keinen Kopfbereich mit Name und Beschreibung hat",
+      "fix": "Bitte ergänze oben in dieser Datei einen Kopfbereich mit Name und Beschreibung",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "LOCAL_CONFIGURATION_MISSING": {
+      "cause": "für dieses Repository keine lokale Entwicklungsumgebung eingetragen ist ({path} existiert nicht)",
+      "fix": "Bitte rufe /plugin-manager:setup (in Codex: $plugin-manager:setup) auf, um sie einzutragen; in einem frischen Klon ist das zu erwarten",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "LOCAL_MARKETPLACE_MISSING": {
+      "cause": "der für dieses Repository eingetragene lokale Marketplace-Ordner {path} nicht existiert oder keinen Marketplace enthält",
+      "fix": "Bitte trage den Ordner des Marketplace erneut ein mit /plugin-manager:setup (in Codex: $plugin-manager:setup)",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "LOCAL_CATALOG_MISMATCH": {
+      "cause": "der Eintrag {entry} ({entry_display}) im Marketplace {path} nicht zum Plugin {name} ({display}) dieses Repositorys passt",
+      "fix": "Bitte passe Name, Anzeigename und Beschreibung dieses Eintrags im Marketplace-Repository an und erzeuge dessen Kataloge neu; ein Plugin-Repository besitzt den Katalog nie",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "LOCAL_PLUGIN_UNLISTED": {
+      "cause": "das Plugin {name} im Marketplace {path} nicht eingetragen ist",
+      "fix": "Bitte trage das Plugin in dieses Marketplace-Repository ein",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "MARKETPLACE_DISPLAY_MISSING": {
+      "cause": "der Anzeigename oder der Name des Inhabers in {path} fehlt oder leer ist",
+      "fix": "Bitte trage beide in dieser Datei ein",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "MARKETPLACE_ENTRY_TEXT": {
+      "cause": "ein Eintrag in {path} keinen Anzeigenamen oder keine Beschreibung hat",
+      "fix": "Bitte gib jedem Plugin beides als nicht leeren Text an",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "MANAGED_FILE_MISSING": {
+      "cause": "die verwaltete Datei {path} fehlt oder ein Link ist",
+      "fix": "Bitte hole die verwalteten Dateien zurück, indem du /plugin-manager:setup (in Codex: $plugin-manager:setup) aufrufst; lege sie nie von Hand an"
+    },
+    "MANAGED_FILE_CHANGED": {
+      "cause": "die verwaltete Datei {path} von der verwalteten Fassung abweicht",
+      "fix": "Bitte hole sie zurück, indem du /plugin-manager:setup (in Codex: $plugin-manager:setup) aufrufst; eine verwaltete Datei wird in einem Repository nie bearbeitet, eigene Anweisungen gehören in CUSTOM.AGENTS.md"
+    },
+    "AGENTS_READING_MISSING": {
+      "cause": "die Datei {path} nicht dazu auffordert, {named} zu lesen",
+      "fix": "Bitte hole die verwaltete Datei zurück, indem du /plugin-manager:setup (in Codex: $plugin-manager:setup) aufrufst"
+    },
+    "STANDARD_TEXT_COPIED": {
+      "cause": "die Datei {path} Text eines Standards kopiert („{line}“)",
+      "fix": "Bitte entferne den kopierten Text und verweise stattdessen auf den Standard"
+    },
+    "COMMAND_FILE_MISSING": {
+      "cause": "der Skill {skill_name} keine Befehlsdatei {path} hat",
+      "fix": "Bitte lege diese Datei an, denn ein Plugin mit mehreren Skills braucht für jeden Skill eine Befehlsdatei"
+    },
+    "FAILURE_LAYOUT_REBUILT": {
+      "cause": "die Datei {path} eine Fehlermeldung selbst aufbaut",
+      "fix": "Bitte entferne das und lass die eine gemeinsame Stelle das Layout der Fehlermeldungen aufbauen"
+    },
+    "FAILURE_RAISED_FREE": {
+      "cause": "ein Fehler als freier Text statt mit einem Code ausgelöst wird ({places})",
+      "fix": "Bitte gib entweder jedem einen Code mit Wortlaut in beiden Sprachen oder kennzeichne eine Stelle, die das eigene Skript abfängt, mit dem Kommentar „# caught here“"
+    },
+    "FAILURE_WORDING_MISSING": {
+      "cause": "diese Fehlercodes in den Meldungstexten keinen Wortlaut haben: {codes}, die in {path} stehen müssen",
+      "fix": "Bitte ergänze jeden Code mit seinem Wortlaut in den Meldungstexten beider Sprachen"
+    },
+    "MESSAGE_TEXTS_UNREADABLE": {
+      "cause": "die Meldungstexte in {path} fehlen oder sich nicht als Fehler mit Ursache und Lösung lesen lassen",
+      "fix": "Bitte stelle diese Datei im Format wieder her, das der Meldungsstandard beschreibt"
+    },
+    "MESSAGE_LAYOUT_OWN": {
+      "cause": "die Datei {path} ein eigenes Layout festlegt, das Layout aber verwaltet wird",
+      "fix": "Bitte entferne das Layout aus dieser Datei"
+    },
+    "FAILURE_CODE_LANGUAGE": {
+      "cause": "der Fehlercode {failure_code} in {folder} nicht in jeder Sprache formuliert ist",
+      "fix": "Bitte ergänze den fehlenden Wortlaut"
+    },
+    "FAILURE_CODE_PLACEHOLDERS": {
+      "cause": "der Fehlercode {failure_code} in den Sprachen von {folder} unterschiedliche Platzhalter hat",
+      "fix": "Bitte verwende in jeder Sprache dieselben Platzhalter"
+    },
+    "TEST_FOLDER_UNKNOWN": {
+      "cause": "der Ordner {path} kein Testordner des Standards ist",
+      "fix": "Bitte verschiebe die Tests in einen der Ordner unit, integration, contracts, behavior, native, fixtures oder support"
+    },
+    "TEST_INIT_MISSING": {
+      "cause": "der Ordner {path} Tests enthält, aber keine Datei __init__.py",
+      "fix": "Bitte lege in diesem Ordner eine leere Datei __init__.py an"
+    },
+    "SYNC_LIST_MISSING": {
+      "cause": "die Liste {path} der synchronisierten Dateien fehlt",
+      "fix": "Bitte erzeuge die Liste neu, indem du in einem Terminal im Repository-Ordner diesen Befehl ausführst",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "SYNC_ENTRY_INVALID": {
+      "cause": "die Liste {path} der synchronisierten Dateien den ungültigen Eintrag {entry} enthält",
+      "fix": "Bitte erzeuge die Liste neu, indem du in einem Terminal im Repository-Ordner diesen Befehl ausführst",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "SYNC_REMOVED_INVALID": {
+      "cause": "die Liste der entfernten Dateien in {path} ungültige oder doppelte Einträge enthält",
+      "fix": "Bitte korrigiere diese Liste von Hand; sie wird nie automatisch neu geschrieben",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "SYNC_LISTED_AND_REMOVED": {
+      "cause": "die Liste {path} der synchronisierten Dateien dieselbe Datei als synchronisiert und als entfernt nennt ({files})",
+      "fix": "Bitte entscheide von Hand, ob die Datei synchronisiert bleibt oder entfernt ist, und korrigiere die Liste",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "SYNC_FILE_LINK": {
+      "cause": "die synchronisierten Dateien zu {path} den Link {file} enthalten",
+      "fix": "Bitte ersetze den Link durch die echte Datei",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "SYNC_FILE_SPECIAL": {
+      "cause": "die synchronisierten Dateien zu {path} die Sonderdatei {file} enthalten, die weder eine normale Datei noch ein Ordner ist",
+      "fix": "Bitte ersetze sie entweder durch eine normale Datei oder entferne sie",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "SYNC_FILE_MISSING": {
+      "cause": "{path} die Datei {file} nennt, sie aber bei den synchronisierten Dateien fehlt",
+      "fix": "Bitte erzeuge die Liste neu, indem du in einem Terminal im Repository-Ordner diesen Befehl ausführst",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "SYNC_FILE_UNLISTED": {
+      "cause": "die Datei {file} bei den synchronisierten Dateien liegt, aber nicht in {path} steht",
+      "fix": "Bitte erzeuge die Liste neu, indem du in einem Terminal im Repository-Ordner diesen Befehl ausführst",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "SYNC_FILE_CHANGED": {
+      "cause": "der Inhalt der Datei {file} vom Stand in {path} abweicht",
+      "fix": "Bitte erzeuge die Liste neu, indem du in einem Terminal im Repository-Ordner diesen Befehl ausführst",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "SYNC_FILE_MODE": {
+      "cause": "die Ausführbarkeit der Datei {file} von der in {path} abweicht",
+      "fix": "Bitte erzeuge die Liste neu, indem du in einem Terminal im Repository-Ordner diesen Befehl ausführst",
+      "after": "Führe danach den Befehl erneut aus."
+    },
+    "SYNC_LIST_FORM": {
+      "cause": "die Liste {path} der synchronisierten Dateien nicht in der festgelegten Form vorliegt (sortiert, mit zwei Leerzeichen eingerückt, mit abschließendem Zeilenumbruch)",
+      "fix": "Bitte erzeuge die Liste neu, indem du in einem Terminal im Repository-Ordner diesen Befehl ausführst",
+      "after": "Führe danach den Befehl erneut aus."
+    }
+  },
+  "notices": {
+    "hashes_written": "Ich habe {path} geschrieben."
+  },
+  "findings": {
+    "docs_skill_page_unknown": "{name}: kein Skill des Plugins trägt diesen Namen",
+    "docs_former_page": "docs/{language}/{page}: Seite der früheren Struktur; entferne sie (nichts wird umgewandelt)",
+    "docs_page_missing": "{name}: Seite fehlt",
+    "docs_placeholders": "{name}: nicht ersetzte Platzhalter der Vorlage",
+    "docs_fence_unclosed": "{name}: nicht geschlossener Codeblock",
+    "docs_headings_generated": "{name}: die Überschriften müssen genau denen der erzeugten Seite entsprechen; rufe /plugin-manager:docs (in Codex: $plugin-manager:docs) auf",
+    "docs_skill_not_linked": "{name}: {skill} ist nicht mit seiner Seite skills/{skill}.md verlinkt",
+    "docs_headings_outline": "{name}: die Überschriften der Ebene zwei müssen der Gliederung in ihrer Reihenfolge entsprechen",
+    "docs_title_count": "{name}: erwartet wird genau ein Seitentitel",
+    "docs_machine_path": "{name}: rechnerspezifischer Pfad",
+    "docs_counterpart_missing": "{name}: Link auf die Seite der anderen Sprache fehlt",
+    "docs_link_escapes": "{name}: Link verlässt das Repository: {link}",
+    "docs_link_missing": "{name}: Linkziel fehlt: {link}",
+    "docs_anchor_missing": "{name}: Überschriften-Anker fehlt: {link}",
+    "docs_ignored_artifacts": "{name}: öffentlicher Link auf ignorierte Testergebnisse",
+    "docs_icon_missing": "assets/icon.png fehlt (das eine Icon des Plugins)",
+    "docs_icon_unreferenced": "{name}: das Icon assets/icon.png muss eingebunden sein",
+    "docs_next": "Rufe /plugin-manager:docs (in Codex: $plugin-manager:docs) auf, um die fehlenden Seiten anzulegen; die Texte schreibst du selbst.",
+    "docs_feature_missing": "{name}: bei Features fehlt der Eintrag ### :{skill}",
+    "docs_feature_unknown": "{name}: Features nennt {title}, das kein Skill des Plugins ist",
+    "docs_feature_link": "{name}: das Feature :{skill} braucht einen Link auf docs/{language}/skills/{skill}.md",
+    "docs_feature_empty": "{name}: das Feature :{skill} hat keine Erklärung",
+    "docs_feature_long": "{name}: die Erklärung von :{skill} hat {length} Zeichen, höchstens {limit}",
+    "docs_section_open": "{name}: „{heading}“ ist noch zu schreiben",
+    "docs_section_open_hint": "{name}: „{heading}“ ist noch zu schreiben: {hint}",
+    "docs_section_introduction": "Einleitung",
+    "docs_hint_intro": "was das Plugin ist und was du damit tun kannst, in wenigen Sätzen",
+    "docs_hint_quick": "wie du es installierst und startest, in wenigen Schritten",
+    "docs_hint_market_intro": "was der Marketplace bietet und wer ihn herausgibt, in wenigen Sätzen",
+    "docs_hint_plugin": "was das Plugin in ein bis zwei Sätzen tut, mit einem Link auf seine README",
+    "docs_hint_feature": "was der Skill für die Person tut, höchstens {limit} Zeichen",
+    "docs_hint_skill_0": "was der Skill tut, in einfachen Worten (steht in skills.md)",
+    "docs_hint_skill_1": "die Schritte in ihrer Reihenfolge",
+    "docs_hint_skill_2": "ein erfundenes Beispiel für einen Aufruf oder eine Bitte",
+    "docs_hint_skill_3": "welche Dateien und Daten der Skill liest und was er ändert",
+    "docs_entry_missing": "{name}: bei Plugins fehlt der Eintrag ### {title}",
+    "docs_entry_unlisted": "{name}: Plugins nennt {title}, das marketplace.json nicht aufführt",
+    "docs_entry_link": "{name}: der Eintrag {title} braucht einen Link auf die README des Plugins ({address})",
+    "structure_limitation": "Nur der Aufbau wurde geprüft; die Abnahme im Host und der Inhalt des entfernten Repositorys brauchen eigene Prüfungen."
+  }
+}

@@ -1,51 +1,53 @@
 #!/usr/bin/env python3
 """What the checks in scripts/verify/ share: reading repository files without following symlinks or running code. Managed by the plugin manager: do not edit."""
-import argparse
 import json
 from pathlib import Path
 import re
 import sys
 
 NAME = re.compile(r'[a-z0-9]+(?:-[a-z0-9]+)*')
+ACTIONS = ('verify',)  # the actions that run the checks
 
-def strict_json(text):
-    """Reject ambiguous or non-round-trippable JSON before planning writes."""
+def strict_json(text, path):
+    """Reject ambiguous or non-round-trippable JSON before planning writes; `path` names the file in the coded failure."""
     def unique(pairs):
         result = {}
         for key, value in pairs:
             if key in result:
-                raise ValueError('Duplicate JSON field: ' + key)
+                raise failure('FILE_AMBIGUOUS', path=str(path))
             result[key] = value
         return result
     def invalid_constant(value):
-        raise ValueError('Invalid JSON numeric constant: ' + value)
+        raise failure('FILE_AMBIGUOUS', path=str(path))
     def finite_number(value):
         import math
         from decimal import Decimal
         number = float(value)
-        if not math.isfinite(number):
-            raise ValueError('Invalid JSON numeric constant: ' + value)
-        if Decimal(value) != Decimal(str(number)):
-            raise ValueError('Unsupported JSON numeric precision: ' + value)
+        if not math.isfinite(number) or Decimal(value) != Decimal(str(number)):
+            raise failure('FILE_AMBIGUOUS', path=str(path))
         return number
-    return json.loads(text, object_pairs_hook=unique, parse_constant=invalid_constant, parse_float=finite_number)
+    try:
+        return json.loads(text, object_pairs_hook=unique, parse_constant=invalid_constant, parse_float=finite_number)
+    except json.JSONDecodeError as exc:
+        raise failure('FILE_FORMAT_UNSUPPORTED', path=str(path)) from exc
 
 
 def safe(root, relative):
     if not isinstance(relative, str) or Path(relative).is_absolute() or '..' in Path(relative).parts:
-        raise ValueError('Expected a repository-relative path')
+        raise failure('SOURCE_PATH_UNSAFE', path=str(relative))
     path = root
     for part in Path(relative).parts:
         path /= part
         if path.is_symlink():
-            raise ValueError('Symlink is not a verified source: ' + relative)
+            raise failure('SOURCE_PATH_UNSAFE', path=str(root / relative))
     return path
 
 
 def read(root, relative):
-    data = strict_json(safe(root, relative).read_text())
+    path = safe(root, relative)
+    data = strict_json(path.read_text(), path)
     if not isinstance(data, dict):
-        raise ValueError(relative + ' must contain a JSON object')
+        raise failure('FILE_FORMAT_UNSUPPORTED', path=str(path))
     return data
 
 
@@ -74,27 +76,98 @@ def skeleton_marker(text, python=False):
     return None
 
 
+def failure(code, **facts):
+    """A failure with a message code (messages.md); still a ValueError for callers that catch one. messages_base is on sys.path
+    when this runs: the importing script or run_command put it there."""
+    import messages_base
+    return type('Failure', (messages_base.Failure, ValueError), {})(code, **facts)
+
+
+class Problems(ValueError):
+    """Several coded failures of one check, found together: each becomes one finding (see `findings`)."""
+
+    def __init__(self, found):
+        super().__init__('; '.join(item.code for item in found))
+        self.failures = list(found)
+
+
 def kind_of(root, kind='auto'):
-    """The checked kind of the repository root; ambiguous or mismatching roots are refused."""
+    """The checked kind of the repository root; ambiguous or mismatching roots are refused with a coded failure, which
+    the command frame prints as the finished message: call it before a check that turns errors into findings."""
     if not root.is_dir():
-        raise ValueError('Repository directory does not exist')
+        raise failure('REPOSITORY_FOLDER_MISSING', path=str(root))
     has_plugin = (root/'plugin.json').is_file()
     has_marketplace = (root/'marketplace.json').is_file()
     if kind == 'auto':
         if has_plugin == has_marketplace:
-            raise ValueError('Cannot infer repository type; select --kind plugin or --kind marketplace and the exact repository root')
+            raise failure('KIND_NOT_CLEAR', path=str(root))
         return 'plugin' if has_plugin else 'marketplace'
     if kind == 'plugin' and not has_plugin:
-        raise ValueError('--kind plugin requires a plugin repository root containing plugin.json')
+        raise failure('KIND_NOT_PLUGIN', path=str(root))
     if kind == 'marketplace' and not has_marketplace:
-        raise ValueError('--kind marketplace requires a marketplace repository root containing marketplace.json')
+        raise failure('KIND_NOT_MARKETPLACE', path=str(root))
     return kind
 
 
-def outcome(check, source, run):
-    """One check as a result: what `run(root)` returns, or its findings."""
+def finding(error, texts, language='en'):
+    """The finding of a check for an error: its finished message in the message language when the texts are given (the
+    command frame gives them), a failure without a code as the message for a cause that is not known, without texts the
+    error as it is. A check only reads, so even then nothing was changed. `texts.action` is the action of the caller (--skill),
+    else verify."""
+    if texts is None:
+        return str(error)
+    import messages_base
+    if not hasattr(error, 'code'):
+        error = messages_base.Failure('UNKNOWN')
+    return messages_base.failure_message(texts, error, language, None, getattr(texts, 'action', 'verify'), changed='none')
+
+
+def findings(error, texts, language='en'):
+    """The findings of a check for an error: one for each failure of a `Problems`, else the one of `finding`."""
+    return [finding(item, texts, language) for item in getattr(error, 'failures', [error])]
+
+
+def outcome(check, source, run, texts, language='en'):
+    """One check as a result: what `run(root)` returns, or its findings (coded failures and files that cannot be read). Any
+    other error was not foreseen: it is no finding and reaches the command frame."""
+    import messages_base
     root = Path(source).expanduser().resolve()
     try:
         return dict(run(root) or {}, valid=True, check=check, source=str(root), target_code_executed=False)
-    except (ValueError, OSError, KeyError, TypeError, AttributeError, IndexError) as exc:
-        return {'valid': False, 'check': check, 'source': str(root), 'errors': [str(exc)], 'target_code_executed': False}
+    except (messages_base.Failure, Problems, OSError, UnicodeError) as exc:
+        return {'valid': False, 'check': check, 'source': str(root), 'errors': findings(exc, texts, language), 'target_code_executed': False}
+
+
+def run_command(entry_file, argv, configure, operate):
+    """The command frame of a check script: a bad call or an unforeseen failure ends as the finished message of the standard
+    (messages_base.run, exit 1); a check that finds problems stays a result with exit 1. `entry_file` is the `__file__` of the
+    entry script, which is the only place that reads it. The shared scripts lie beside this folder in the Manager's own
+    runtime (then the plugin of the skill is named in the message) and below the repository root in a repository's copy
+    (scripts/verify, no skill to call). `operate(args, language, out)` returns true when the check found problems; its
+    `language` is that of the call, else English, as in CI. A failure speaks the language of the call, else the one saved in
+    the checked repository, else English (`args.failure_language`). `--skill` names the action of the caller, else verify.
+    A failure of a check says that nothing was changed unless the script sets `args.changed`."""
+    folder = Path(entry_file).resolve().parent
+    own = (folder.parent / 'messages_base.py').is_file()
+    scripts = folder.parent if own else folder.parents[1] / 'skills/_shared/scripts'
+    if str(scripts) not in sys.path:
+        sys.path.insert(0, str(scripts))
+    import messages_base
+    plugin = messages_base.plugin_name_from(entry_file) if own else None
+    texts = messages_base.Texts(scripts.parent / 'messages')
+
+    argv = sys.argv[1:] if argv is None else argv
+    skill = next((argv[i + 1] for i, item in enumerate(argv[:-1]) if item == '--skill' and argv[i + 1] in ACTIONS), None)
+
+    def options(parser):
+        parser.add_argument('--skill', choices=ACTIONS)
+        configure(parser)
+
+    def body(args, language, out):
+        args.texts = texts  # the checks word a coded failure of the call as a finding
+        if skill:
+            texts.action = skill
+        args.failure_language, args.changed = language, 'none'
+        return operate(args, messages_base.pick_language(args.message_language), out)
+    return messages_base.run(skill or 'verify', argv, plugin, sys.stdout, sys.stderr, options, body, texts,
+                             saved_language=lambda args: messages_base.saved_language_in(args.source))

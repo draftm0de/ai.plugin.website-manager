@@ -6,6 +6,9 @@ options.
 
     ask(cli, prompt, schema)    no tools: an empty temporary folder and no stored session
     with HostRun(cli, plugin)   with tools: plugin copy and fresh project and data folders; turn(text) continues the session
+
+Commands of a run with tools cannot write to the temporary folders of the system; a Codex run gets one of its own.
+Claude Code also cannot read them, the home folder or other volumes.
 """
 import json
 import os
@@ -17,6 +20,10 @@ import sys
 import tempfile
 import uuid
 
+SHARED = Path(__file__).resolve().parents[2] / 'skills/_shared'
+sys.path.insert(0, str(SHARED / 'scripts'))
+import messages_base  # noqa: E402
+
 CLIS = ('claude', 'codex')
 CLAUDE_MINIMUM = (2, 1, 314)  # older versions silently ignore the settings that confine the file tools
 CLAUDE_TOOLS = ('Skill', 'Bash', 'Read', 'Write', 'Edit')
@@ -26,9 +33,14 @@ KEPT_ENVIRONMENT = ('PATH', 'HOME', 'USER', 'LOGNAME', 'SHELL', 'LANG', 'LC_ALL'
 NOT_COPIED = ('.git', '.local', '.tmp', '.env', '.env.*', 'node_modules', '__pycache__', '.venv', '.idea', '.DS_Store')
 
 
+def failure(kind, code, **facts):
+    """A failure with a message code that callers can still catch as `kind`. Nothing of the person was changed."""
+    return type('Failure', (messages_base.Failure, kind), {})(code, changed='none', **facts)
+
+
 def _check(cli):
     if cli not in CLIS:
-        raise ValueError('Unsupported CLI: ' + str(cli))
+        raise failure(ValueError, 'TEST_CLI_UNSUPPORTED', cli=str(cli))
 
 
 def _run(args, text, cwd, timeout, env=None):
@@ -58,9 +70,9 @@ def answer_command(cli, schema=None, schema_file=None, response=None):
 def ask(cli, prompt, schema=None, timeout=240):
     """One answer without tools. Returns code (124 on timeout), stdout, stderr and response (the last message Codex wrote)."""
     _check(cli)
-    with tempfile.TemporaryDirectory(prefix='fictional-model-') as directory:
-        work = Path(directory).resolve()
-        schema_file, response = work / 'schema.json', work / 'response.json'
+    with tempfile.TemporaryDirectory(prefix='fictional-model-') as directory, tempfile.TemporaryDirectory(prefix='fictional-schema-') as aside:
+        work = Path(directory).resolve()  # stays empty: the working folder of a call without tools
+        schema_file, response = Path(aside).resolve() / 'schema.json', Path(aside).resolve() / 'response.json'
         if schema:
             schema_file.write_text(json.dumps(schema))
         result = _run(answer_command(cli, schema, schema_file, response), prompt, work, timeout)
@@ -69,8 +81,9 @@ def ask(cli, prompt, schema=None, timeout=240):
 
 
 def claude_settings(root):
+    closed = ['~/', str(root.parent), '/private/tmp', '/Volumes']  # root.parent: the temporary folder of the system
     return {'sandbox': {'enabled': True, 'failIfUnavailable': True, 'allowUnsandboxedCommands': False,
-                        'filesystem': {'denyRead': ['~/'], 'allowRead': [str(root)]}},
+                        'filesystem': {'denyRead': closed, 'allowRead': [str(root)]}},
             'permissions': {'blockReadsOutsideWorkingDirectories': True, 'blockWritesOutsideWorkingDirectories': True}}
 
 
@@ -84,7 +97,8 @@ def host_command(cli, root, session, started):
                 '--disallowedTools', 'WebFetch', 'WebSearch', '--output-format', 'stream-json', '--verbose',
                 '--resume' if started else '--session-id', session]
     options = ['--json', '--skip-git-repo-check', '--ignore-user-config', '--ignore-rules', '-c', 'web_search="disabled"',
-               '-c', 'sandbox_mode="workspace-write"']
+               '-c', 'sandbox_mode="workspace-write"', '-c', 'sandbox_workspace_write.exclude_slash_tmp=true',
+               '-c', 'sandbox_workspace_write.writable_roots=' + json.dumps([str(root / 'data')])]
     for feature in CODEX_OFF:
         options += ['--disable', feature]
     if started:
@@ -109,7 +123,7 @@ class HostRun:
 
     def __enter__(self):
         if self.cli == 'claude' and _claude_version() < CLAUDE_MINIMUM:
-            raise RuntimeError('A run with tools needs Claude Code ' + '.'.join(map(str, CLAUDE_MINIMUM)) + ' or newer')
+            raise failure(RuntimeError, 'TEST_HOST_TOO_OLD', version='.'.join(map(str, CLAUDE_MINIMUM)))
         self._directory = tempfile.TemporaryDirectory(prefix='fictional-host-')
         try:
             self._prepare(Path(self._directory.name).resolve())
@@ -128,12 +142,13 @@ class HostRun:
             skipped = ignored(folder, names + files)
             names[:] = [name for name in names if name not in skipped]
             if any((Path(folder) / name).is_symlink() for name in names + [f for f in files if f not in skipped]):
-                raise ValueError('The plugin folder holds a link: ' + folder)
+                raise failure(ValueError, 'TEST_PLUGIN_LINK', path=folder)
         shutil.copytree(self.source, self.plugin, ignore=ignored)
         self.project.mkdir()
         self.data.mkdir()
         self.notices = ['The host keeps the session history of this run.']
         if self.cli == 'codex':
+            (root / 'tmp').mkdir()
             shutil.copytree(self.plugin / 'skills', self.project / '.agents/skills')
             self.notices += ['Reading is not restricted in a Codex run.', 'Personal Codex instructions and skills may be loaded.']
         elif (self.plugin / 'hooks').exists():
@@ -150,6 +165,8 @@ class HostRun:
         """One turn. Returns code (124 on timeout), stdout (the events of the host), stderr, session and notices."""
         env = {key: os.environ[key] for key in KEPT_ENVIRONMENT if key in os.environ}
         env['XDG_CONFIG_HOME'] = str(self.data)
+        if self.cli == 'codex':  # the sandbox closes /tmp; Claude Code brings its own temporary folder
+            env.update(TMPDIR=str(self.root / 'tmp'), TMPPREFIX=str(self.root / 'tmp/zsh'))
         result = _run(host_command(self.cli, self.root, self.session, self.started), text, self.project, self.timeout, env)
         if self.cli == 'codex' and not self.started:
             for line in result['stdout'].splitlines():
