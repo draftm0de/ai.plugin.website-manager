@@ -81,7 +81,9 @@ class ResolveTests(unittest.TestCase):
         with self.assertRaises(Failure) as ctx:
             sites.load(CONTEXT, Path(tempfile.mkdtemp()))
         self.assertEqual(ctx.exception.code, "SITE_LIST_MISSING")
-        text = website_messages.message(ctx.exception, "en", "website-manager", "preview")
+        text = website_messages.message(
+            CONTEXT.texts, ctx.exception, "en", "website-manager", "preview"
+        )
         self.assertIn("/website-manager:setup", text)
 
     def test_invalid_manifest_stops_before_any_selection(self):

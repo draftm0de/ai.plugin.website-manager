@@ -155,7 +155,7 @@ class DraftTests(unittest.TestCase):
         root = f.confirmed_project()
         drafted(root, label=False)
         with self.assertRaises(Failure) as stop:
-            flowstate.design_register(root, SITE, 1)
+            flowstate.design_register(CONTEXT.texts, root, SITE, 1)
         self.assertIn("data-demo-image", stop.exception.facts["detail"])
 
     def test_a_page_loads_only_pictures_stored_beside_it(self):
@@ -168,13 +168,13 @@ class DraftTests(unittest.TestCase):
         ):
             f.write_variants(root, 1, a=f.page_a(extra=extra), names=("A",))
             with self.assertRaises(Failure) as stop:
-                flowstate.design_register(root, SITE, 1)
+                flowstate.design_register(CONTEXT.texts, root, SITE, 1)
             self.assertIn("no image of the library", stop.exception.facts["detail"], extra)
 
     def test_a_registered_revision_keeps_its_pictures(self):
         root = f.confirmed_project()
         image = drafted(root)
-        flowstate.design_register(root, SITE, 1)
+        flowstate.design_register(CONTEXT.texts, root, SITE, 1)
         code, _, err, _ = run(root, "use", "--image", image, "--into", "1")
         self.assertEqual(code, 1)
         self.assertIn("Entwurfsrunde 1", err)
@@ -184,7 +184,7 @@ class DraftTests(unittest.TestCase):
     def test_building_copies_the_pictures_into_the_website_and_overwrites_nothing(self):
         root = f.confirmed_project()
         image = drafted(root)
-        flowstate.design_register(root, SITE, 1)
+        flowstate.design_register(CONTEXT.texts, root, SITE, 1)
         flowstate.design_approve(CONTEXT, root, SITE, 1, "A", "Revision 1 A bauen")
         target = root / "sites" / SITE / "public/design" / image
         target.parent.mkdir(parents=True)
@@ -233,7 +233,7 @@ class FontTests(unittest.TestCase):
         root, result = self.prepared()
         page = f.page_a().replace("<style>", "<style>" + result["style_rule"])
         f.write_variants(root, 1, a=page, names=("A",))
-        flowstate.design_register(root, SITE, 1)
+        flowstate.design_register(CONTEXT.texts, root, SITE, 1)
         flowstate.design_approve(CONTEXT, root, SITE, 1, "A", "Revision 1 A bauen")
         name = result["reference"].split("/")[1]
         self.assertEqual(

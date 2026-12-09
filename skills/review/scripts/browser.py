@@ -247,14 +247,14 @@ def evaluate(document, path, screenreader=False) -> dict:
             if not isinstance(url, str) or not url.startswith("/"):
                 raise Failure("BROWSER_PAGE_UNKNOWN", value=str(url))
             if set(page) - {"url", "views", "zoomed"}:
-                raise ValueError(
+                raise ValueError(  # caught here
                     f"unknown keys: {', '.join(sorted(set(page) - {'url', 'views', 'zoomed'}))}"
                 )
             for shown in page.get("views", []):
                 view, tab = _without_overlay(shown["view"]), shown.get("tab")
                 scheme = view["scheme"]
                 if scheme not in SCHEMES:
-                    raise ValueError("scheme")
+                    raise ValueError("scheme")  # caught here
                 if tab:
                     tab = dict(tab, steps=[s for s in tab["steps"] if _own(s.get("selector"))])
                 missed = []

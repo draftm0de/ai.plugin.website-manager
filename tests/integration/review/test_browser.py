@@ -10,6 +10,7 @@ from messages_base import Failure
 from site_common import project_layout
 
 from tests.support import review_helpers as h
+from tests.support.context import CONTEXT
 
 
 def view(**changes):
@@ -305,10 +306,10 @@ class Stored(h.AuditCase):
         summary = "\n".join(
             [
                 website_messages.browser_summary(
-                    "de", result["checked"], result["found"], result["unmeasured"]
+                    CONTEXT.texts, "de", result["checked"], result["found"], result["unmeasured"]
                 ),
                 *website_messages.browser_unchecked(
-                    "de", result["not_checked"], result["half"], result["unmeasured"]
+                    CONTEXT.texts, "de", result["not_checked"], result["half"], result["unmeasured"]
                 ),
             ]
         )
@@ -318,17 +319,19 @@ class Stored(h.AuditCase):
     def test_a_page_is_called_easy_to_read_only_when_every_text_was_measured(self):
         checked = {"contrast": ["/", "/404"], "keyboard": [], "zoom": []}
         nothing = {"contrast": 0, "keyboard": 0, "zoom": 0}
-        summary = website_messages.browser_summary("de", checked, nothing, ["/404 h1"])
+        summary = website_messages.browser_summary(
+            CONTEXT.texts, "de", checked, nothing, ["/404 h1"]
+        )
         self.assertIn("- Die Schrift ist gut lesbar (Startseite).", summary)
         self.assertNotIn("Nicht gefunden", summary)
         self.assertEqual(
-            website_messages.browser_unchecked("de", {}, {}, ["/404 h1"]),
+            website_messages.browser_unchecked(CONTEXT.texts, "de", {}, {}, ["/404 h1"]),
             [
                 "ob jede Schrift gut lesbar ist (nicht messbar auf: Seite \u201eNicht gefunden\u201c)"
             ],
         )
         summary = website_messages.browser_summary(
-            "de", dict(checked, contrast=["/404"]), nothing, ["/404 h1"]
+            CONTEXT.texts, "de", dict(checked, contrast=["/404"]), nothing, ["/404 h1"]
         )
         self.assertNotIn("gut lesbar (", summary)
         self.assertNotIn("nicht im Browser ansehen", summary)

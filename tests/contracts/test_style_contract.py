@@ -67,7 +67,7 @@ class StyleContract(unittest.TestCase):
             body = text(name)
             self.assertIn("`../_shared/flows/failure.md`", body, name)
             self.assertIn(
-                f"\n{FALLBACK} --skill {name} --language <operator language>\n", body, name
+                f"\n{FALLBACK} --skill {name} --message-language <operator language>\n", body, name
             )
             self.assertIn(f"  - 'Bash({FALLBACK} *)'", body.split("\n---", 1)[0], name)
         self.assertIn("Write it unchanged", FAILURE)
@@ -83,7 +83,7 @@ class StyleContract(unittest.TestCase):
                     str(SKILLS / "_shared/scripts/messages_base.py"),
                     "--skill",
                     name,
-                    "--language",
+                    "--message-language",
                     "de",
                 ],
                 capture_output=True,

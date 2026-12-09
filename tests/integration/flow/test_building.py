@@ -41,7 +41,7 @@ def hybrid_approved():
     flowstate.design_new(CONTEXT, root, SITE)
     folder = f.write_variants(root, 1, names=("A",))
     (folder / "A.detail.html").write_text(f.page_b())
-    flowstate.design_register(root, SITE, 1)
+    flowstate.design_register(CONTEXT.texts, root, SITE, 1)
     flowstate.design_approve(CONTEXT, root, SITE, 1, "A", "Revision 1 A bauen")
     return root
 

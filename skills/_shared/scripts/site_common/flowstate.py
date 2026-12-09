@@ -181,7 +181,10 @@ def _tracked():
 
 def _reason(failure) -> str:
     """The technical line of a failure, used where a state report lists problems."""
-    return failure.facts.get("detail") or website_messages.cause(failure, "en")
+    if failure.facts.get("detail"):
+        return failure.facts["detail"]
+    facts = ", ".join(f"{name}={value}" for name, value in failure.facts.items())
+    return f"{failure.code} ({facts})" if facts else failure.code
 
 
 def dumps(data) -> bytes:
@@ -1447,7 +1450,9 @@ def directions_check(context, root: Path, site: str, language: str = "en") -> di
             detail="the directions are not accepted:\n  " + "\n  ".join(problems),
         )
     write_atomic(
-        root, folder / "index.html", comparison_page(None, names, language).encode("utf-8")
+        root,
+        folder / "index.html",
+        comparison_page(context.texts, None, names, language).encode("utf-8"),
     )
     return {
         "state": "checked",
@@ -1924,12 +1929,10 @@ def _distinct(a, b) -> bool:
     return difflib.SequenceMatcher(None, a, b).ratio() <= 0.75
 
 
-def comparison_page(revision, names, language: str = "en", kinds=()) -> str:
+def comparison_page(texts, revision, names, language: str = "en", kinds=()) -> str:
     """The page beside which the drafts are compared; `revision` None means the three directions."""
     code = website_messages.pick_language(language)
-    words = {
-        key: value[0 if code == "de" else 1] for key, value in website_messages.COMPARISON.items()
-    }
+    words = website_messages.comparison(texts, language)
     title = words["directions"] if revision is None else words["revision"].format(n=revision)
     cells = "\n".join(
         f'<section><h2>{words["variant"]} {n}</h2><iframe src="{n}.html" title="{words["variant"]} {n}" loading="lazy"></iframe>'
@@ -1945,7 +1948,7 @@ def comparison_page(revision, names, language: str = "en", kinds=()) -> str:
     )
 
 
-def design_register(root: Path, site: str, revision: int, language: str = "en") -> dict:
+def design_register(texts, root: Path, site: str, revision: int, language: str = "en") -> dict:
     record = _require_writable(root, site)
     document, brief_sha = _require_confirmed_brief(root, site, record)
     folder = revision_dir(root, site, revision)
@@ -2045,7 +2048,7 @@ def design_register(root: Path, site: str, revision: int, language: str = "en") 
         write_atomic(
             root,
             folder / "index.html",
-            comparison_page(revision, names, language, kinds).encode("utf-8"),
+            comparison_page(texts, revision, names, language, kinds).encode("utf-8"),
         )
         done.append(folder / "index.html")
         variants = {

@@ -23,13 +23,6 @@ SITE_RE = re.compile(r"^[a-z0-9]+(?:[.-][a-z0-9]+)*$")
 LOCK = ".optimize.lock"
 
 
-class Conflict(Failure):
-    """The work list changed or is locked by someone else; nothing was overwritten (a deliberate stop)."""
-
-    def __init__(self, code, **facts):
-        super().__init__(code, stopped=True, **facts)
-
-
 def sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
@@ -113,7 +106,7 @@ class Lock:
         try:
             fd = os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
         except FileExistsError:
-            raise Conflict("WORKLIST_LOCKED", path=str(self.path))
+            raise Failure("WORKLIST_LOCKED", stopped=True, path=str(self.path))
         with os.fdopen(fd, "w") as handle:
             handle.write(f"pid={os.getpid()} time={time.strftime('%Y-%m-%dT%H:%M:%S%z')}\n")
         self.held = True
@@ -126,12 +119,13 @@ class Lock:
 
 
 def replace_worklist(root: Path, site: str, text: str, expected_sha):
-    """Atomically replace the work list; Conflict if its content is not the one the caller started from."""
+    """Atomically replace the work list; Failure (a deliberate stop) if its content is not the one the caller started from."""
     path = worklist_path(root, site)
     current, sha = read_worklist(root, site)
     if sha != expected_sha:
-        raise Conflict(
+        raise Failure(
             "WORKLIST_CHANGED",
+            stopped=True,
             path=str(path),
             detail=f"expected {str(expected_sha)[:12]}, found {str(sha)[:12]}",
         )

@@ -689,7 +689,15 @@ def do_browser(
 
 
 def do_report(
-    root: Path, component: dict, runs, browser_run=None, *, language="en", plugin="", paths=()
+    root: Path,
+    component: dict,
+    runs,
+    browser_run=None,
+    *,
+    texts,
+    language="en",
+    plugin="",
+    paths=(),
 ) -> dict:
     """The finished report of this call: the work list plus what the audit, apply and browser results say. Writes nothing."""
     root = root.resolve()
@@ -708,7 +716,9 @@ def do_report(
     try:
         return {
             "site": component["name"],
-            "report_text": run_report.render(language, state, list(runs), browser_run, plugin),
+            "report_text": run_report.render(
+                texts, language, state, list(runs), browser_run, plugin
+            ),
         }
     except (KeyError, TypeError, AttributeError) as error:
         raise problem from error
@@ -983,6 +993,7 @@ def run(context, args, language="en") -> dict:
             read_json(args.browser_run) if args.browser_run else None,
             language=language,
             plugin=context.plugin,
+            texts=context.texts,
             paths=[*args.run, *([args.browser_run] if args.browser_run else [])],
         )
     if args.command == "apply":
@@ -992,10 +1003,10 @@ def run(context, args, language="en") -> dict:
     return summarize(root, component)
 
 
-def _say_kept(failure, language):
+def _say_kept(texts, failure, language):
     kept = getattr(failure, "kept", None)
     if kept:
-        failure.facts["changed"] = website_messages.changed(kept[0], language, **kept[1])
+        failure.facts["changed"] = website_messages.changed(texts, kept[0], language, **kept[1])
 
 
 def main(argv=None, out=None, err=None, *, context) -> int:
@@ -1005,7 +1016,7 @@ def main(argv=None, out=None, err=None, *, context) -> int:
         try:
             result = run(context, args, language)
         except Failure as failure:
-            _say_kept(failure, language)
+            _say_kept(context.texts, failure, language)
             raise
         except Ask:
             raise
@@ -1013,7 +1024,7 @@ def main(argv=None, out=None, err=None, *, context) -> int:
             kept = getattr(error, "kept", ("unsure", {}))
             raise Failure(
                 "FILE_OPERATION_FAILED",
-                changed=website_messages.changed(kept[0], language, **kept[1]),
+                changed=website_messages.changed(context.texts, kept[0], language, **kept[1]),
                 more=str(error),
             ) from error
         if (
@@ -1023,10 +1034,11 @@ def main(argv=None, out=None, err=None, *, context) -> int:
             return EXIT_OK
         if "on_request" in result:  # the screen reader check did not run in this call (R38)
             result["hint"] = website_messages.screenreader_hint(
-                language, context.plugin, result["site"]
+                context.texts, language, context.plugin, result["site"]
             )
         if "not_checked" in result:  # what the browser part of the answer says, word for word (R38)
             result["summary"] = website_messages.browser_summary(
+                context.texts,
                 language,
                 result["checked"],
                 result["found"],
@@ -1035,17 +1047,25 @@ def main(argv=None, out=None, err=None, *, context) -> int:
                 result["half"],
             )
             result["unchecked"] = website_messages.browser_unchecked(
-                language, result["not_checked"], result["half"], result["unmeasured"]
+                context.texts, language, result["not_checked"], result["half"], result["unmeasured"]
             )
         failure = result.pop("failure", None)
         if failure:
-            _say_kept(failure, language)
+            _say_kept(context.texts, failure, language)
             result["message"] = website_messages.message(
-                failure, language, context.plugin, "review"
+                context.texts, failure, language, context.plugin, "review"
             )
         stream.write(sites.as_json(result) + "\n")
         return result.get("exit_code", EXIT_OK)
 
     return website_messages.run_command(
-        "review", argv, context.plugin, configure, body, out or sys.stdout, err or sys.stderr, Ask
+        context.texts,
+        "review",
+        argv,
+        context.plugin,
+        configure,
+        body,
+        out or sys.stdout,
+        err or sys.stderr,
+        Ask,
     )

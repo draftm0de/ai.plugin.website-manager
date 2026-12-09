@@ -8,6 +8,7 @@ import findings
 import run_report
 
 from tests.support import review_helpers as h
+from tests.support.context import CONTEXT
 
 
 class Wording(unittest.TestCase):
@@ -113,7 +114,12 @@ class Report(h.AuditCase):
             "criterion": "seo.title-too-long",
         }
         text = run_report.render(
-            "de", state, [{"site": "fx.test", "new": [], "done": [done]}], None, "website-manager"
+            CONTEXT.texts,
+            "de",
+            state,
+            [{"site": "fx.test", "new": [], "done": [done]}],
+            None,
+            "website-manager",
         )
         self.assertIn("(zugesagt, noch nicht fertig)", text)
         self.assertIn("1 Vorschlag/Vorschläge hast du früher abgelehnt", text)
@@ -129,18 +135,24 @@ class Report(h.AuditCase):
         run = self.audit()
         state = self.state()
         self.assertIn(
-            "Shall we go through", run_report.render("en", state, [run], None, "website-manager")
+            "Shall we go through",
+            run_report.render(CONTEXT.texts, "en", state, [run], None, "website-manager"),
         )
         self.assertNotIn(
             "Shall we go through",
             run_report.render(
-                "en", state, [dict(run, rechecked=["ED-001"])], None, "website-manager"
+                CONTEXT.texts,
+                "en",
+                state,
+                [dict(run, rechecked=["ED-001"])],
+                None,
+                "website-manager",
             ),
         )
         self.decide([f["id"] for f in state["findings"]], "deferred")
         self.assertNotIn(
             "Shall we go through",
-            run_report.render("en", self.state(), [run], None, "website-manager"),
+            run_report.render(CONTEXT.texts, "en", self.state(), [run], None, "website-manager"),
         )
 
     def test_the_report_says_the_texts_were_read_only_when_the_audit_got_the_list(self):
@@ -159,6 +171,7 @@ class Report(h.AuditCase):
         self.assertNotIn("Texte habe ich gelesen", text)
         self.assertNotRegex(self.cli("report", "--run", str(run))[1], "(?i)legal|privacy")
         done = run_report.render(
+            CONTEXT.texts,
             "de",
             self.state(),
             [dict(json.loads(run.read_text()), rechecked=["ED-001"])],
@@ -189,7 +202,9 @@ class Report(h.AuditCase):
             if f["family"] == "editorial"
         ]
         self.assertEqual(sorted(editorial), [(False, "proposed"), (True, "wont-do")])
-        text = run_report.render("de", self.state(), [{"site": "fx.test"}], None, "website-manager")
+        text = run_report.render(
+            CONTEXT.texts, "de", self.state(), [{"site": "fx.test"}], None, "website-manager"
+        )
         self.assertIn("- **Telefonnummer fehlt**", text)
         self.assertIn("**Vorschl\u00e4ge \u2013 du entscheidest**\n- **Telefonnummer fehlt**", text)
         seen = {
@@ -198,12 +213,14 @@ class Report(h.AuditCase):
         }
         self.assertIn(
             "**Was ich nicht gepr\u00fcft habe**\n- ob deine Angaben wahr sind\n- ob Schrift auf Bildern lesbar ist, Bildbeschreibungen passen und sich die Seite gut anf\u00fchlt\n- ob jede Schrift gut lesbar ist (nicht messbar auf: Startseite)\n\n",
-            run_report.render("de", self.state(), [{"site": "fx.test"}], seen, "website-manager"),
+            run_report.render(
+                CONTEXT.texts, "de", self.state(), [{"site": "fx.test"}], seen, "website-manager"
+            ),
         )
         read = [{"site": "fx.test", "texts_read": True}]
         self.assertIn(
             "Fehler habe ich keine gefunden.",
-            run_report.render("de", self.state(), read, None, "website-manager"),
+            run_report.render(CONTEXT.texts, "de", self.state(), read, None, "website-manager"),
         )
         spelling = {
             "id": "ED-902",
@@ -217,7 +234,8 @@ class Report(h.AuditCase):
         state = self.state()
         state["findings"].append(spelling)
         self.assertNotIn(
-            "keine gefunden", run_report.render("de", state, read, None, "website-manager")
+            "keine gefunden",
+            run_report.render(CONTEXT.texts, "de", state, read, None, "website-manager"),
         )
         self.assertNotIn("\u00d6ffnungszeiten", text)
 
@@ -239,7 +257,7 @@ class Report(h.AuditCase):
             "texts_read": True,
             "placeholders": audit.placeholders(self.tmp, "."),
         }
-        text = run_report.render("de", state, [run], None, "website-manager")
+        text = run_report.render(CONTEXT.texts, "de", state, [run], None, "website-manager")
         self.assertIn("Ein Punkt ist noch offen.", text)
         self.assertIn("**Offen**\n\nAuf der Startseite fehlen noch:\n- E-Mail-Adresse\n\n", text)
         self.assertNotIn("offene Angabe", text)
@@ -250,7 +268,7 @@ class Report(h.AuditCase):
             {"page": "/404", "text": "Telefon"},
         ]
         self.assertEqual(
-            run_report.missing(two, "de"),
+            run_report.missing(CONTEXT.texts, two, "de"),
             [
                 "Auf der Startseite fehlen noch:\n- Name\n- Adresse der Praxis\n- offene Angabe",
                 "Auf der Seite \u201eNicht gefunden\u201c fehlen noch:\n- Telefon",
@@ -267,7 +285,9 @@ class Report(h.AuditCase):
         }
         self.assertIn(
             "- E-Mail-Adresse\n\nAu\u00dferdem:\n- **Einleitung",
-            run_report.render("de", dict(state, findings=[point]), [run], None, "website-manager"),
+            run_report.render(
+                CONTEXT.texts, "de", dict(state, findings=[point]), [run], None, "website-manager"
+            ),
         )
         self.assertIn("Fehler habe ich keine gefunden.", text)
         self.assertTrue(
@@ -283,7 +303,7 @@ class Report(h.AuditCase):
             "proposal": {"summary": "K\u00fcrzen"},
         }
         text = run_report.render(
-            "de", dict(state, findings=[other]), [run], None, "website-manager"
+            CONTEXT.texts, "de", dict(state, findings=[other]), [run], None, "website-manager"
         )
         self.assertTrue(
             text.endswith("**Wollen wir den offenen Punkt durchgehen?**")
@@ -293,7 +313,12 @@ class Report(h.AuditCase):
         self.assertNotIn(
             "Welche dieser Angaben",
             run_report.render(
-                "de", state, [dict(run, rechecked=["ED-001"])], None, "website-manager"
+                CONTEXT.texts,
+                "de",
+                state,
+                [dict(run, rechecked=["ED-001"])],
+                None,
+                "website-manager",
             ),
         )
 
@@ -309,7 +334,7 @@ class Report(h.AuditCase):
             proposal={"summary": findings.catalog_entry("seo.no-domain")[5]},
         )
         only = run_report.render(
-            "de", dict(state, findings=[point]), [run], None, "website-manager"
+            CONTEXT.texts, "de", dict(state, findings=[point]), [run], None, "website-manager"
         )
         self.assertTrue(
             only.endswith("Hast du noch keine, kannst du das offen lassen."), only[-200:]
@@ -326,7 +351,12 @@ class Report(h.AuditCase):
             proposal={"summary": "K\u00fcrzen"},
         )
         both = run_report.render(
-            "de", dict(state, findings=[point, other]), [run], None, "website-manager"
+            CONTEXT.texts,
+            "de",
+            dict(state, findings=[point, other]),
+            [run],
+            None,
+            "website-manager",
         )
         self.assertTrue(both.endswith("**Wollen wir die offenen Punkte durchgehen?**"), both[-200:])
         self.assertNotIn("Wie lautet", both)

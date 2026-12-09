@@ -1,5 +1,6 @@
 import io
 import json
+import shutil
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from unittest import mock
@@ -11,7 +12,7 @@ from tests.support.context import CONTEXT
 from tests.support.message_output import without_detail
 
 
-def call(root, *argv, context=None):
+def call(root, *argv, context=CONTEXT):
     out = io.StringIO()
     with redirect_stdout(out), redirect_stderr(out):
         code = preview.main(["--root", str(root), *argv], context=context)
@@ -208,6 +209,7 @@ class StaticSiteTests(unittest.TestCase):
         incomplete = dataclasses.replace(CONTEXT, root=plugin)
         incomplete.schema.parent.mkdir(parents=True)
         incomplete.schema.write_bytes(CONTEXT.schema.read_bytes())
+        shutil.copytree(CONTEXT.texts.folder, incomplete.texts.folder)  # the texts stay readable
         code, out = call(root, context=incomplete)
         self.assertEqual(code, 1)
         self.assertIn("the plugin installation is incomplete", out)

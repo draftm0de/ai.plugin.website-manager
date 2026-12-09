@@ -65,5 +65,5 @@ A stop of the helper carries the finished message: write it unchanged; `code` an
 Read and follow `../_shared/flows/failure.md` (Codex: the same call with the absolute script path). Without a message from a script:
 
 ```
-python3 -B "${CLAUDE_SKILL_DIR}/../_shared/scripts/messages_base.py" --skill implement --language <operator language>
+python3 -B "${CLAUDE_SKILL_DIR}/../_shared/scripts/messages_base.py" --skill implement --message-language <operator language>
 ```

@@ -375,7 +375,7 @@ def _sentence(text) -> str:
     return text if text.endswith((".", "!", "?", "\u201c")) else text + "."
 
 
-def _item(f: dict, language: str, new: set) -> str:
+def _item(texts, f: dict, language: str, new: set) -> str:
     """One point: what it is, what to do, and its state; no ID, file name or technical value."""
     code = website_messages.pick_language(language)
     t = TEXT[code]
@@ -387,7 +387,9 @@ def _item(f: dict, language: str, new: set) -> str:
         if proposal["summary"] != fx.catalog_entry(f["criterion"])[5]:  # drafted for this site
             todo = proposal["summary"]
     if f["location"] != fx.GLOBAL:
-        what = t["where"].format(what=what, page=website_messages.page_name(code, f["location"]))
+        what = t["where"].format(
+            what=what, page=website_messages.page_name(texts, code, f["location"])
+        )
     words = [_sentence(todo)]
     if proposal.get("proposed"):
         words.append(t["draft"].format(text=" ".join(proposal["proposed"].split())))
@@ -399,7 +401,7 @@ def done_title(f: dict, language: str) -> str:
     return f["title"] if f["family"] == "editorial" else plain(f["criterion"], language)[0]
 
 
-def missing(marked: list, language: str) -> list:
+def missing(texts, marked: list, language: str) -> list:
     """One block per page: what is still missing there, each fact once and without the words that only mark it."""
     code = website_messages.pick_language(language)
     pages = {}
@@ -410,7 +412,7 @@ def missing(marked: list, language: str) -> list:
         "\n".join(
             [
                 MISSING[0 if code == "de" else 1].format(
-                    page=website_messages.page_name(code, page)
+                    page=website_messages.page_name(texts, code, page)
                 ),
                 *(f"- {name}" for name in names),
             ]
@@ -437,7 +439,7 @@ def external_block(found: dict, language: str) -> str:
     return "\n".join(lines)
 
 
-def render(language: str, state: dict, runs: list, browser_run, plugin: str) -> str:
+def render(texts, language: str, state: dict, runs: list, browser_run, plugin: str) -> str:
     """`runs`: the audit or apply results of this call; `browser_run`: the result of `audit.py browser`, or None."""
     code = website_messages.pick_language(language)
     t = TEXT[code]
@@ -449,7 +451,7 @@ def render(language: str, state: dict, runs: list, browser_run, plugin: str) -> 
     status = (state["last_run"] or {}).get("status")
     nth = 0 if code == "de" else 1
     marked = next((run["placeholders"] for run in reversed(runs) if "placeholders" in run), [])
-    open_facts = missing(marked, code)
+    open_facts = missing(texts, marked, code)
     count = len(now) + sum(block.count("\n") for block in open_facts)
     verdict = (
         t[status]
@@ -467,7 +469,7 @@ def render(language: str, state: dict, runs: list, browser_run, plugin: str) -> 
     ideas = [
         f for f in now if f["criterion"] == "editorial.missing"
     ]  # judgement the person may simply turn down
-    points = [_item(f, code, new) for f in now if f not in ideas]
+    points = [_item(texts, f, code, new) for f in now if f not in ideas]
     if open_facts:
         blocks += [t["open"], *open_facts]
         if points:
@@ -475,9 +477,9 @@ def render(language: str, state: dict, runs: list, browser_run, plugin: str) -> 
     elif points:
         blocks.append("\n".join([t["open"], *points]))
     if ideas:
-        blocks.append("\n".join([SUGGESTIONS[nth], *(_item(f, code, new) for f in ideas)]))
+        blocks.append("\n".join([SUGGESTIONS[nth], *(_item(texts, f, code, new) for f in ideas)]))
     if later:
-        blocks.append("\n".join([t["later"], *(_item(f, code, new) for f in later)]))
+        blocks.append("\n".join([t["later"], *(_item(texts, f, code, new) for f in later)]))
     still = {f["id"] for f in findings}
     done = {f["id"]: f for run in everything for f in run.get("done", []) if f["id"] not in still}
     if done:
@@ -511,7 +513,7 @@ def render(language: str, state: dict, runs: list, browser_run, plugin: str) -> 
     ]
     blocks.append("\n".join([head, *(f"- {p}" for p in unchecked)]))
     if unheard:
-        blocks.append(website_messages.screenreader_hint(language, plugin, state["site"]))
+        blocks.append(website_messages.screenreader_hint(texts, language, plugin, state["site"]))
     # the answer ends here and the choice comes in the next one; not again right after implementing
     undecided = [f for f in findings if f["status"] == "proposed"]
     facts_only = all(f["criterion"] in FACT for f in undecided)

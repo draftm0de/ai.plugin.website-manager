@@ -6,6 +6,7 @@ import run_report
 import thirdparty
 
 from tests.support import review_helpers as h
+from tests.support.context import CONTEXT
 
 PAGE = """<!doctype html><link rel="stylesheet" href="https://fonts.googleapis.com/css?family=X">
 <link rel="canonical" href="https://other.example/"><a href="https://link.example/">link</a>
@@ -56,7 +57,12 @@ class ExternalTests(h.AuditCase):
         self.audit()
         found = {"loads": [{"kind": "map", "provider": "Google"}], "stores": ["storage"]}
         text = run_report.render(
-            "de", self.state(), [{"site": "fx.test", "external": found}], None, "website-manager"
+            CONTEXT.texts,
+            "de",
+            self.state(),
+            [{"site": "fx.test", "external": found}],
+            None,
+            "website-manager",
         )
         for needle in (
             "**Speichern und fremde Anbieter**",
@@ -67,6 +73,7 @@ class ExternalTests(h.AuditCase):
         ):
             self.assertIn(needle, text)
         text = run_report.render(
+            CONTEXT.texts,
             "de",
             self.state(),
             [{"site": "fx.test", "external": {"loads": [], "stores": []}}],
@@ -77,7 +84,9 @@ class ExternalTests(h.AuditCase):
         self.assertNotIn("Cookie-Banner", text)
         self.assertNotIn(
             "fremde Anbieter",
-            run_report.render("de", self.state(), [{"site": "fx.test"}], None, "website-manager"),
+            run_report.render(
+                CONTEXT.texts, "de", self.state(), [{"site": "fx.test"}], None, "website-manager"
+            ),
         )
 
 

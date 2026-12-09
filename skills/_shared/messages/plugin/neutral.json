@@ -1,3 +1,31 @@
 {
-  "commands": {}
+  "commands": {
+    "PREVIEW_NEEDS_INSTALL": [
+      "npm install"
+    ],
+    "EDIT_NEEDS_PACKAGES": [
+      "cd {site} && npm ci"
+    ],
+    "EDIT_NEEDS_LOCKFILE": [
+      "cd {site} && npm install"
+    ],
+    "SETUP_TOOLS_MAC": [
+      "brew install node"
+    ],
+    "SETUP_TOOLS_WINDOWS": [
+      "winget install OpenJS.NodeJS.LTS"
+    ],
+    "AUDIT_NEEDS_PACKAGES": [
+      "npm ci"
+    ],
+    "AUDIT_NEEDS_LOCKFILE": [
+      "npm install"
+    ],
+    "AUDIT_BUILD_FAILED": [
+      "npm run build"
+    ],
+    "AUDIT_CHECK_INCOMPLETE": [
+      "npm run {script}"
+    ]
+  }
 }

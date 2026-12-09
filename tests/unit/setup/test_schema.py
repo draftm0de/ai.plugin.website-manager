@@ -4,6 +4,7 @@ from pathlib import Path
 
 import manifest
 import validate
+from messages_base import Failure
 from site_common import schema
 
 from tests.support import setup_paths as helpers
@@ -69,8 +70,9 @@ class SchemaTests(unittest.TestCase):
         self.assertTrue(schema.validate(bad(port=True), SCHEMA))
 
     def test_unknown_schema_keyword_is_an_error(self):
-        with self.assertRaises(ValueError):
+        with self.assertRaises(Failure) as raised:
             schema.validate({}, {"type": "object", "oneOf": []})
+        self.assertEqual(raised.exception.code, "PLUGIN_RULES_UNSUPPORTED")
 
     def test_schema_types_match_types_json(self):
         enum = SCHEMA["$defs"]["component"]["properties"]["type"]["enum"]

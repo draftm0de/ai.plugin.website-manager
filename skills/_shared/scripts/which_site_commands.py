@@ -68,7 +68,9 @@ def body(context, args, language, out):
         out.write(sites.as_json(run(context, args)) + "\n")
     except Failure as failure:
         if args.written:
-            failure.facts["changed"] = changed("page_written", language, path=args.written)
+            failure.facts["changed"] = changed(
+                context.texts, "page_written", language, path=args.written
+            )
         raise
 
 
@@ -83,6 +85,7 @@ def caller(argv) -> str:
 def main(argv=None, out=None, err=None, *, context) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     return run_command(
+        context.texts,
         caller(argv),
         argv,
         context.plugin,

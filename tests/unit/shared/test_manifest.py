@@ -57,8 +57,9 @@ class SchemaTests(unittest.TestCase):
 
     def test_bool_is_not_integer_and_unknown_keyword_is_an_error(self):
         self.assertTrue(schema.validate(changed(port=True), SCHEMA))
-        with self.assertRaises(ValueError):
+        with self.assertRaises(Failure) as raised:
             schema.validate({}, {"type": "object", "oneOf": []})
+        self.assertEqual(raised.exception.code, "PLUGIN_RULES_UNSUPPORTED")
 
     def test_only_astro_static_is_supported(self):
         self.assertEqual(

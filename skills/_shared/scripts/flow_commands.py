@@ -120,7 +120,9 @@ def with_blocker(context, root: Path, report: dict, language, skill) -> dict:
     if failure:
         report.update(
             code=failure.code,
-            message=website_messages.message(failure, language, context.plugin, skill),
+            message=website_messages.message(
+                context.texts, failure, language, context.plugin, skill
+            ),
         )
     return report
 
@@ -192,7 +194,7 @@ def run(context, args, language="en", skill=SKILLS[0]) -> dict:
     if args.command == "design-new":
         return flowstate.design_new(context, root, site, args.feedback)
     if args.command == "design-register":
-        return flowstate.design_register(root, site, args.revision, language)
+        return flowstate.design_register(context.texts, root, site, args.revision, language)
     if args.command == "design-feedback":
         return flowstate.design_feedback(root, site, args.text)
     if args.command == "design-approve":
@@ -236,7 +238,7 @@ def main(argv=None, out=None, err=None, *, context) -> int:
         def written(error):
             done = getattr(error, "written", None)
             return (
-                website_messages.changed("written", language, paths=", ".join(done))
+                website_messages.changed(context.texts, "written", language, paths=", ".join(done))
                 if done
                 else None
             )
@@ -247,7 +249,9 @@ def main(argv=None, out=None, err=None, *, context) -> int:
             report = {
                 "state": "stop",
                 "code": failure.code,
-                "message": website_messages.message(failure, language, plugin, skill),
+                "message": website_messages.message(
+                    context.texts, failure, language, plugin, skill
+                ),
             }
             if failure.facts.get("detail") or failure.facts.get("more"):
                 report["detail"] = failure.facts.get("detail") or failure.facts["more"]
@@ -256,7 +260,7 @@ def main(argv=None, out=None, err=None, *, context) -> int:
         try:
             return answer(run(context, args, language, skill), EXIT_OK)
         except Ask as question:
-            text = website_messages.question(question.code, language, question.facts)
+            text = website_messages.question(context.texts, question.code, language, question.facts)
             return answer({"state": "ask", "question": text, "options": question.options}, EXIT_ASK)
         except Failure as failure:
             return stopped(failure)
@@ -264,15 +268,18 @@ def main(argv=None, out=None, err=None, *, context) -> int:
             return stopped(
                 Failure(
                     "FILE_OPERATION_FAILED",
-                    changed=written(error) or website_messages.changed("unsure", language),
+                    changed=written(error)
+                    or website_messages.changed(context.texts, "unsure", language),
                     detail=str(error),
                 )
             )
         except Exception as error:  # an unexpected error of an operation that writes
             raise Failure(
-                "UNKNOWN", changed=written(error) or website_messages.changed("unsure", language)
+                "UNKNOWN",
+                changed=written(error)
+                or website_messages.changed(context.texts, "unsure", language),
             ) from error
 
     return website_messages.run_command(
-        skill, argv, plugin, configure, body, out or sys.stdout, err or sys.stderr
+        context.texts, skill, argv, plugin, configure, body, out or sys.stdout, err or sys.stderr
     )

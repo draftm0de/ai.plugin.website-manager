@@ -140,7 +140,7 @@ class Concurrency(h.AuditCase):
         before = self.stored()
         lock = self.state_dir() / store.LOCK
         lock.write_text("pid=1")
-        with self.assertRaises(store.Conflict) as ctx:
+        with self.assertRaises(Failure) as ctx:
             self.audit(minutes=1)
         self.assertEqual(
             (ctx.exception.code, ctx.exception.facts["path"]),
@@ -148,7 +148,7 @@ class Concurrency(h.AuditCase):
         )
         self.assertEqual(self.stored(), before)
         self.assertEqual(lock.read_text(), "pid=1")
-        with self.assertRaises(store.Conflict):
+        with self.assertRaises(Failure):
             self.decide(["SEO-001"], "approved")
 
     def test_decision_made_while_the_audit_ran_is_merged_not_overwritten(self):
@@ -174,7 +174,7 @@ class Concurrency(h.AuditCase):
         def meddle():
             self.decide(["SEO-001"], "deferred")
 
-        with self.assertRaises(store.Conflict):
+        with self.assertRaises(Failure):
             audit.do_audit(
                 self.root,
                 h.COMPONENT,
@@ -192,7 +192,7 @@ class Concurrency(h.AuditCase):
         def meddle():
             self.optimize_file().write_text(marker)
 
-        with self.assertRaises(store.Conflict) as ctx:
+        with self.assertRaises(Failure) as ctx:
             audit.do_audit(
                 self.root,
                 h.COMPONENT,

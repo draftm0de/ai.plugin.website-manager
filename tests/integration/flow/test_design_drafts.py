@@ -162,16 +162,18 @@ class SampleTextTests(unittest.TestCase):
             root, 1, a=f.page_a().replace("<p data-sample-text>Beispieltext</p>", ""), names=("A",)
         )
         with self.assertRaises(Failure) as stop:
-            flowstate.design_register(root, SITE, 1)
+            flowstate.design_register(CONTEXT.texts, root, SITE, 1)
         self.assertIn("data-sample-text", stop.exception.facts["detail"])
         f.write_variants(root, 1, names=("A",))
-        self.assertEqual(flowstate.design_register(root, SITE, 1)["state"], "registered")
+        self.assertEqual(
+            flowstate.design_register(CONTEXT.texts, root, SITE, 1)["state"], "registered"
+        )
 
 
 class ComparisonPageTests(unittest.TestCase):
     def test_the_comparison_page_speaks_the_operator_language(self):
-        german = flowstate.comparison_page(1, ["A"], "de")
-        english = flowstate.comparison_page(None, ["A"], "en")
+        german = flowstate.comparison_page(CONTEXT.texts, 1, ["A"], "de")
+        english = flowstate.comparison_page(CONTEXT.texts, None, ["A"], "en")
         self.assertIn('lang="de"', german)
         self.assertIn("Entwurfsvergleich", german)
         self.assertIn('lang="en"', english)
@@ -258,20 +260,20 @@ class PagePlanTests(unittest.TestCase):
     def test_each_kind_of_page_needs_one_template_with_the_same_rules(self):
         root, folder = self.hybrid()
         with self.assertRaises(Failure) as missing:
-            flowstate.design_register(root, SITE, 1)
+            flowstate.design_register(CONTEXT.texts, root, SITE, 1)
         self.assertIn("A.detail.html is missing", missing.exception.facts["detail"])
         (folder / "A.detail.html").write_text(f.page_a(extra="<script></script>"))
         with self.assertRaises(Failure) as broken:
-            flowstate.design_register(root, SITE, 1)
+            flowstate.design_register(CONTEXT.texts, root, SITE, 1)
         self.assertIn("<script>", broken.exception.facts["detail"])
         (folder / "A.detail.html").write_text(f.page_b())
-        flowstate.design_register(root, SITE, 1)
+        flowstate.design_register(CONTEXT.texts, root, SITE, 1)
         self.assertIn('href="A.detail.html"', (folder / "index.html").read_text())
 
     def test_a_template_is_part_of_the_registered_revision(self):
         root, folder = self.hybrid()
         (folder / "A.detail.html").write_text(f.page_b())
-        flowstate.design_register(root, SITE, 1)
+        flowstate.design_register(CONTEXT.texts, root, SITE, 1)
         self.assertEqual(status(root)["design"]["state"], "variants")
         (folder / "A.detail.html").write_text(f.page_b(extra="<p>neu</p>"))
         self.assertEqual(status(root)["design"]["state"], "damaged")

@@ -6,6 +6,8 @@ import subprocess
 import sys
 from unittest import mock
 
+from messages_base import Failure
+
 from tests.support import review_helpers as h
 from tests.support.context import CONTEXT
 from tests.support.message_output import without_detail
@@ -162,7 +164,7 @@ class MessageTests(h.AuditCase):
         import store
 
         with mock.patch.object(
-            store.Lock, "__enter__", side_effect=store.Conflict("WORKLIST_LOCKED", path="x")
+            store.Lock, "__enter__", side_effect=Failure("WORKLIST_LOCKED", stopped=True, path="x")
         ):
             code, _, err = self.run_main("audit")
         self.assertEqual(code, 1, err)

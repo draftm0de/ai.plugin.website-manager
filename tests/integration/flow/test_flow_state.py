@@ -151,7 +151,7 @@ class DesignTests(unittest.TestCase):
         site_before = h.sub(h.snapshot(root), "sites")
         self.assertEqual(flowstate.design_new(CONTEXT, root, SITE)["state"], "created")
         f.write_variants(root, 1)
-        result = flowstate.design_register(root, SITE, 1)
+        result = flowstate.design_register(CONTEXT.texts, root, SITE, 1)
         self.assertEqual((result["state"], result["variants"]), ("registered", ["A", "B"]))
         self.assertEqual(
             h.sub(h.snapshot(root), "sites"), site_before
@@ -183,7 +183,7 @@ class DesignTests(unittest.TestCase):
             root, 1, a=f.page_a(), b=f.page_a(primary="#2f6f5e").replace("#f6f8f5", "#102030")
         )
         with self.assertRaises(Failure) as same:
-            flowstate.design_register(root, SITE, 1)
+            flowstate.design_register(CONTEXT.texts, root, SITE, 1)
         self.assertIn("same page structure", same.exception.facts["detail"])
         self.assertEqual(status(root)["design"]["state"], "missing")
 
@@ -191,7 +191,7 @@ class DesignTests(unittest.TestCase):
         root = f.confirmed_project()
         flowstate.design_new(CONTEXT, root, SITE)
         f.write_variants(root, 1, names=("A",))
-        self.assertEqual(flowstate.design_register(root, SITE, 1)["variants"], ["A"])
+        self.assertEqual(flowstate.design_register(CONTEXT.texts, root, SITE, 1)["variants"], ["A"])
         self.assertEqual(status(root)["next_step"], "design-choose")
 
     def test_prototype_content_rules(self):
@@ -221,12 +221,14 @@ class DesignTests(unittest.TestCase):
         for name, page in cases.items():
             f.write_variants(root, 1, a=page)
             with self.assertRaises(Failure, msg=name):
-                flowstate.design_register(root, SITE, 1)
+                flowstate.design_register(CONTEXT.texts, root, SITE, 1)
         ok = f.page_a(
             extra="<section><h2>Preise</h2><p data-open-fact>Preis pro Stunde: offene Angabe</p></section>"
         )
         f.write_variants(root, 1, a=ok)
-        self.assertEqual(flowstate.design_register(root, SITE, 1)["state"], "registered")
+        self.assertEqual(
+            flowstate.design_register(CONTEXT.texts, root, SITE, 1)["state"], "registered"
+        )
 
     def test_feedback_loop_creates_new_revisions_and_keeps_old_ones(self):
         root = f.with_variants()
@@ -242,7 +244,7 @@ class DesignTests(unittest.TestCase):
             flowstate.design_new(CONTEXT, root, SITE, "Navigation heller")["revision"], 2
         )
         f.write_variants(root, 2, a=f.page_a(), b=f.page_b(extra="<aside><p>heller</p></aside>"))
-        flowstate.design_register(root, SITE, 2)
+        flowstate.design_register(CONTEXT.texts, root, SITE, 2)
         derived = status(root)
         self.assertEqual(
             (derived["design"]["latest"], derived["design"]["revisions"], derived["next_step"]),
@@ -252,7 +254,9 @@ class DesignTests(unittest.TestCase):
 
     def test_repeated_registration_and_resume_do_not_duplicate(self):
         root = f.with_variants()
-        self.assertEqual(flowstate.design_register(root, SITE, 1)["state"], "unchanged")
+        self.assertEqual(
+            flowstate.design_register(CONTEXT.texts, root, SITE, 1)["state"], "unchanged"
+        )
         self.assertEqual(len(status(root)["design"]["variants"]), 2)
         flowstate.design_feedback(root, SITE, "mehr Weißraum")
         first = flowstate.design_new(CONTEXT, root, SITE)
@@ -269,7 +273,7 @@ class DesignTests(unittest.TestCase):
         with self.assertRaises(Failure):
             flowstate.design_approve(CONTEXT, root, SITE, 1, "A", "ja")
         with self.assertRaises(Failure):
-            flowstate.design_register(root, SITE, 1)
+            flowstate.design_register(CONTEXT.texts, root, SITE, 1)
 
 
 class ApprovalAndImplementationTests(unittest.TestCase):
@@ -302,7 +306,7 @@ class ApprovalAndImplementationTests(unittest.TestCase):
         flowstate.design_feedback(root, SITE, "doch noch eine Änderung")
         flowstate.design_new(CONTEXT, root, SITE)
         f.write_variants(root, 2, b=f.page_b(extra="<aside><p>neu</p></aside>"))
-        flowstate.design_register(root, SITE, 2)
+        flowstate.design_register(CONTEXT.texts, root, SITE, 2)
         derived = status(root)
         self.assertTrue(
             derived["design"]["approval"]["stale"]

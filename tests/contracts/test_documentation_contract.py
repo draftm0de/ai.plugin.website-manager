@@ -9,8 +9,11 @@ import hashlib
 import importlib.util
 import json
 import re
+import sys
 import unittest
 from pathlib import Path
+
+from tests.support.context import CONTEXT
 
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs"
@@ -52,7 +55,11 @@ def verify_docs():
         "verify_docs", ROOT / "scripts" / "verify" / "docs.py"
     )
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    sys.path.insert(0, str(ROOT / "scripts" / "verify"))  # the check imports its sibling `common`
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.path.pop(0)
     return module
 
 
@@ -127,7 +134,7 @@ class Metadata(unittest.TestCase):
         ):
             self.assertFalse((ROOT / catalog).exists(), catalog)
 
-    def test_documentation_manifest_uses_only_the_current_format_with_existing_relative_sources(
+    def test_documentation_manifest_uses_only_the_current_format(
         self,
     ):
         data = json.loads(read("docs/documentation.json"))
@@ -135,8 +142,6 @@ class Metadata(unittest.TestCase):
             set(data),
             {
                 "schema_version",
-                "extra_sources",
-                "open_questions",
                 "documentation",
                 "marketplace_url",
             },
@@ -146,11 +151,6 @@ class Metadata(unittest.TestCase):
             data["documentation"], {"languages": ["de", "en"], "default_language": "de"}
         )
         self.assertEqual(data["marketplace_url"], "https://github.com/draftm0de/ai.plugins")
-        sources = data["extra_sources"]
-        self.assertEqual(len(sources), len(set(sources)))
-        for rel in sources:
-            self.assertFalse(Path(rel).is_absolute() or ".." in Path(rel).parts, rel)
-            self.assertTrue((ROOT / rel).exists(), rel)
 
 
 class UserDocumentation(unittest.TestCase):
@@ -171,7 +171,7 @@ class UserDocumentation(unittest.TestCase):
             )
 
     def test_the_documentation_check_of_the_manager_reports_nothing(self):
-        self.assertEqual(verify_docs().check(ROOT)["warnings"], [])
+        self.assertEqual(verify_docs().check(ROOT, texts=CONTEXT.texts)["warnings"], [])
 
     def test_paired_pages_carry_the_same_structure_commands_and_links(self):
         pairs = [("README.md", "README.en.md")] + [

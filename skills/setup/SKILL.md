@@ -88,5 +88,5 @@ The quality block of the reference template: binding rules (`rules/accessibility
 Read and follow `../_shared/flows/failure.md` (Codex: the same call with the absolute script path). Without a message from a script:
 
 ```
-python3 -B "${CLAUDE_SKILL_DIR}/../_shared/scripts/messages_base.py" --skill setup --language <operator language>
+python3 -B "${CLAUDE_SKILL_DIR}/../_shared/scripts/messages_base.py" --skill setup --message-language <operator language>
 ```

@@ -101,7 +101,7 @@ def ensure_state_dir(context, root: Path) -> Path:
     try:
         base.parent.mkdir(parents=True, exist_ok=True)
     except OSError as error:
-        raise UnsafeState(f"cannot prepare {base.parent}: {error}", base.parent)
+        raise UnsafeState(f"cannot prepare {base.parent}: {error}", base.parent)  # caught here
     path = base / project_hash(root)
     for d in (base, path):
         try:
@@ -109,7 +109,7 @@ def ensure_state_dir(context, root: Path) -> Path:
         except FileExistsError:
             pass
         except OSError as error:
-            raise UnsafeState(f"cannot create state directory {d}: {error}", d)
+            raise UnsafeState(f"cannot create state directory {d}: {error}", d)  # caught here
         st = os.lstat(d)
         if (
             stat.S_ISLNK(st.st_mode)
@@ -117,7 +117,7 @@ def ensure_state_dir(context, root: Path) -> Path:
             or not _is_mine(st)
             or st.st_mode & 0o022
         ):
-            raise UnsafeState(
+            raise UnsafeState(  # caught here
                 f"state directory {d} is a symlink, not a directory, not owned by this user or writable by others; left untouched",
                 d,
             )
@@ -126,7 +126,7 @@ def ensure_state_dir(context, root: Path) -> Path:
 
 def _check_name(site: str) -> None:
     if not site or Path(site).name != site or site in (".", ".."):
-        raise UnsafeState(f"site name {site!r} is not usable as a file name", site)
+        raise UnsafeState(f"site name {site!r} is not usable as a file name", site)  # caught here
 
 
 def record_file(context, root: Path, site: str) -> Path:
@@ -159,7 +159,7 @@ def check_state_area(path: Path) -> None:
             or not _is_mine(st)
             or st.st_mode & 0o022
         ):
-            raise UnsafeState(
+            raise UnsafeState(  # caught here
                 f"state directory {directory} is a symlink, not a directory, not owned by this user or writable by others; "
                 "nothing in it was read, changed, removed or used as evidence",
                 directory,
@@ -171,7 +171,7 @@ def check_target(path: Path) -> None:
     check_state_area(path)
     st = _lstat(path)
     if st is not None and (not stat.S_ISREG(st.st_mode) or not _is_mine(st)):
-        raise UnsafeState(
+        raise UnsafeState(  # caught here
             f"{path} exists and is a symlink, a non-regular file or not ours; left untouched", path
         )
 
@@ -182,14 +182,14 @@ def read_record(path: Path):
     if st is None:
         return None
     if not stat.S_ISREG(st.st_mode) or not _is_mine(st):
-        raise UnsafeState(
+        raise UnsafeState(  # caught here
             f"{path} exists and is a symlink, a non-regular file or not ours; not read, not followed",
             path,
         )
     try:
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
     except OSError as error:
-        raise UnsafeState(f"{path} cannot be opened safely: {error}", path)
+        raise UnsafeState(f"{path} cannot be opened safely: {error}", path)  # caught here
     with os.fdopen(fd, "r", encoding="utf-8", errors="replace") as handle:
         try:
             data = json.loads(handle.read(1_000_000))
@@ -297,22 +297,22 @@ def _run_tool(argv):
             argv, capture_output=True, text=True, timeout=10, env={**os.environ, "LC_ALL": "C"}
         )
     except FileNotFoundError as error:
-        raise EvidenceError(argv[0], "missing", str(error))
+        raise EvidenceError(argv[0], "missing", str(error))  # caught here
     except PermissionError as error:
-        raise EvidenceError(argv[0], "denied", str(error))
+        raise EvidenceError(argv[0], "denied", str(error))  # caught here
     except subprocess.TimeoutExpired:
-        raise EvidenceError(argv[0], "failed", "timed out after 10 s")
+        raise EvidenceError(argv[0], "failed", "timed out after 10 s")  # caught here
     except OSError as error:
-        raise EvidenceError(argv[0], "failed", str(error))
+        raise EvidenceError(argv[0], "failed", str(error))  # caught here
     denied = re.search(r"permission|not permitted|denied", done.stderr, re.I)
     if done.returncode not in (0, 1):
-        raise EvidenceError(
+        raise EvidenceError(  # caught here
             argv[0],
             "denied" if denied else "failed",
             f"exit {done.returncode}: {done.stderr.strip()[:200]}",
         )
     if done.returncode == 1 and not done.stdout.strip() and denied:
-        raise EvidenceError(argv[0], "denied", done.stderr.strip()[:200])
+        raise EvidenceError(argv[0], "denied", done.stderr.strip()[:200])  # caught here
     return done
 
 
@@ -334,7 +334,7 @@ def proc_info(pid):
     try:
         return {"pid": pid, "start": start, "pgid": int(pgid), "command": command}
     except ValueError:
-        raise EvidenceError("ps", "failed", f"unparsable process group {pgid!r}")
+        raise EvidenceError("ps", "failed", f"unparsable process group {pgid!r}")  # caught here
 
 
 def port_listeners(port: int):
@@ -347,12 +347,12 @@ def probe_os_evidence() -> None:
     """Before a start/status/stop: ps must see this very process and lsof must see a listening socket of this process."""
     me = proc_info(os.getpid())
     if me is None:
-        raise EvidenceError("ps", "failed", "cannot see its own process")
+        raise EvidenceError("ps", "failed", "cannot see its own process")  # caught here
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         probe.listen(1)
         if os.getpid() not in port_listeners(probe.getsockname()[1]):
-            raise EvidenceError(
+            raise EvidenceError(  # caught here
                 "lsof",
                 "failed",
                 "cannot see a listening socket of its own process (blocked or restricted?)",
@@ -574,7 +574,7 @@ def terminate_own(popen) -> dict:
                     return {"result": "stopped", "how": "only-zombies-left", "detail": detail}
             except EvidenceError as error:
                 detail.append(f"cannot confirm with ps: {error}")
-    except Exception as error:  # cleanup must never raise
+    except Exception as error:  # cleanup never fails the call
         detail.append(f"cleanup error: {error!r}")
     return {
         "result": "incomplete",
@@ -723,7 +723,9 @@ def cmd_start(context, root, component, args):
                 "PREVIEW_PORT_BUSY",
                 value=component["port"],
                 changed=website_messages.changed(
-                    "launch_written" if args.launch_written else "not_started", args.language
+                    context.texts,
+                    "launch_written" if args.launch_written else "not_started",
+                    args.language,
                 ),
             ),
             detail=f"port {component['port']} is in use by a process this skill did not start; nothing was signalled or adopted. "
@@ -762,7 +764,9 @@ def cmd_start(context, root, component, args):
                     "PREVIEW_NOT_STARTED",
                     command=command[0],
                     changed=website_messages.changed(
-                        "launch_written" if args.launch_written else "not_started", args.language
+                        context.texts,
+                        "launch_written" if args.launch_written else "not_started",
+                        args.language,
                     ),
                 ),
             )
@@ -786,6 +790,7 @@ def cmd_start(context, root, component, args):
         if info is None:
             if popen.poll() is not None:
                 return _after_start(
+                    context.texts,
                     component,
                     root,
                     popen,
@@ -797,7 +802,7 @@ def cmd_start(context, root, component, args):
                     {"exit_code": popen.returncode, "log_tail": log_tail(lfile)},
                     args.language,
                 )
-            raise EvidenceError(
+            raise EvidenceError(  # caught here
                 "ps",
                 "failed",
                 f"the started process {popen.pid} is alive but could not be identified",
@@ -827,7 +832,7 @@ def cmd_start(context, root, component, args):
             ctx["step"] = "final verification"
             final = verify(root, component, rec)
             if final["verdict"] != "ours" or not final["attributed"]:
-                raise EvidenceError(
+                raise EvidenceError(  # caught here
                     "lsof",
                     "failed",
                     f"final verification did not confirm the instance: {final['reason']}",
@@ -841,7 +846,7 @@ def cmd_start(context, root, component, args):
                 "PREVIEW_TIMEOUT",
                 site=component["name"],
                 value=f"{args.timeout:g}",
-                changed=website_messages.changed("still_running", args.language),
+                changed=website_messages.changed(context.texts, "still_running", args.language),
             )
             return _base(
                 component,
@@ -855,10 +860,21 @@ def cmd_start(context, root, component, args):
                 **_evidence(rec, verify(root, component, rec)),
             )
         return _after_start(
-            component, root, popen, lfile, rfile, ctx, state, url, extra, args.language
+            context.texts,
+            component,
+            root,
+            popen,
+            lfile,
+            rfile,
+            ctx,
+            state,
+            url,
+            extra,
+            args.language,
         )
     except BaseException as error:
         out = _after_start(
+            context.texts,
             component,
             root,
             popen,
@@ -886,7 +902,7 @@ def _describe(error) -> dict:
     return {"type": type(error).__name__, "detail": str(error)}
 
 
-def _after_start(component, root, popen, lfile, rfile, ctx, state, url, extra, language):
+def _after_start(texts, component, root, popen, lfile, rfile, ctx, state, url, extra, language):
     """End the instance this call started and report truthfully what is left. A process WAS started."""
     cleanup = terminate_own(popen)
     info = ctx.get("info") or {}
@@ -912,7 +928,7 @@ def _after_start(component, root, popen, lfile, rfile, ctx, state, url, extra, l
             f"did not complete.{because} The instance was ended again ({cleanup['how']}); no process of this start remains."
         )
         failure = extra.get("failure") or _state_failure(component, state, extra)
-        failure.facts["changed"] = website_messages.changed("started_ended", language)
+        failure.facts["changed"] = website_messages.changed(texts, "started_ended", language)
         extra = {**extra, "failure": failure}
         if state != "failed-after-start":
             return _base(component, root, state, **{"url": url, "detail": detail, **extra, **facts})
@@ -933,7 +949,7 @@ def _after_start(component, root, popen, lfile, rfile, ctx, state, url, extra, l
     failure = Failure(
         "PREVIEW_START_FAILED",
         site=component["name"],
-        changed=website_messages.changed("started_open", language, pid=popen.pid),
+        changed=website_messages.changed(texts, "started_open", language, pid=popen.pid),
     )
     return _base(
         component,
@@ -1060,7 +1076,7 @@ def cmd_stop(context, root, component, args):
             failure=Failure(
                 "PREVIEW_STOP_FAILED",
                 value=component["port"],
-                changed=website_messages.changed("stop_sent", args.language),
+                changed=website_messages.changed(context.texts, "stop_sent", args.language),
             ),
             **_evidence(record, check),
         )
@@ -1322,7 +1338,7 @@ def run(context, args) -> dict:
     components = sites.load(context, root)
     result = sites.resolve(components, root, args.site, args.cwd, args.last)
     if args.verb not in ("start", "inspect") and result["confirm"]:
-        raise Ask(
+        raise Ask(  # caught here
             "SITE_CONFIRM_LAST_STOP" if args.verb == "stop" else "SITE_CONFIRM_LAST_STATUS",
             [{"name": result["component"]["name"]}],
             site=result["component"]["name"],
@@ -1361,12 +1377,16 @@ def run(context, args) -> dict:
     failure = out.pop("failure", None)
     if failure:
         if getattr(args, "launch_written", False) and "changed" not in failure.facts:
-            failure.facts["changed"] = website_messages.changed("launch_written", args.language)
+            failure.facts["changed"] = website_messages.changed(
+                context.texts, "launch_written", args.language
+            )
         if out["state"] == "port-conflict":  # stopped on purpose: the other program is left alone
             failure.facts["stopped"] = True
     if out["state"] in FAILURES:  # every failure state carries its finished message (R7)
         out["code"] = failure.code
-        out["message"] = website_messages.message(failure, args.language, context.plugin, "preview")
+        out["message"] = website_messages.message(
+            context.texts, failure, args.language, context.plugin, "preview"
+        )
     return out
 
 
@@ -1402,7 +1422,7 @@ def main(argv=None, out=None, err=None, *, context) -> int:
         except Failure as failure:
             if getattr(args, "launch_written", False):
                 failure.facts.setdefault(
-                    "changed", website_messages.changed("launch_written", language)
+                    "changed", website_messages.changed(context.texts, "launch_written", language)
                 )
             raise
         except (
@@ -1410,12 +1430,20 @@ def main(argv=None, out=None, err=None, *, context) -> int:
         ) as error:  # start and stop write and signal: whether anything changed is not known
             raise Failure(
                 "FILE_OPERATION_FAILED",
-                changed=website_messages.changed("unsure", language),
+                changed=website_messages.changed(context.texts, "unsure", language),
                 more=str(error),
             ) from error
         stream.write(sites.as_json(result) + "\n")
         return EXIT_STOP if result["state"] in FAILURES else EXIT_OK
 
     return website_messages.run_command(
-        "preview", argv, context.plugin, configure, body, out or sys.stdout, err or sys.stderr, Ask
+        context.texts,
+        "preview",
+        argv,
+        context.plugin,
+        configure,
+        body,
+        out or sys.stdout,
+        err or sys.stderr,
+        Ask,
     )

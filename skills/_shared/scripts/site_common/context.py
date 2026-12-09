@@ -9,7 +9,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from messages_base import Failure, plugin_name_from
+from messages_base import Failure, Texts, plugin_name_from
 
 STATE_VARIABLE = "WEBSITE_MANAGER_STATE_DIR"  # overrides the state folder of `preview` (R10)
 
@@ -23,6 +23,11 @@ class Context:
     @property
     def schema(self) -> Path:
         return self.root / "skills" / "_shared" / "resources" / "website.schema.json"
+
+    @property
+    def texts(self) -> Texts:
+        """The message texts of the plugin (docs/standards/messages.md)."""
+        return Texts(self.root / "skills" / "_shared" / "messages")
 
     @property
     def fonts(self) -> Path:

@@ -158,20 +158,21 @@ def tree_hash(folder: Path) -> str:
 
 
 def check_rel_dir(value, label) -> str:
-    def invalid(why):
-        return Failure("SITES_DIR_INVALID", value=value, detail=f"{label} {why}")
-
+    why = None
     if not isinstance(value, str) or not value:
-        raise invalid("must be a relative folder path inside the repository")
-    if value.startswith("/") or "\\" in value or re.match(r"^[A-Za-z]:", value):
-        raise invalid("is an absolute path; it must be relative to the repository root")
-    for part in value.split("/"):
-        if part in ("", ".", ".."):
-            raise invalid(
-                f"contains '{part or 'an empty segment'}'; no '..' or empty segments allowed"
-            )
-        if not SEGMENT_RE.match(part):
-            raise invalid("contains characters outside A-Z a-z 0-9 . _ -")
+        why = "must be a relative folder path inside the repository"
+    elif value.startswith("/") or "\\" in value or re.match(r"^[A-Za-z]:", value):
+        why = "is an absolute path; it must be relative to the repository root"
+    else:
+        for part in value.split("/"):
+            if part in ("", ".", ".."):
+                why = f"contains '{part or 'an empty segment'}'; no '..' or empty segments allowed"
+            elif not SEGMENT_RE.match(part):
+                why = "contains characters outside A-Z a-z 0-9 . _ -"
+            if why:
+                break
+    if why:
+        raise Failure("SITES_DIR_INVALID", value=value, detail=f"{label} {why}")
     return value
 
 
@@ -679,7 +680,7 @@ def _plan_set_domain(opts, plan):
     config = validate.load_config(opts.context.templates("setup"))
     site = validate.check_site_id(opts.site)
     if not opts.domain:
-        raise Ask("ASK_DOMAIN")
+        raise Ask("ASK_DOMAIN")  # caught here
     domain = validate.check_domain(opts.domain)
     root = check_root(opts.root)
     project_layout.require_current_layout(root)
@@ -1132,11 +1133,12 @@ def _result(operation, domain, state, plan=None, **extra):
 def _report(result, plan_or_opts, failures):
     """Add the codes, the causes (data) and the finished message of the first failure to a refusal result."""
     language, plugin = plan_or_opts.language, plan_or_opts.context.plugin
+    texts = plan_or_opts.context.texts
     if result["state"] == "conflict":  # setup stops on purpose to keep what is there
         failures[0].facts["stopped"] = True
     result["codes"] = [f.code for f in failures]
-    result["problems"] = [website_messages.cause(f, language, plugin) for f in failures]
-    result["message"] = website_messages.message(failures[0], language, plugin, "setup")
+    result["problems"] = [website_messages.cause(texts, f, language, plugin) for f in failures]
+    result["message"] = website_messages.message(texts, failures[0], language, plugin, "setup")
     details = [
         f.facts.get("detail") or f.facts["more"]
         for f in failures
@@ -1155,7 +1157,9 @@ def _problem_result(plan, state):
     )  # the problems that decide the state come first
     if state == "needs-input":
         question = ordered[0][1]
-        result["ask"] = website_messages.question(question.code, plan.language, question.facts)
+        result["ask"] = website_messages.question(
+            plan.context.texts, question.code, plan.language, question.facts
+        )
         result["codes"], result["problems"] = [question.code], [result["ask"]]
         return result
     return _report(result, plan, [problem for _, problem in ordered])
@@ -1179,7 +1183,7 @@ def _write_failure(plan, outcome):
     failure = Failure(
         "WRITE_FAILED",
         site=plan.site,
-        changed=website_messages.changed(key, plan.language, paths=paths),
+        changed=website_messages.changed(plan.context.texts, key, plan.language, paths=paths),
         detail=outcome["error"],
     )
     return _report(result, plan, [failure])
@@ -1232,7 +1236,7 @@ def _attach_build(result, outcome, success_state, plan, site_dir):
         facts = {
             "site": result["site"],
             "path": str(site_dir),
-            "changed": website_messages.changed(kept, plan.language),
+            "changed": website_messages.changed(plan.context.texts, kept, plan.language),
         }
         if not outcome["steps"][step]["ran"]:
             failure = Failure(

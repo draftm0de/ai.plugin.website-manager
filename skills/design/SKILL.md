@@ -84,5 +84,5 @@ python3 -B "${CLAUDE_SKILL_DIR}/../_shared/scripts/image_assets.py" font --site 
 Read and follow `../_shared/flows/failure.md` (Codex: the same call with the absolute script path). Without a message from a script:
 
 ```
-python3 -B "${CLAUDE_SKILL_DIR}/../_shared/scripts/messages_base.py" --skill design --language <operator language>
+python3 -B "${CLAUDE_SKILL_DIR}/../_shared/scripts/messages_base.py" --skill design --message-language <operator language>
 ```

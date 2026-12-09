@@ -91,5 +91,5 @@ Short and plain; the JSON and all evidence stay internal.
 Read and follow `../_shared/flows/failure.md` (Codex: the same call with the absolute script path). Without a message from a script:
 
 ```
-python3 -B "${CLAUDE_SKILL_DIR}/../_shared/scripts/messages_base.py" --skill preview --language <operator language>
+python3 -B "${CLAUDE_SKILL_DIR}/../_shared/scripts/messages_base.py" --skill preview --message-language <operator language>
 ```

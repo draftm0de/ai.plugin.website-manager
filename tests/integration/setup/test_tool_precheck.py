@@ -7,6 +7,7 @@ import website_messages
 from messages_base import Failure
 
 from tests.support import setup_helpers as h
+from tests.support.context import CONTEXT
 
 
 class Without(h.FakeRunner):
@@ -59,7 +60,7 @@ class ToolPrecheck(unittest.TestCase):
             self.assertEqual(caught.exception.code, code)
             for language in ("de", "en"):
                 text = website_messages.message(
-                    caught.exception, language, "website-manager", "setup"
+                    CONTEXT.texts, caught.exception, language, "website-manager", "setup"
                 )
                 self.assertIn("22.23.4", text)
                 self.assertIn("https://nodejs.org", text)

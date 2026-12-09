@@ -142,11 +142,11 @@ class IsolatedCopy(h.AuditCase):
         self.assertIn("site_common", out)
         self.assertEqual(tree_snapshot(self.root).get(".project/sites"), None)
 
-    def test_python_without_dash_B_would_write_bytecode_into_the_copy_which_is_why_the_call_form_requires_it(
+    def test_the_entry_file_keeps_the_copy_free_of_bytecode_even_without_dash_B(
         self,
     ):
         self.call("show", "--root", str(self.root), flags=("-I",))
-        self.assertTrue(
+        self.assertFalse(
             list(self.copy.rglob("__pycache__")),
-            "expected bytecode without -B; if this fails the -B requirement may be relaxed",
+            "the entry file switches bytecode off before it imports anything",
         )

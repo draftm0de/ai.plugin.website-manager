@@ -58,14 +58,11 @@ class IsolatedCopyTests(unittest.TestCase):
         run(self.entry, "nope", "--root", str(self.project))
         self.assertEqual(P.tree_snapshot(self.copy_root), before)
 
-    def test_bytecode_suppression_flag_is_what_keeps_the_copy_clean(self):
-        """Without -B Python would write __pycache__ into the installed plugin: the invocation convention requires -B."""
+    def test_the_entry_file_keeps_the_copy_free_of_bytecode_even_without_dash_B(self):
+        """The entry file switches bytecode off before it imports anything, so no __pycache__ is written into the installed plugin."""
         run(self.entry, "first", "--root", str(self.project), flags=("-I",))
         written = [k for k in P.tree_snapshot(self.copy_root) if "__pycache__" in k]
-        self.assertTrue(
-            written,
-            "expected bytecode without -B; if this fails the convention text may be relaxed",
-        )
+        self.assertFalse(written, "the entry file switches bytecode off before it imports anything")
 
     def test_project_is_not_written_to(self):
         before = P.tree_snapshot(self.project)

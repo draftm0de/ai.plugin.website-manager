@@ -7,6 +7,8 @@ An unknown keyword in the schema is an error, so the schema cannot silently stop
 
 import re
 
+from messages_base import Failure
+
 
 class Problem(str):
     """One violation: the technical line plus what kind it is (type, unknown, version, missing, taken, value), the name of
@@ -51,14 +53,17 @@ def _type_ok(value, name):
         return isinstance(value, str)
     if name == "integer":
         return isinstance(value, int) and not isinstance(value, bool)
-    raise ValueError(f"unsupported type '{name}' in schema")
+    raise Failure("PLUGIN_RULES_UNSUPPORTED", detail=f"unsupported type '{name}' in schema")
 
 
 def validate(instance, schema, root=None, path="$") -> list:
     root = root or schema
     unknown = set(schema) - KNOWN
     if unknown:
-        raise ValueError(f"unsupported schema keywords at {path}: {sorted(unknown)}")
+        raise Failure(
+            "PLUGIN_RULES_UNSUPPORTED",
+            detail=f"unsupported schema keywords at {path}: {sorted(unknown)}",
+        )
     if "$ref" in schema:
         node = root
         for part in schema["$ref"].removeprefix("#/").split("/"):

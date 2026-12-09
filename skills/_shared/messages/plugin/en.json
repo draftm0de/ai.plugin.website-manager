@@ -1,3 +1,1081 @@
 {
-  "failures": {}
+  "failures": {
+    "PLUGIN_INCOMPLETE": {
+      "cause": "the plugin installation is incomplete: {path} is missing",
+      "fix": "Please reinstall this plugin"
+    },
+    "FILE_NOT_JSON": {
+      "cause": "the file {path} is damaged and cannot be read",
+      "fix": "Please repair that file by hand"
+    },
+    "FILE_WRONG_CONTENT": {
+      "cause": "the file {path} does not have the expected content",
+      "fix": "Please repair that file by hand"
+    },
+    "SCHEMA_COPY_MISSING": {
+      "cause": "the file {path} is missing",
+      "fix": "Please call /{plugin}:setup (in Codex: ${plugin}:setup) first"
+    },
+    "SITE_LIST_MISSING": {
+      "cause": "no website project is set up here ({path} does not exist)",
+      "fix": "Please call /{plugin}:setup (in Codex: ${plugin}:setup) first"
+    },
+    "SITE_LIST_EMPTY": {
+      "cause": "the website list {path} names no website yet",
+      "fix": "Please call /{plugin}:setup (in Codex: ${plugin}:setup) first"
+    },
+    "SITE_LIST_KIND": {
+      "cause": "the website list {path} uses the website type {value}, which is not supported (only astro-static is)",
+      "fix": "Please correct that entry in the file yourself; nothing is converted automatically"
+    },
+    "SITE_LIST_UNKNOWN_SETTING": {
+      "cause": "the website list {path} contains an entry that is not supported",
+      "fix": "Please remove {name} from that file yourself; nothing is converted automatically"
+    },
+    "SITE_LIST_VERSION": {
+      "cause": "the website list {path} has a format this version does not read",
+      "fix": "Please correct that entry in the file yourself; nothing is converted automatically"
+    },
+    "SITE_LIST_MISSING_SETTING": {
+      "cause": "the website list {path} is incomplete",
+      "fix": "Please add {name} to that file yourself; nothing is converted automatically"
+    },
+    "SITE_LIST_TAKEN": {
+      "cause": "the website list {path} uses {value} for more than one website",
+      "fix": "Please correct that entry in the file yourself; nothing is converted automatically"
+    },
+    "SITE_LIST_BAD_VALUE": {
+      "cause": "the website list {path} contains a value that is not allowed",
+      "fix": "Please correct the value of {name} in that file yourself; nothing is converted automatically"
+    },
+    "SITE_ADDRESS_DIFFERS": {
+      "cause": "{path} contradicts the website list for the website {site}: it has the address {have} instead of {want}",
+      "fix": "Please make both places name the same address yourself; nothing is repaired automatically"
+    },
+    "SITE_ADDRESS_MISSING": {
+      "cause": "{path} contradicts the website list for the website {site}: it has no address, but {want} is required",
+      "fix": "Please make both places name the same address yourself; nothing is repaired automatically"
+    },
+    "SITE_ADDRESS_UNEXPECTED": {
+      "cause": "{path} contradicts the website list for the website {site}: it has the address {have}, but no domain is recorded in the list",
+      "fix": "Please make both places name the same address yourself; nothing is repaired automatically"
+    },
+    "SITE_UNKNOWN": {
+      "cause": "no website matches {query}; this project has {sites}",
+      "fix": "Please name one of these websites"
+    },
+    "SITE_FOLDER_MISSING": {
+      "cause": "the website folder {path} does not exist",
+      "fix": "Please restore that folder or correct the website list by hand"
+    },
+    "FILE_NOT_REGULAR": {
+      "cause": "{path} is not an ordinary file",
+      "fix": "Please replace it by an ordinary file yourself"
+    },
+    "FILE_UNREADABLE": {
+      "cause": "the file {path} cannot be read safely",
+      "fix": "Please check that it is an ordinary file you may read, without links"
+    },
+    "IGNORE_UNSUPPORTED": {
+      "cause": "a .gitignore file of the project uses the pattern {pattern}, which is not supported",
+      "fix": "Please write that pattern in a simpler form"
+    },
+    "IGNORE_LINK": {
+      "cause": "{path} is a symbolic link",
+      "fix": "Please replace it by an ordinary file yourself"
+    },
+    "IGNORE_NOT_UTF8": {
+      "cause": "{path} is not a text file in UTF-8",
+      "fix": "Please save that file as UTF-8 text"
+    },
+    "PATH_NOT_IN_PROJECT": {
+      "cause": "{path} does not lie inside the project",
+      "fix": "Please name a path inside the project folder"
+    },
+    "SOURCE_TYPE_UNSUPPORTED": {
+      "cause": "the project contains {path}, which is neither a file, a folder nor a link",
+      "fix": "Please move that entry out of the project"
+    },
+    "PROJECT_UNREADABLE": {
+      "cause": "the files of the project {path} cannot be read",
+      "fix": "Please check that you may read the whole project folder"
+    },
+    "GATE_SITE_LIST_LOST": {
+      "cause": "{path} is missing although this project already holds website files",
+      "fix": "Please either restore that file or register an existing website folder with /{plugin}:setup adopt (in Codex: ${plugin}:setup adopt)"
+    },
+    "GATE_SITE_UNKNOWN": {
+      "cause": "no website matches {query}; this project has {sites}",
+      "fix": "Please either name one of these websites or set up the new one with /{plugin}:setup (in Codex: ${plugin}:setup)"
+    },
+    "SITE_ID_INVALID": {
+      "cause": "{value} is not a valid site ID (lowercase letters, digits, '-' and '.', starting and ending with a letter or digit)",
+      "fix": "Please choose another site ID"
+    },
+    "DOMAIN_INVALID": {
+      "cause": "{value} is not a valid domain",
+      "fix": "Please name the domain in lowercase with a dot, for example example.com"
+    },
+    "TYPE_UNSUPPORTED": {
+      "cause": "the type '{value}' is not supported: only {types} exists",
+      "fix": "Please use the type {types}"
+    },
+    "PORT_RANGE": {
+      "cause": "the port {value} is not between 1024 and 65535",
+      "fix": "Please choose a port in that range"
+    },
+    "PORT_EXHAUSTED": {
+      "cause": "no automatic port is left above {value}",
+      "fix": "Please choose a port yourself with --port"
+    },
+    "VALUE_HAS_PLACEHOLDER": {
+      "cause": "a value such as the title contains the placeholder name {value} in double curly braces",
+      "fix": "Please choose a value without double curly braces"
+    },
+    "TITLE_EMPTY": {
+      "cause": "the title is empty",
+      "fix": "Please name a title or leave it out"
+    },
+    "ALIAS_INVALID": {
+      "cause": "the alias '{value}' is empty or has surrounding spaces",
+      "fix": "Please name the alias without surrounding spaces"
+    },
+    "ALIAS_DUPLICATE": {
+      "cause": "an alias is named more than once",
+      "fix": "Please name every alias only once"
+    },
+    "ENVIRONMENT_INVALID": {
+      "cause": "the environment '{value}' contains characters other than letters, digits, '.', '_' and '-'",
+      "fix": "Please choose another name for the environment"
+    },
+    "SITES_DIR_INVALID": {
+      "cause": "the sites folder '{value}' is not a plain folder path inside the project",
+      "fix": "Please name a folder relative to the project, with letters, digits, '.', '_' and '-' only"
+    },
+    "PATH_IS_LINK": {
+      "cause": "{path} is a symbolic link, and setup does not write through links",
+      "fix": "Please replace that link by a real folder or file yourself"
+    },
+    "ROOT_NOT_FOLDER": {
+      "cause": "the project folder {path} does not exist",
+      "fix": "Please name an existing project folder"
+    },
+    "RECORD_UNREADABLE": {
+      "cause": "the file {path}, which records what setup wrote, is damaged; it is not overwritten",
+      "fix": "Please restore that file from your own copy"
+    },
+    "SCHEMA_COPY_MODIFIED": {
+      "cause": "{path} was changed after setup wrote it",
+      "fix": "Please restore the version setup wrote or the one that belongs to the plugin"
+    },
+    "SCHEMA_COPY_OUTDATED": {
+      "cause": "{path} is from an earlier version of the plugin, and a file of your project is never written over",
+      "fix": "Please move that file away yourself; the current one is then created"
+    },
+    "SCHEMA_COPY_FOREIGN": {
+      "cause": "{path} differs from the one of the plugin and setup did not write it; it is never replaced automatically",
+      "fix": "Please move that file away yourself if you no longer need it"
+    },
+    "ADOPT_FOLDER_MISSING": {
+      "cause": "the folder {path} does not exist, but taking a website over needs an existing folder",
+      "fix": "Please either name an existing website folder or create a new website"
+    },
+    "PACKAGE_MISSING": {
+      "cause": "{path} is missing",
+      "fix": "Please add that file to the website folder"
+    },
+    "PACKAGE_NO_BUILD": {
+      "cause": "{path} declares no build command",
+      "fix": "Please add a build command to that file"
+    },
+    "OUTPUT_NOT_IGNORED": {
+      "cause": "the build output {path} is not excluded by a .gitignore file",
+      "fix": "Please add that folder to the .gitignore file of the website"
+    },
+    "FOLDER_OCCUPIED": {
+      "cause": "{path} already exists, is not registered, and a new website is never written into an existing folder",
+      "fix": "Please either take that folder over with /{plugin}:setup adopt (in Codex: ${plugin}:setup adopt) or choose another site ID"
+    },
+    "REGISTERED_FOLDER_MISSING": {
+      "cause": "{path} is registered but the folder is missing",
+      "fix": "Please restore the folder or correct the website list by hand; setup does not repair it"
+    },
+    "REGISTERED_DIFFERENTLY": {
+      "cause": "{site} is already registered and differs from this call",
+      "fix": "Please either repeat the call with the stored values for {options} or check the website with /{plugin}:setup verify (in Codex: ${plugin}:setup verify); changing stored values is not available"
+    },
+    "REGISTERED_SCHEMA_DIFFERS": {
+      "cause": "{site} is already registered and this call would replace the file {path}",
+      "fix": "Please check the website with /{plugin}:setup verify (in Codex: ${plugin}:setup verify)"
+    },
+    "REGISTERED_FILES_CHANGED": {
+      "cause": "{site} is already registered and generated files were changed or removed: {what}",
+      "fix": "Please check the website with /{plugin}:setup verify (in Codex: ${plugin}:setup verify); setup never regenerates a file"
+    },
+    "REGISTERED_WAS_CREATED": {
+      "cause": "{site} was registered as a new website, which this call does not repeat",
+      "fix": "Please either repeat the original call with /{plugin}:setup create (in Codex: ${plugin}:setup create) or check the website with /{plugin}:setup verify (in Codex: ${plugin}:setup verify)"
+    },
+    "REGISTERED_WAS_ADOPTED": {
+      "cause": "{site} was registered as an existing website, which this call does not repeat",
+      "fix": "Please either repeat the original call with /{plugin}:setup adopt (in Codex: ${plugin}:setup adopt) or check the website with /{plugin}:setup verify (in Codex: ${plugin}:setup verify)"
+    },
+    "REGISTERED_NO_RECORD": {
+      "cause": "{site} is registered, but setup has no record of creating it",
+      "fix": "Please take the existing folder over with /{plugin}:setup adopt (in Codex: ${plugin}:setup adopt) or choose another site ID"
+    },
+    "NAME_TAKEN": {
+      "cause": "'{value}' is already a name or alias of the website {site}",
+      "fix": "Please choose another name"
+    },
+    "PORT_TAKEN": {
+      "cause": "the port {value} is already used by the website {site}",
+      "fix": "Please choose another port or leave it out"
+    },
+    "NOT_REGISTERED": {
+      "cause": "the website {site} is not registered in {path}",
+      "fix": "Please name a registered website or register it first"
+    },
+    "DOMAIN_ALREADY_SET": {
+      "cause": "{site} already has the domain {value}, and changing a decided domain is not available",
+      "fix": "Please keep that domain"
+    },
+    "DOMAIN_TAKEN": {
+      "cause": "the domain {value} already belongs to the website {site}",
+      "fix": "Please name another domain"
+    },
+    "ADDRESS_UNCHECKABLE": {
+      "cause": "the address settings of the website {site} cannot be read reliably, so they cannot be changed safely",
+      "fix": "Please set the address in the website files yourself"
+    },
+    "ADDRESS_NOT_MANAGED": {
+      "cause": "setup did not create the website {site}, so it does not manage its address",
+      "fix": "Please set the address in {path}/astro.config.mjs and {path}/src/lib/site.ts yourself and add the domain to the website list"
+    },
+    "ADDRESS_FILE_CHANGED": {
+      "cause": "the line for the web address cannot be found clearly in {path}, so nothing was guessed",
+      "fix": "Please ask me to look at that file and to enter the address"
+    },
+    "PLANNED_INCONSISTENT": {
+      "cause": "the files setup would write for {site} do not agree with each other",
+      "fix": "Please reinstall this plugin"
+    },
+    "NOT_AVAILABLE": {
+      "cause": "{value} is not available (not implemented)",
+      "fix": "Please use create, adopt, plan, set-domain or verify"
+    },
+    "PLAN_NEEDS_OPERATION": {
+      "cause": "it is not said whether the preview of setup is for a new or an existing website",
+      "fix": "Please name create or adopt after plan"
+    },
+    "WRITE_FAILED": {
+      "cause": "writing the files of the website {site} failed",
+      "fix": "Please check that the project folder is writable and has free space"
+    },
+    "INSTALL_FAILED": {
+      "cause": "installing the packages of the website {site} failed",
+      "fix": "Please ask for the output of the failed step, repair the cause in {path} and then run /{plugin}:setup verify (in Codex: ${plugin}:setup verify)"
+    },
+    "BUILD_FAILED": {
+      "cause": "the build of the website {site} failed",
+      "fix": "Please ask for the output of the failed step, repair the cause in {path} and then run /{plugin}:setup verify (in Codex: ${plugin}:setup verify)"
+    },
+    "CHECK_FAILED": {
+      "cause": "the checks of the website {site} failed",
+      "fix": "Please ask for the output of the failed step, repair the cause in {path} and then run /{plugin}:setup verify (in Codex: ${plugin}:setup verify)"
+    },
+    "TOOL_NOT_STARTED": {
+      "cause": "the command '{command}' could not be started",
+      "fix": "Please install Node.js and npm"
+    },
+    "FILE_OPERATION_FAILED": {
+      "cause": "a file or process operation failed",
+      "fix": "Please check that the project folder is readable and writable"
+    },
+    "TIMEOUT_INVALID": {
+      "cause": "the waiting time {value} is not a number of seconds above 0 and at most {most}",
+      "fix": "Please name a number of seconds in that range"
+    },
+    "LAUNCH_UNINSPECTABLE": {
+      "cause": "{path} cannot be inspected",
+      "fix": "Please check that you may read that entry"
+    },
+    "LAUNCH_LINK": {
+      "cause": "{path} is a symbolic link, and the preview settings are never read or written through links",
+      "fix": "Please replace it by a real file or folder yourself"
+    },
+    "LAUNCH_WRONG_KIND": {
+      "cause": "{path} is not a folder or file of the expected kind",
+      "fix": "Please move or repair that entry yourself"
+    },
+    "LAUNCH_DAMAGED": {
+      "cause": "the preview settings file {path} is damaged; it was left untouched",
+      "fix": "Please either repair or remove that file"
+    },
+    "LAUNCH_UNUSABLE": {
+      "cause": "{path} cannot be read or written safely; it was left untouched",
+      "fix": "Please check the access rights of that file"
+    },
+    "PREVIEW_NEEDS_INSTALL": {
+      "cause": "the packages of the website are not installed in {path}",
+      "fix": "Please run this in the folder {path}, in a terminal"
+    },
+    "PREVIEW_PORT_BUSY": {
+      "cause": "the port {value} is already used by a program this plugin did not start; it was not stopped or taken over",
+      "fix": "Please either let the page that answers there be checked or stop that program yourself"
+    },
+    "PREVIEW_EXITED": {
+      "cause": "the development server of the website {site} ended before it answered",
+      "fix": "Please run the website once in {path} to see why it ends"
+    },
+    "PREVIEW_DETACHED": {
+      "cause": "the development server on port {value} detached itself and is neither taken over nor stopped",
+      "fix": "Please stop it with the tool that started it"
+    },
+    "PREVIEW_TIMEOUT": {
+      "cause": "the development server of the website {site} did not answer within {value} seconds",
+      "fix": "Please either ask for the preview state in a moment or stop the preview"
+    },
+    "PREVIEW_STARTING": {
+      "cause": "the development server of the website {site} runs but does not answer yet",
+      "fix": "Please wait a moment"
+    },
+    "PREVIEW_NOT_OURS": {
+      "cause": "it cannot be shown that the program on port {value} was started by this plugin for this project",
+      "fix": "Please stop that program yourself if you no longer need it"
+    },
+    "PREVIEW_TOOL_UNAVAILABLE": {
+      "cause": "the tool {tool} is missing or cannot answer, so it cannot be told which program uses the port",
+      "fix": "Please make {tool} available"
+    },
+    "PREVIEW_NOT_ATTRIBUTED": {
+      "cause": "a server answers on port {value}, but it cannot be told whether it is the one of this preview",
+      "fix": "Please make sure that no other program uses that port"
+    },
+    "PREVIEW_STATE_UNSAFE": {
+      "cause": "{path}, which the preview uses to remember its server, is a link, a foreign entry or open to other users; it was left untouched",
+      "fix": "Please move that entry away yourself"
+    },
+    "PREVIEW_STATE_INSIDE": {
+      "cause": "{path}, where the preview would remember its server, lies inside the website project or the installed plugin",
+      "fix": "Please set TMPDIR and WEBSITE_MANAGER_STATE_DIR to a folder outside of both"
+    },
+    "PREVIEW_NOT_STARTED": {
+      "cause": "the command '{command}' could not be started",
+      "fix": "Please install Node.js and npm"
+    },
+    "PREVIEW_STOP_FAILED": {
+      "cause": "the development server or its port {value} is still active after the stop",
+      "fix": "Please check the running programs yourself"
+    },
+    "PREVIEW_START_FAILED": {
+      "cause": "the start of the preview of the website {site} did not complete",
+      "fix": "Please check that ps and lsof work and that the website starts on its own"
+    },
+    "PAGE_NOT_REACHABLE": {
+      "cause": "no page answers at {path}",
+      "fix": "Please start the preview first"
+    },
+    "PAGE_OTHER_SITE": {
+      "cause": "the page at {path} belongs to a different website",
+      "fix": "Please stop the other website yourself"
+    },
+    "PAGE_IDENTITY_UNKNOWN": {
+      "cause": "it cannot be read which website the page at {path} belongs to",
+      "fix": "Please check that the website names itself in src/lib/site.ts"
+    },
+    "PAGE_IDENTITY_ONLY": {
+      "cause": "no expected text was given, so the current content of the page at {path} is not confirmed",
+      "fix": "Please name a text the page must show now"
+    },
+    "PAGE_STALE": {
+      "cause": "the page at {path} does not show the current content",
+      "fix": "Please reload the website or restart its preview"
+    },
+    "EDIT_OUTSIDE_SCOPE": {
+      "cause": "{path} lies outside what edit may change ({value})",
+      "fix": "Please order a change of one of these pages"
+    },
+    "EDIT_SITE_PATH_INVALID": {
+      "cause": "the website folder {path} is not a folder path inside the project",
+      "fix": "Please correct that entry in the file yourself; nothing is converted automatically"
+    },
+    "EDIT_LINK": {
+      "cause": "{path} is a symbolic link, and edit never reads or writes through links",
+      "fix": "Please replace that link by a real file or folder yourself"
+    },
+    "EDIT_BACKUP_LINK": {
+      "cause": "the backup area contains a symbolic link: {path}",
+      "fix": "Please move that link away yourself"
+    },
+    "EDIT_BACKUP_IN_PROJECT": {
+      "cause": "the backup area {path} lies inside the website project",
+      "fix": "Please set TMPDIR to a folder outside of it"
+    },
+    "EDIT_BACKUP_IN_PLUGIN": {
+      "cause": "the backup area {path} lies inside the installed plugin",
+      "fix": "Please set TMPDIR to a folder outside of it"
+    },
+    "EDIT_NO_BACKUP_FOLDER": {
+      "cause": "no new backup folder could be created in {path}",
+      "fix": "Please check that folder"
+    },
+    "EDIT_STATE_NOT_OURS": {
+      "cause": "{path} is not a backup folder of this edit",
+      "fix": "Please begin the edit again"
+    },
+    "EDIT_STATE_UNUSABLE": {
+      "cause": "the backup folder {path} is missing, a link or damaged",
+      "fix": "Please keep what is there and begin the edit again"
+    },
+    "EDIT_STATE_OLD": {
+      "cause": "the backup folder {path} comes from a format this version does not read",
+      "fix": "Please keep that backup and begin the edit again"
+    },
+    "EDIT_BACKUP_DAMAGED": {
+      "cause": "the backup of the original in {path} is damaged or was replaced",
+      "fix": "Please compare the page with your own copy"
+    },
+    "EDIT_CHANGED_OUTSIDE": {
+      "cause": "{path} was changed or removed by someone else after edit last saw it",
+      "fix": "Please keep the newer content and order the change again on it"
+    },
+    "EDIT_PAGE_MISSING": {
+      "cause": "the start page {path} does not exist",
+      "fix": "Please either restore it from your version history or a backup, or create the file yourself"
+    },
+    "EDIT_TYPE_UNSUPPORTED": {
+      "cause": "the website type '{value}' is not supported; edit works on astro-static only and converts nothing",
+      "fix": "Please choose a website of the type astro-static"
+    },
+    "SITE_RULES_MISSING": {
+      "cause": "binding rules of the website are missing: {path}",
+      "fix": "Please either restore them from your version history or a backup, or create the files there with your rules for this website"
+    },
+    "EDIT_PACKAGE_UNUSABLE": {
+      "cause": "{path} is missing, not an ordinary file or damaged",
+      "fix": "Please either restore that file from your version history or a backup, or correct it by hand"
+    },
+    "EDIT_NEEDS_PACKAGES": {
+      "cause": "the packages of the website are not installed in {path}",
+      "fix": "Please run this in the project folder, in a terminal"
+    },
+    "EDIT_NEEDS_LOCKFILE": {
+      "cause": "{path} has no package-lock.json",
+      "fix": "Please run this in the project folder, in a terminal, and review the new file"
+    },
+    "EDIT_NEEDS_COMMAND": {
+      "cause": "{path} lacks a command that is needed to check the website",
+      "fix": "Please either check the website with /{plugin}:setup verify (in Codex: ${plugin}:setup verify) or add the command {value} to that file"
+    },
+    "EDIT_NOT_EXACT_NAME": {
+      "cause": "'{value}' is not the exact name of the website {site}",
+      "fix": "Please use the name {site}"
+    },
+    "EDIT_SITE_CHANGED": {
+      "cause": "the website is no longer the one this edit began with",
+      "fix": "Please restore the website list or begin the edit again"
+    },
+    "EDIT_RESOLVER_UNREADABLE": {
+      "cause": "the website could not be determined",
+      "fix": "Please repeat the call and name the website"
+    },
+    "EDIT_REPAIR_LIMIT": {
+      "cause": "both repair rounds ({value}) are used up",
+      "fix": "Please have the remaining findings reported instead of writing again"
+    },
+    "EDIT_WRITE_FAILED": {
+      "cause": "{path} could not be written",
+      "fix": "Please check that the file is writable and the disk has free space"
+    },
+    "EDIT_CONTENT_UNREADABLE": {
+      "cause": "the new content {path} cannot be read",
+      "fix": "Please provide the content again"
+    },
+    "EDIT_TEXT_NOT_UTF8": {
+      "cause": "the search or replacement text is not valid UTF-8",
+      "fix": "Please provide the text again"
+    },
+    "EDIT_FIND_EMPTY": {
+      "cause": "the text to search for is empty",
+      "fix": "Please name the text to replace"
+    },
+    "EDIT_FIND_COUNT": {
+      "cause": "the text to replace occurs {value} times in the page instead of exactly once",
+      "fix": "Please name a text that occurs exactly once"
+    },
+    "EDIT_CHECKS_FAILED": {
+      "cause": "the build or the check of the website {site} failed",
+      "fix": "Please ask for the output of the build and the check and have the cause repaired"
+    },
+    "EDIT_END_CONFLICT": {
+      "cause": "{path} no longer is the result of this edit",
+      "fix": "Please compare the file with the backup and order the change again"
+    },
+    "PROJECT_EARLIER_FOLDER": {
+      "cause": "{path} is the earlier place for the working files of your websites and is no longer read",
+      "fix": "Please move its content to {new} yourself and remove the earlier folder"
+    },
+    "PROJECT_EARLIER_DESIGNS": {
+      "cause": "{path} is the earlier place for the drafts of a website and is no longer read",
+      "fix": "Please move its content to {new} yourself and remove the earlier folder"
+    },
+    "FONT_UNKNOWN": {
+      "cause": "{value} cannot be the name of a font",
+      "fix": "Please name the font as Google Fonts writes it"
+    },
+    "FONT_NOT_LOADED": {
+      "cause": "the font {value} could not be loaded from the free font collection",
+      "fix": "Please either check your internet connection and the name of the font, or use Archivo, Fraunces or Manrope"
+    },
+    "IMAGE_TOOL_MISSING": {
+      "cause": "Codex, which creates the pictures, is not installed on this computer",
+      "fix": "Please either install Codex and sign in there, or give me your own photos"
+    },
+    "IMAGE_NOT_CREATED": {
+      "cause": "Codex did not deliver a picture",
+      "fix": "Please either check in Codex that you are signed in and have usage left, or give me your own photos"
+    },
+    "IMAGE_INVALID": {
+      "cause": "{path} is not a picture that can be used",
+      "fix": "Please use a PNG, JPEG or WebP file of at most 20 MB"
+    },
+    "IMAGE_NAME": {
+      "cause": "the picture name {value} cannot be used",
+      "fix": "Please use lowercase letters, digits and hyphens"
+    },
+    "IMAGE_ALT": {
+      "cause": "the description of what the picture shows is missing",
+      "fix": "Please say in one sentence what it shows"
+    },
+    "IMAGE_DESCRIPTION": {
+      "cause": "it is not said what the new picture should show",
+      "fix": "Please describe the picture you want"
+    },
+    "IMAGE_UNKNOWN": {
+      "cause": "there is no saved picture {value} for this website",
+      "fix": "Please name one of the saved pictures"
+    },
+    "IMAGE_TARGET": {
+      "cause": "{value} is no place for a draft picture",
+      "fix": "Please name the directions or a design revision"
+    },
+    "IMAGE_TAKEN": {
+      "cause": "{path} already holds another file, which is not overwritten",
+      "fix": "Please move that file away yourself"
+    },
+    "REPORT_LINK": {
+      "cause": "{path} is a symbolic link, and the working files must stay inside the project",
+      "fix": "Please replace that link by a real folder yourself"
+    },
+    "SITE_NAME_UNUSABLE": {
+      "cause": "the website name '{value}' cannot be used as a folder name",
+      "fix": "Please correct that entry in the file yourself; nothing is converted automatically"
+    },
+    "REPORT_NOT_FOLDER": {
+      "cause": "{path} exists but is not a folder",
+      "fix": "Please move that entry away yourself"
+    },
+    "REPORT_OUTSIDE": {
+      "cause": "the folder {path} would lie outside the project",
+      "fix": "Please remove the link that leads out of the project"
+    },
+    "WORKLIST_UNREADABLE": {
+      "cause": "the work list {path} cannot be read",
+      "fix": "Please restore it from your own copy or move it aside to start a new list"
+    },
+    "WORKLIST_DAMAGED": {
+      "cause": "the work list {path} is incomplete: it was damaged or edited",
+      "fix": "Please restore it from your own copy or move it aside to start a new list"
+    },
+    "WORKLIST_EDITED": {
+      "cause": "the work list {path} was edited by hand; no decision was overwritten",
+      "fix": "Please restore the file and change decisions only through review"
+    },
+    "WORKLIST_INVALID": {
+      "cause": "the content of the work list {path} is not valid",
+      "fix": "Please restore it from your own copy or move it aside to start a new list"
+    },
+    "WORKLIST_OTHER_SITE": {
+      "cause": "the work list {path} belongs to a different website",
+      "fix": "Please restore it from your own copy or move it aside to start a new list"
+    },
+    "WORKLIST_VERSION": {
+      "cause": "the work list {path} has a format this version does not read",
+      "fix": "Please move that file aside to start a new list; it is never converted"
+    },
+    "WORKLIST_LOCKED": {
+      "cause": "another review run holds {path}",
+      "fix": "Please wait for that run; if none is active because it was ended, remove that file by hand"
+    },
+    "WORKLIST_CHANGED": {
+      "cause": "{path} was changed while this run was working; nothing in it was overwritten",
+      "fix": "Please run the command again"
+    },
+    "NO_WORKLIST": {
+      "cause": "there is no work list for the website {site} yet",
+      "fix": "Please let the website be checked first"
+    },
+    "PROPOSAL_NO_FINDING": {
+      "cause": "no open finding '{value}' exists for this proposal",
+      "fix": "Please name an open finding"
+    },
+    "DECISION_UNKNOWN_STATUS": {
+      "cause": "'{value}' is not one of the possible decisions",
+      "fix": "Please say whether it should be done, stay open or never be proposed again"
+    },
+    "FINDING_UNKNOWN": {
+      "cause": "there is no finding '{value}'",
+      "fix": "Please name a finding from the work list"
+    },
+    "DECISION_NEEDS_CHANGE": {
+      "cause": "{value} is already {status}, and changing an earlier decision needs an explicit instruction",
+      "fix": "Please say explicitly that the decision should change"
+    },
+    "DECISION_REOPEN_FIRST": {
+      "cause": "{value} was rejected and its proposal was not kept",
+      "fix": "Please reopen it first and approve the new proposal after you have seen it"
+    },
+    "EDITORIAL_TEXT_NOT_FOUND": {
+      "cause": "the text “{value}” of a suggestion does not stand in {path} like that",
+      "fix": "Please take the text exactly as it stands in the file"
+    },
+    "APPLIED_NOT_APPROVED": {
+      "cause": "{value} is not an approved finding",
+      "fix": "Please approve the proposal first"
+    },
+    "APPLY_NOT_APPROVED": {
+      "cause": "{value} is {status}, not approved",
+      "fix": "Please approve the documented proposal first"
+    },
+    "APPLY_APPROVAL_VOID": {
+      "cause": "the proposal or the starting point of {value} changed since the approval",
+      "fix": "Please decide about it again"
+    },
+    "APPLY_NO_EDIT": {
+      "cause": "the proposal of {value} contains no change that can be applied automatically",
+      "fix": "Please have the agreed change made by hand and the website checked again"
+    },
+    "APPLY_EMPTY_TEXT": {
+      "cause": "{value}: the text to replace is empty",
+      "fix": "Please correct the proposal"
+    },
+    "APPLY_NO_CHANGE": {
+      "cause": "{value}: the proposal does not change anything",
+      "fix": "Please correct the proposal"
+    },
+    "APPLY_TEXT_COUNT": {
+      "cause": "{value}: the text to replace occurs {count} times in {path} instead of exactly once",
+      "fix": "Please check whether it was applied already or the file changed, then renew the proposal"
+    },
+    "APPLY_OVERLAP": {
+      "cause": "{first} and {second} change overlapping text in {path}, which contradicts itself",
+      "fix": "Please approve only one of them or renew a proposal"
+    },
+    "APPLY_OTHER_FILES_CHANGED": {
+      "cause": "files outside the approved scope changed while applying: {path}",
+      "fix": "Please check these files"
+    },
+    "APPLY_PATH_INVALID": {
+      "cause": "the file '{path}' of the proposal must be a relative path inside the website",
+      "fix": "Please correct the proposal"
+    },
+    "APPLY_PATH_OUTSIDE": {
+      "cause": "the file '{path}' of the proposal is outside the site folder {site}",
+      "fix": "Please correct the proposal"
+    },
+    "APPLY_PATH_LINK": {
+      "cause": "the file '{path}' of the proposal passes through a symbolic link",
+      "fix": "Please name the real file in the proposal"
+    },
+    "APPLY_FILE_MISSING": {
+      "cause": "the file '{path}' of the proposal does not exist",
+      "fix": "Please renew the proposal"
+    },
+    "APPLY_FILE_PRIVATE": {
+      "cause": "the file '{path}' is private or ignored, and apply only changes source files of the project",
+      "fix": "Please correct the proposal"
+    },
+    "APPLY_FILE_NOT_TEXT": {
+      "cause": "the file '{path}' cannot be read as UTF-8 text",
+      "fix": "Please change that file by hand"
+    },
+    "INPUT_UNREADABLE": {
+      "cause": "the input file {path} cannot be read",
+      "fix": "Please provide it again"
+    },
+    "BROWSER_PAGE_UNKNOWN": {
+      "cause": "the browser results name {value}, which is not the path of a built page",
+      "fix": "Please give each page as its path only, for example / or /404"
+    },
+    "TOOL_MISSING": {
+      "cause": "the tool {tool} was not found",
+      "fix": "Please install Node.js and npm"
+    },
+    "SETUP_TOOLS_MAC": {
+      "cause": "{tool} was not found on this computer, and the website needs Node.js {least} or newer with npm",
+      "fix": "Please run this in a terminal",
+      "after": "Without Homebrew, install Node.js from https://nodejs.org instead."
+    },
+    "SETUP_TOOLS_WINDOWS": {
+      "cause": "{tool} was not found on this computer, and the website needs Node.js {least} or newer with npm",
+      "fix": "Please run this in a terminal",
+      "after": "Then open a new terminal and restart the app; without winget, install Node.js from https://nodejs.org instead."
+    },
+    "SETUP_TOOLS_OTHER": {
+      "cause": "{tool} was not found on this computer, and the website needs Node.js {least} or newer with npm",
+      "fix": "Please install Node.js {least} or newer from https://nodejs.org"
+    },
+    "NODE_VERSION_UNKNOWN": {
+      "cause": "the version of Node cannot be read, so it is not known whether it is at least {least}",
+      "fix": "Please install a newer Node.js"
+    },
+    "NODE_TOO_OLD": {
+      "cause": "Node {value} is older than the required {least}",
+      "fix": "Please install a newer Node.js"
+    },
+    "AUDIT_NEEDS_PACKAGES": {
+      "cause": "the packages of the website are not installed in {path}",
+      "fix": "Please run this in the folder {path}, in a terminal"
+    },
+    "AUDIT_NEEDS_LOCKFILE": {
+      "cause": "{path} has no package-lock.json, so the installation cannot be repeated exactly",
+      "fix": "Please run this in the folder {path}, in a terminal, and review the new file"
+    },
+    "AUDIT_BUILD_FAILED": {
+      "cause": "the build of the website {site} failed or produced no output",
+      "fix": "Please run this in the folder {path}, in a terminal, and repair the error it shows"
+    },
+    "AUDIT_CHECK_INCOMPLETE": {
+      "cause": "the {value} of the website {site} could not be carried out or read",
+      "fix": "Please run this in the folder {path}, in a terminal, and repair the reason it shows"
+    },
+    "AUDIT_CHANGED_FILES": {
+      "cause": "the checks changed project files although they may only read: {path}",
+      "fix": "Please check these files and repair the check that changed them"
+    },
+    "FLOW_LINK": {
+      "cause": "{path} is a symbolic link, and the project state is never read or written through links",
+      "fix": "Please replace that link by a real file or folder yourself"
+    },
+    "FLOW_FILE_TOO_LARGE": {
+      "cause": "{path} is too large to be read",
+      "fix": "Please reduce that file"
+    },
+    "FLOW_RECORD_UNREADABLE": {
+      "cause": "the saved project state {path} is damaged or has an unknown format; nothing is repaired or overwritten",
+      "fix": "Please restore that file from your own copy"
+    },
+    "BRIEF_DAMAGED": {
+      "cause": "the brief {path} is damaged; it is not repaired or overwritten",
+      "fix": "Please restore it from brief-history"
+    },
+    "BRIEF_INVALID": {
+      "cause": "the brief is incomplete or has a wrong form",
+      "fix": "Please have these points corrected and save the brief again: {points}"
+    },
+    "BRIEF_FILE_MISSING": {
+      "cause": "a brief was saved before, but {path} is missing; nothing is overwritten",
+      "fix": "Please restore it from brief-history first"
+    },
+    "BRIEF_REVISION_MISMATCH": {
+      "cause": "{path} and the saved project state do not belong together; nothing is overwritten",
+      "fix": "Please compare the file with brief-history and resolve it by hand"
+    },
+    "BRIEF_HISTORY_DIFFERS": {
+      "cause": "{path} already exists with different content; history is never overwritten",
+      "fix": "Please compare the files and resolve it by hand"
+    },
+    "BRIEF_NONE": {
+      "cause": "there is no brief yet",
+      "fix": "Please work out the brief first with /{plugin}:brief (in Codex: ${plugin}:brief)"
+    },
+    "BRIEF_OPEN_FIELDS": {
+      "cause": "these points of the brief are not confirmed yet: {value}",
+      "fix": "Please clarify and confirm them first"
+    },
+    "BRIEF_NOT_CONFIRMED": {
+      "cause": "the brief is not confirmed, or it changed after its confirmation",
+      "fix": "Please confirm the current brief first with /{plugin}:brief (in Codex: ${plugin}:brief)"
+    },
+    "STATEMENT_NEEDED": {
+      "cause": "your own explicit statement is missing; a preference or silence is not a confirmation",
+      "fix": "Please say explicitly what you confirm"
+    },
+    "SITE_NOT_LISTED": {
+      "cause": "the website list {path} does not name the website {site}, although files of it exist",
+      "fix": "Please either restore its entry in that file or move those files away yourself"
+    },
+    "SITE_FILES_MISSING": {
+      "cause": "files the website needs for this step are missing: {path}",
+      "fix": "Please either restore them from your version history or a backup, or create them yourself"
+    },
+    "SETUP_INCOMPLETE": {
+      "cause": "the website {site} is not completely set up",
+      "fix": "Please call /{plugin}:setup (in Codex: ${plugin}:setup) first"
+    },
+    "DESIGN_NEEDS_FEEDBACK": {
+      "cause": "the latest design revision {value} has no feedback yet",
+      "fix": "Please say first what should change"
+    },
+    "DESIGN_REVISION_MISSING": {
+      "cause": "the design folder {path} does not exist",
+      "fix": "Please start that revision first"
+    },
+    "DESIGN_REVISION_CHANGED": {
+      "cause": "design revision {value} was changed after it was registered, and revisions are never changed",
+      "fix": "Please make a new revision"
+    },
+    "DESIGN_ORDER": {
+      "cause": "design revisions are registered in order, and revision {value} is not the next one",
+      "fix": "Please register the next revision"
+    },
+    "DESIGN_TOO_FEW": {
+      "cause": "a design revision needs at least one variant, but there are {value}",
+      "fix": "Please add the missing variant"
+    },
+    "DIRECTIONS_COUNT": {
+      "cause": "exactly three design directions are needed, but there are {value}",
+      "fix": "Please have exactly three directions drafted"
+    },
+    "PLAN_INVALID": {
+      "cause": "the page plan does not hold together",
+      "fix": "Please say again which pages the website should have and how they belong together"
+    },
+    "PLAN_NEEDED": {
+      "cause": "it is not decided yet which pages the website has",
+      "fix": "Please decide between one page, a start page with further pages, or several pages first"
+    },
+    "NPM_MISSING": {
+      "cause": "npm, which builds the website, is not installed on this computer",
+      "fix": "Please install Node with npm"
+    },
+    "STAGE_INVALID": {
+      "cause": "{path} holds no files that could be written",
+      "fix": "Please have the pages prepared again"
+    },
+    "STAGE_OUTSIDE": {
+      "cause": "{path} lies outside the pages, layouts and styles of the website",
+      "fix": "Please change that file yourself if you really want that"
+    },
+    "PAGES_MISSING": {
+      "cause": "these pages of the page plan do not exist yet: {value}",
+      "fix": "Please have them written as well"
+    },
+    "PALETTE_NEEDED": {
+      "cause": "the colours of the chosen look are not named",
+      "fix": "Please say which colours should apply"
+    },
+    "DIRECTION_NEEDED": {
+      "cause": "no design direction has been chosen yet",
+      "fix": "Please choose a direction first or name a page you like as a model"
+    },
+    "KNOWLEDGE_UNREADABLE": {
+      "cause": "the saved notes about this website in {path} cannot be read",
+      "fix": "Please repair that file by hand"
+    },
+    "KNOWLEDGE_EMPTY": {
+      "cause": "there is nothing to remember",
+      "fix": "Please say what should be remembered"
+    },
+    "KNOWLEDGE_UNKNOWN": {
+      "cause": "nothing is remembered that reads: {value}",
+      "fix": "Please name one of the saved notes exactly"
+    },
+    "DESIGN_REJECTED": {
+      "cause": "the design variants do not meet the rules for prototypes",
+      "fix": "Please correct these points and have the variants checked again: {points}"
+    },
+    "DESIGN_LEFTOVER": {
+      "cause": "{path} exists although the revision is not registered; it is not overwritten",
+      "fix": "Please resolve it by hand"
+    },
+    "DESIGN_NONE": {
+      "cause": "there is no design revision yet",
+      "fix": "Please make the design variants first"
+    },
+    "FEEDBACK_EMPTY": {
+      "cause": "the feedback is empty",
+      "fix": "Please say what should change"
+    },
+    "APPROVAL_NOT_LATEST": {
+      "cause": "revision {value} is not the latest one shown ({latest}), and an approval belongs to the revision you saw",
+      "fix": "Please approve a variant of the latest revision"
+    },
+    "VARIANT_MISSING": {
+      "cause": "variant {value} does not exist in revision {revision}",
+      "fix": "Please name an existing variant"
+    },
+    "DESIGN_VARIANTS_DIFFER": {
+      "cause": "the variants differ from what was registered",
+      "fix": "Please make a new revision"
+    },
+    "BRIEF_NEWER_THAN_DESIGN": {
+      "cause": "the brief changed since these variants were made",
+      "fix": "Please make a new revision first"
+    },
+    "APPROVAL_INVALID": {
+      "cause": "there is no valid design approval: none was given or it is out of date",
+      "fix": "Please approve one variant of the latest revision"
+    },
+    "PAGE_CHANGED": {
+      "cause": "{path} was changed by someone else and is not overwritten",
+      "fix": "Please compare the page and decide whether your current page or the approved design wins"
+    },
+    "PAGE_UNCHANGED": {
+      "cause": "{path} is unchanged since the start, so nothing is recorded as implemented",
+      "fix": "Please implement the approved design first"
+    },
+    "IMPLEMENTATION_NOT_STARTED": {
+      "cause": "no implementation was started for the current approval",
+      "fix": "Please start the implementation first"
+    },
+    "IMPLEMENTATION_NOT_DONE": {
+      "cause": "the implementation is not recorded as done, so no checks are recorded",
+      "fix": "Please finish the implementation first"
+    },
+    "VISUAL_VALUE": {
+      "cause": "'{value}' is not a result of the visual check",
+      "fix": "Please name one of these: open, passed or failed"
+    },
+    "VISUAL_NEEDS_NOTE": {
+      "cause": "a passed visual check needs a note of what was looked at",
+      "fix": "Please say what was looked at"
+    },
+    "PLUGIN_RULES_UNSUPPORTED": {
+      "cause": "the rules file that comes with the plugin contains something this version cannot check",
+      "fix": "Please update or reinstall the plugin and open a new session"
+    }
+  },
+  "changed": {
+    "restored": "Every file was restored, so nothing was changed.",
+    "not_restored": "These could not be restored: {paths}.",
+    "registration_kept": "The written files and the entry in the website list stay.",
+    "list_written": "The list of findings was updated; no website file was changed.",
+    "approved_written": "The approved changes were written to the website.",
+    "newer_kept": "Nothing was written over it; the newer content and the backup in {path} are kept.",
+    "page_written": "The changes already written to {path} are kept.",
+    "file_unchanged": "The file is unchanged.",
+    "not_started": "No server was started.",
+    "launch_written": "No server was started; only the preview entry in .claude/launch.json was written.",
+    "still_running": "The server was started and is still running.",
+    "started_ended": "A server was started and has been ended again; no process of this start remains.",
+    "started_open": "A server was started (process {pid}) and may still be running; what is needed to find it again was kept.",
+    "stop_sent": "A stop signal was sent; the server may still be running.",
+    "lockfile_written": "npm wrote package-lock.json; installed packages and build output may have been created.",
+    "files_changed_list": "The list of findings was updated; the changed files stay as they are.",
+    "approved_files_changed": "The approved changes were written to the website; the other changed files stay as they are.",
+    "earlier_unknown": "This call changed nothing; whether the edit changed the page before is not known.",
+    "written": "These were already written: {paths}.",
+    "site_files_kept": "No website file was changed; installed packages and build output may have been created."
+  },
+  "questions": {
+    "ASK_SITE_ID": "Which site ID should the project use (lowercase letters, digits, '-' and '.', for example physio-wien)?",
+    "ASK_DOMAIN": "Which domain should the site have (for example example.com)?",
+    "ASK_TYPE": "Which --type? Supported: {types}.",
+    "SITE_WHICH": "Which website do you mean?",
+    "SITE_CONFIRM_LAST_STATUS": "{site} was used last in this conversation. Is that the website whose preview you want to see the state of?",
+    "SITE_CONFIRM_LAST_STOP": "{site} was used last in this conversation. Is that the website whose preview should be stopped?",
+    "SITE_AMBIGUOUS": "{query} matches several websites. Which one do you mean?"
+  },
+  "terms": {
+    "proposed": "only proposed",
+    "approved": "approved",
+    "deferred": "deferred",
+    "wont-do": "rejected",
+    "none": "none",
+    "seo": "SEO check",
+    "a11y": "accessibility check",
+    "purpose": "purpose",
+    "audience": "target audience",
+    "offer": "offer",
+    "message": "core message",
+    "visitor_action": "what visitors should do",
+    "tone": "tone",
+    "site_language": "language of the website",
+    "design_direction": "design direction",
+    "palette": "the colour palette",
+    "materials": "materials",
+    "notes": "notes",
+    "price": "a price",
+    "percentage": "a percentage",
+    "year": "a founding year",
+    "count": "a count or duration",
+    "claim": "a qualification, award or guarantee",
+    "phone": "a phone number"
+  },
+  "points": {
+    "FORM": "the brief needs the expected form",
+    "EXTRA": "entries that do not belong in a brief need to be removed",
+    "ENTRY": "{label} needs a value and a state",
+    "STATE": "{label} needs to be marked as confirmed, proposed or still open",
+    "VALUE": "{label} needs a value",
+    "LANGUAGE_CODE": "the language of the website needs a short code such as de, en or pt-BR",
+    "PALETTE_FORM": "{where} needs a name, colours and a reason",
+    "PALETTE_NAME": "{where} needs a name",
+    "PALETTE_BASE": "{where} needs at least a main and a background colour",
+    "PALETTE_HEX": "the colours of {where} need the form #rrggbb",
+    "PALETTE_REASON": "{where} needs a short reason",
+    "PROPOSAL": "colour proposal {number}",
+    "VARIANT_SIZE": "variant {variant} needs to be smaller",
+    "VARIANT_START": "variant {variant} needs the declaration of an HTML page at its start",
+    "VARIANT_FILLER": "variant {variant} needs a real text instead of filler text",
+    "VARIANT_PROGRAM": "variant {variant} must do without program code",
+    "VARIANT_EXTERNAL": "variant {variant} must not load anything from outside",
+    "VARIANT_LANGUAGE": "variant {variant} needs {language} as the language of its page",
+    "VARIANT_COLOUR": "variant {variant} needs to use the confirmed main colour {colour}",
+    "VARIANT_UNMARKED": "in variant {variant} {what} needs to be marked as an open fact ('{quote}')",
+    "VARIANT_EMPTY_FACT": "variant {variant} needs visible text in every place marked as an open fact",
+    "VARIANT_HEADING": "variant {variant} needs exactly one main heading",
+    "VARIANT_TEMPLATE": "variant {variant} needs the template for pages of the kind {kind}",
+    "VARIANT_SAMPLE": "variant {variant} needs a visible note that its texts are samples",
+    "VARIANT_IMAGE": "variant {variant} loads a picture that is not stored with it ({quote})",
+    "VARIANT_DEMO": "variant {variant} shows a generated picture without saying that it is a demo picture",
+    "VARIANT_SAME": "variants {first} and {second} need clearly different page structures"
+  },
+  "more_points": [
+    "and 1 more point",
+    "and {n} more points"
+  ],
+  "screenreader_hint": "If you want me to check the screen reader, write /{plugin}:review {site} screenreader (in Codex: ${plugin}:review {site} screenreader). To listen yourself, open the page and press Cmd+F5 on a Mac or Ctrl+Windows+Enter on Windows; the same keys switch it off.",
+  "browser_summary": {
+    "head": "**Looked at in the browser, in light and in dark**",
+    "head_plain": "**Looked at in the browser**",
+    "left": "you left this as it is",
+    "none": "I could not look at your pages in the browser.",
+    "home": "home page",
+    "lost": "page “Not found”",
+    "page": "page {url}",
+    "light": "light",
+    "dark": "dark",
+    "good": {
+      "contrast": "The text is easy to read",
+      "keyboard": "The pages can be used without a mouse",
+      "zoom": "The pages stay usable when enlarged a lot",
+      "screenreader": "Buttons and links have names a reading program can say"
+    },
+    "bad": {
+      "contrast": "Some text is hard to read",
+      "keyboard": "Not everything works well without a mouse",
+      "zoom": "Something breaks when the page is enlarged a lot",
+      "screenreader": "A reading program cannot name everything"
+    },
+    "see": "see above",
+    "unmeasured": "whether all text is easy to read (could not be measured on: {pages})",
+    "what": {
+      "contrast": "readability",
+      "keyboard": "use without a mouse",
+      "zoom": "enlarging",
+      "screenreader": "reading program"
+    },
+    "only": "only {scheme} seen"
+  },
+  "comparison": {
+    "title": "Comparing drafts",
+    "directions": "Directions",
+    "revision": "Revision {n}",
+    "variant": "Variant",
+    "alone": "Variant {n} alone",
+    "template": "Template"
+  }
 }

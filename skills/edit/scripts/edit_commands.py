@@ -30,7 +30,7 @@ class Refused(Exception):
     """A refusal with its result state. `failure` is the coded failure (None when the resolver already worded it: `text`);
     `kept` = (key, facts) of the sentence about what was already changed (website_messages.changed)."""
 
-    def __init__(self, state, failure=None, kept=None, text=None, **extra):
+    def __init__(self, failure, state, kept=None, text=None, **extra):
         super().__init__(failure.code if failure else text)
         self.state, self.failure, self.kept, self.text, self.extra = (
             state,
@@ -55,26 +55,26 @@ def out(obj, code=0):
     return code
 
 
-def stop_report(failure, language="en", plugin=None, kept=None) -> dict:
+def stop_report(texts, failure, language="en", plugin=None, kept=None) -> dict:
     """`code` and the finished `message` of a failure, plus its technical `detail` when it has one."""
     if kept:
-        failure.facts["changed"] = website_messages.changed(kept[0], language, **kept[1])
+        failure.facts["changed"] = website_messages.changed(texts, kept[0], language, **kept[1])
     report = {
         "code": failure.code,
-        "message": website_messages.message(failure, language, plugin, "edit"),
+        "message": website_messages.message(texts, failure, language, plugin, "edit"),
     }
     if failure.facts.get("detail") or failure.facts.get("more"):
         report["detail"] = failure.facts.get("detail") or failure.facts["more"]
     return report
 
 
-def resolver_stop(state, res, kind=Refused):
+def resolver_stop(res, state, kind=Refused):
     """The stop the shared resolver reported: its finished message is passed on, its technical detail stays beside it."""
     try:
         extra = {"detail": json.loads(res.stdout)["detail"]}
     except (ValueError, KeyError, TypeError):
         extra = {}
-    return kind(state, text=(res.stderr or res.stdout).strip(), **extra)
+    return kind(None, state, text=(res.stderr or res.stdout).strip(), **extra)
 
 
 def allowed_files(root: Path, site: str) -> tuple:
@@ -95,23 +95,23 @@ def safe_target(root: Path, site_rel: str, rel: str, allowed: tuple = ALLOWED) -
     no component from the root down to the file may be a symlink."""
     clean = Path(rel).as_posix()
     if Path(rel).is_absolute() or ".." in Path(rel).parts or clean not in allowed:
-        raise Refused("refused", Failure("EDIT_OUTSIDE_SCOPE", path=rel, value=", ".join(allowed)))
+        raise Refused(Failure("EDIT_OUTSIDE_SCOPE", path=rel, value=", ".join(allowed)), "refused")
     if not site_rel or Path(site_rel).is_absolute() or ".." in Path(site_rel).parts:
-        raise Refused("refused", Failure("EDIT_SITE_PATH_INVALID", path=site_rel))
+        raise Refused(Failure("EDIT_SITE_PATH_INVALID", path=site_rel), "refused")
     cur = root
     for part in (*Path(site_rel).parts, *Path(clean).parts):
         cur = cur / part
         if cur.is_symlink():
-            raise Refused("refused", Failure("EDIT_LINK", path=str(cur)))
+            raise Refused(Failure("EDIT_LINK", path=str(cur)), "refused")
     if root.resolve() not in cur.resolve().parents:
-        raise Refused("refused", Failure("PATH_NOT_IN_PROJECT", path=str(cur)))
+        raise Refused(Failure("PATH_NOT_IN_PROJECT", path=str(cur)), "refused")
     return root / site_rel / clean
 
 
 def read_regular(path: Path):
     """Bytes of a regular file, None when absent; a symlink or non-file is refused."""
     if path.is_symlink() or (path.exists() and not path.is_file()):
-        raise Refused("refused", Failure("FILE_NOT_REGULAR", path=str(path)))
+        raise Refused(Failure("FILE_NOT_REGULAR", path=str(path)), "refused")
     return path.read_bytes() if path.exists() else None
 
 
@@ -147,7 +147,7 @@ def area_name(context) -> str:
     try:
         return context.name
     except Failure as failure:
-        raise Refused("stop", failure) from failure
+        raise Refused(failure, "stop") from failure
 
 
 def own_parent(context, root: Path) -> Path:
@@ -179,14 +179,14 @@ def check_state_area(context, root: Path):
     for part in area.parts[len(Path(tempfile.gettempdir()).parts) :]:
         cur = cur / part
         if cur.is_symlink():
-            raise Refused("refused", Failure("EDIT_BACKUP_LINK", path=str(cur)))
+            raise Refused(Failure("EDIT_BACKUP_LINK", path=str(cur)), "refused")
     for other, failure in (
         (root, Failure("EDIT_BACKUP_IN_PROJECT", path=str(cur))),
         (context.root, Failure("EDIT_BACKUP_IN_PLUGIN", path=str(cur))),
     ):
         other = other.resolve()
         if cur == other or other in cur.parents:
-            raise Refused("refused", failure)
+            raise Refused(failure, "refused")
 
 
 def safe_read(path: Path, limit: int = 4_000_000) -> bytes:
@@ -194,13 +194,13 @@ def safe_read(path: Path, limit: int = 4_000_000) -> bytes:
     if os.path.islink(
         path
     ):  # refused before any open: no access attempt on whatever the link points to
-        raise OSError(f"{path} is a symbolic link")
+        raise OSError(f"{path} is a symbolic link")  # caught here
     fd = os.open(
         path, os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0)
     )  # O_NOFOLLOW also closes the race after the check
     try:
         if not stat.S_ISREG(os.fstat(fd).st_mode):
-            raise OSError(f"{path} is not a regular file")
+            raise OSError(f"{path} is not a regular file")  # caught here
         with os.fdopen(fd, "rb", closefd=False) as fh:
             return fh.read(limit)
     finally:
@@ -226,18 +226,18 @@ def check_session_folder(context, folder: str) -> Path:
         and area.parent.name == area_name(context)
         and os.path.realpath(area.parent.parent) == str(base)
     ):
-        raise Refused("refused", Failure("EDIT_STATE_NOT_OURS", path=str(path)))
+        raise Refused(Failure("EDIT_STATE_NOT_OURS", path=str(path)), "refused")
     cur = base
     for part in (area.parent.name, area.name, path.name):
         cur = cur / part
         if not is_real_dir(cur):
             raise Refused(
-                "refused",
                 Failure(
                     "EDIT_STATE_NOT_OURS",
                     path=str(path),
                     detail="missing, or a symbolic link instead of a folder",
                 ),
+                "refused",
             )
     return cur
 
@@ -247,23 +247,23 @@ def load_state(context, folder: str) -> dict:
     try:
         st = json.loads(safe_read(path / "index.json").decode("utf-8"))
     except (OSError, ValueError):
-        raise Refused("refused", Failure("EDIT_STATE_UNUSABLE", path=str(folder)))
+        raise Refused(Failure("EDIT_STATE_UNUSABLE", path=str(folder)), "refused")
     if not isinstance(st, dict) or any(k not in st for k in STATE_KEYS):
-        raise Refused("refused", Failure("EDIT_STATE_NOT_OURS", path=str(folder)))
+        raise Refused(Failure("EDIT_STATE_NOT_OURS", path=str(folder)), "refused")
     if not isinstance(st.get("source_snapshot"), dict):
         raise Refused(
-            "refused", Failure("EDIT_STATE_OLD", path=str(folder), detail="source snapshot missing")
+            Failure("EDIT_STATE_OLD", path=str(folder), detail="source snapshot missing"), "refused"
         )
     try:
         owner = safe_read(path / ".owner", 256).decode("utf-8").strip()
     except (OSError, ValueError):
-        raise Refused("refused", Failure("EDIT_STATE_NOT_OURS", path=str(folder)))
+        raise Refused(Failure("EDIT_STATE_NOT_OURS", path=str(folder)), "refused")
     if (
         st.get("token") != owner
         or not isinstance(st.get("root"), str)
         or path.parent != Path(os.path.realpath(own_parent(context, Path(st["root"]))))
     ):
-        raise Refused("refused", Failure("EDIT_STATE_NOT_OURS", path=str(folder)))
+        raise Refused(Failure("EDIT_STATE_NOT_OURS", path=str(folder)), "refused")
     check_state_area(context, Path(st["root"]))
     return st
 
@@ -287,7 +287,7 @@ def source_snapshot(root):
     try:
         return project_files.snapshot(root)
     except Failure as failure:
-        raise Refused("refused", failure) from failure
+        raise Refused(failure, "refused") from failure
 
 
 def bound_target(st, language="en") -> Path:
@@ -296,14 +296,14 @@ def bound_target(st, language="en") -> Path:
     written = str(root / st["site_path"] / st["file"]) if st.get("writes") else None
     res = resolve(root, st["site"], language=language, written=written)
     if res.returncode != 0:
-        raise resolver_stop("refused", res, SiteRefused)
+        raise resolver_stop(res, "refused", SiteRefused)
     site = site_json(res)
     if (
         site["site"] != st["site"]
         or site["path"] != st["site_path"]
         or site.get("type") != SUPPORTED_TYPE
     ):
-        raise SiteRefused("refused", Failure("EDIT_SITE_CHANGED"))
+        raise SiteRefused(Failure("EDIT_SITE_CHANGED"), "refused")
     return safe_target(root, site["path"], st["file"], allowed_files(root, st["site"]))
 
 
@@ -337,8 +337,8 @@ def conflict(st, folder, found, when, problem=None):
         detail=f"{st['file']} {'was removed' if found is None else 'changed outside this run'} {when}",
     )
     raise Refused(
-        "conflict",
         failure,
+        "conflict",
         kept=("newer_kept", {"path": str(folder)}),
         expected=st["expected_sha"],
         found=found or "absent/unusable",
@@ -358,7 +358,7 @@ def resolver_file() -> Path:
 def resolve(root: Path, site=None, cwd=None, last=None, language="en", written=None):
     resolver = resolver_file()
     if not resolver.is_file():
-        raise SiteRefused("stop", Failure("PLUGIN_INCOMPLETE", path=str(resolver)))
+        raise SiteRefused(Failure("PLUGIN_INCOMPLETE", path=str(resolver)), "stop")
     cmd = [
         sys.executable,
         "-I",
@@ -386,8 +386,8 @@ def site_json(res) -> dict:
         site = None
     if not isinstance(site, dict) or "site" not in site or "path" not in site:
         raise SiteRefused(
-            "stop",
             Failure("EDIT_RESOLVER_UNREADABLE", detail=(res.stdout + res.stderr).strip()[:300]),
+            "stop",
         )
     return site
 
@@ -404,11 +404,11 @@ def preflight(args):
             print(res.stdout.strip())
             return 2
         raise Refused(
-            "stop",
             Failure("EDIT_RESOLVER_UNREADABLE", detail=(res.stdout + res.stderr).strip()[:300]),
+            "stop",
         )
     if res.returncode != 0:
-        raise resolver_stop("stop", res)
+        raise resolver_stop(res, "stop")
     return out(*check_site(args.context, root, site_json(res), args.language))
 
 
@@ -417,7 +417,7 @@ def check_site(context, root: Path, site: dict, language="en", file=ALLOWED[0]):
     base = {"state": "stop", "site": site["site"], "path": site["path"]}
 
     def stop(failure, **extra):
-        return {**base, **stop_report(failure, language, context.plugin), **extra}, 1
+        return {**base, **stop_report(context.texts, failure, language, context.plugin), **extra}, 1
 
     if site.get("type") != SUPPORTED_TYPE:
         return stop(Failure("EDIT_TYPE_UNSUPPORTED", value=site.get("type")))
@@ -498,10 +498,10 @@ def begin(args):
     root = Path(args.root).resolve()
     res = resolve(root, args.site, language=args.language)
     if res.returncode != 0:
-        raise resolver_stop("stop", res)
+        raise resolver_stop(res, "stop")
     site = site_json(res)
     if site["site"] != args.site:
-        raise Refused("refused", Failure("EDIT_NOT_EXACT_NAME", value=args.site, site=site["site"]))
+        raise Refused(Failure("EDIT_NOT_EXACT_NAME", value=args.site, site=site["site"]), "refused")
     rel = Path(args.file).as_posix()
     report, code = check_site(
         args.context, root, site, args.language, rel
@@ -524,7 +524,7 @@ def begin(args):
         except FileExistsError:
             continue
     else:
-        raise Refused("stop", Failure("EDIT_NO_BACKUP_FOLDER", path=str(parent)))
+        raise Refused(Failure("EDIT_NO_BACKUP_FOLDER", path=str(parent)), "stop")
     token = secrets.token_hex(8)
     (folder / ".owner").write_text(token)
     bak = folder / "original" / rel
@@ -581,8 +581,8 @@ def guarded_write(args, new_bytes_fn):
     if st["check_failed_since_write"]:
         if st["repair_rounds"] >= REPAIR_LIMIT:
             raise Refused(
-                "repair-limit",
                 Failure("EDIT_REPAIR_LIMIT", value=REPAIR_LIMIT),
+                "repair-limit",
                 kept=("page_written", {"path": page_path(st)}),
             )
         st["repair_rounds"] += 1
@@ -597,8 +597,8 @@ def guarded_write(args, new_bytes_fn):
         )
     except OSError as error:  # the private temp file is removed; the target was not replaced
         raise Refused(
-            "stop",
             Failure("EDIT_WRITE_FAILED", path=str(target), detail=str(error)),
+            "stop",
             kept=("file_unchanged", {}),
         )
     args.earlier = ("page_written", {"path": page_path(st)})
@@ -616,8 +616,8 @@ def write(args):
         data = Path(args.content_file).read_bytes()
     except OSError as error:
         raise Refused(
-            "stop",
             Failure("EDIT_CONTENT_UNREADABLE", path=str(args.content_file), detail=str(error)),
+            "stop",
         )
     return guarded_write(args, lambda cur: data)
 
@@ -627,14 +627,14 @@ def replace(args):
         try:
             find, repl = args.find.encode("utf-8"), args.replace.encode("utf-8")
         except UnicodeEncodeError:
-            raise Refused("stop", Failure("EDIT_TEXT_NOT_UTF8"))
+            raise Refused(Failure("EDIT_TEXT_NOT_UTF8"), "stop")
         if not find:
-            raise Refused("stop", Failure("EDIT_FIND_EMPTY"))
+            raise Refused(Failure("EDIT_FIND_EMPTY"), "stop")
         n = cur.count(
             find
         )  # on bytes: exactly the named bytes change, line endings stay as they are
         if n != 1:
-            raise Refused("stop", Failure("EDIT_FIND_COUNT", value=n))
+            raise Refused(Failure("EDIT_FIND_COUNT", value=n), "stop")
         return cur.replace(find, repl)
 
     return guarded_write(args, fn)
@@ -711,7 +711,9 @@ def check(args):
             if unavailable
             else Failure("EDIT_CHECKS_FAILED", site=st["site"])
         )
-        report.update(stop_report(failure, args.language, args.context.plugin, kept))
+        report.update(
+            stop_report(args.context.texts, failure, args.language, args.context.plugin, kept)
+        )
     return out(report, 0 if ok else 1)
 
 
@@ -722,21 +724,21 @@ def read_backup(folder, st) -> bytes:
         cur = cur / part
         if not is_real_dir(cur):
             raise Refused(
-                "refused",
                 Failure("EDIT_BACKUP_DAMAGED", path=str(folder), detail="not a plain folder"),
+                "refused",
             )
     try:
         data = safe_read(cur / Path(st["file"]).name)
     except OSError:
         raise Refused(
-            "refused", Failure("EDIT_BACKUP_DAMAGED", path=str(folder), detail="not a plain file")
+            Failure("EDIT_BACKUP_DAMAGED", path=str(folder), detail="not a plain file"), "refused"
         )
     if sha(data) != st["original_sha"]:
         raise Refused(
-            "refused",
             Failure(
                 "EDIT_BACKUP_DAMAGED", path=str(folder), detail="differs from the recorded original"
             ),
+            "refused",
         )
     return data
 
@@ -772,30 +774,32 @@ def plan_own_removal(folder: Path, st: dict) -> list:
         cur = cur / part
     expected[cur] = {parts[-1]: "f"}
     if not is_real_dir(folder):
-        raise CleanupRefused("the session folder is not a plain folder")
+        raise CleanupRefused("the session folder is not a plain folder")  # caught here
     for directory, names in expected.items():
         if not is_real_dir(directory):
-            raise CleanupRefused(
+            raise CleanupRefused(  # caught here
                 f"{directory.relative_to(folder)} is missing or replaced (not a plain folder)"
             )
         found = {p.name: p for p in directory.iterdir()}
         if set(found) != set(names):
             odd = sorted(set(found) ^ set(names))
-            raise CleanupRefused(
+            raise CleanupRefused(  # caught here
                 f"unexpected or missing entries in {directory.relative_to(folder) if directory != folder else '.'}: {', '.join(odd)}"
             )
         for name, kind in names.items():
             mode = os.lstat(found[name]).st_mode
             if (kind == "f" and not stat.S_ISREG(mode)) or (kind == "d" and not stat.S_ISDIR(mode)):
-                raise CleanupRefused(
+                raise CleanupRefused(  # caught here
                     f"{found[name].relative_to(folder)} was replaced by another kind of object"
                 )
     backup = folder / "original" / Path(*parts)
     try:
         if sha(safe_read(backup)) != st["original_sha"]:
-            raise CleanupRefused("the backup file no longer equals the recorded original")
+            raise CleanupRefused(  # caught here
+                "the backup file no longer equals the recorded original"
+            )
     except OSError as error:
-        raise CleanupRefused(f"the backup file cannot be verified ({error})")
+        raise CleanupRefused(f"the backup file cannot be verified ({error})")  # caught here
     chain = [backup]
     cur = backup.parent
     while cur != folder:
@@ -826,7 +830,7 @@ def finish(args):
     }
     if st["conflict"]:
         reason = (
-            website_messages.cause(problem, args.language)
+            website_messages.cause(args.context.texts, problem, args.language)
             if problem
             else "the file differs from what this run last wrote or checked; its state is not attributed to this run"
         )
@@ -837,6 +841,7 @@ def finish(args):
                 "technical": "invalid",
                 "visual": "performed" if args.visual_done else "open",
                 **stop_report(
+                    args.context.texts,
                     Failure("EDIT_END_CONFLICT", path=page_path(st), stopped=True),
                     args.language,
                     args.context.plugin,
@@ -961,7 +966,9 @@ def after_error(args, language) -> dict:
         kept = args.earlier
     else:
         kept = ("unsure", {}) if args.cmd in WRITING else args.earlier
-    return {"changed": website_messages.changed(kept[0], language, **kept[1])} if kept else {}
+    if not kept:
+        return {}
+    return {"changed": website_messages.changed(args.context.texts, kept[0], language, **kept[1])}
 
 
 def refusal(args, refused) -> int:
@@ -977,7 +984,9 @@ def refusal(args, refused) -> int:
     return out(
         {
             "state": refused.state,
-            **stop_report(refused.failure, args.language, args.context.plugin, kept),
+            **stop_report(
+                args.context.texts, refused.failure, args.language, args.context.plugin, kept
+            ),
             **refused.extra,
         },
         1,
@@ -998,17 +1007,22 @@ def main(argv=None, *, context) -> int:
             failure = Failure(
                 "FILE_OPERATION_FAILED", detail=str(error), **after_error(args, language)
             )
-            return out({"state": "stop", **stop_report(failure, language, context.plugin)}, 1)
+            return out(
+                {"state": "stop", **stop_report(context.texts, failure, language, context.plugin)},
+                1,
+            )
         except Failure as failure:
             if args.earlier:
                 failure.facts.setdefault(
                     "changed",
-                    website_messages.changed(args.earlier[0], language, **args.earlier[1]),
+                    website_messages.changed(
+                        context.texts, args.earlier[0], language, **args.earlier[1]
+                    ),
                 )
             raise
         except Exception as error:
             raise Failure("UNKNOWN", **after_error(args, language)) from error
 
     return website_messages.run_command(
-        "edit", argv, context.plugin, configure, body, sys.stdout, sys.stderr
+        context.texts, "edit", argv, context.plugin, configure, body, sys.stdout, sys.stderr
     )

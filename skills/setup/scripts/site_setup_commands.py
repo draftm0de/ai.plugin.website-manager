@@ -6,7 +6,7 @@ import sys
 
 import static_setup
 import website_messages
-from messages_base import Failure, language_in
+from messages_base import Failure
 
 NOT_AVAILABLE = ("update", "--add-missing", "--regenerate", "--adopt-edits")
 
@@ -84,7 +84,7 @@ def options_from(args, operation, language, context) -> static_setup.Options:
     )
 
 
-def refuse(failure, language, plugin, as_json, out) -> int:
+def refuse(texts, failure, language, plugin, as_json, out) -> int:
     """A command that does not exist: nothing is read or written. Runs inside the command frame, which prints the message of
     the raised failure; a JSON result carries it as the field `message`."""
     if not as_json:
@@ -94,9 +94,9 @@ def refuse(failure, language, plugin, as_json, out) -> int:
             {
                 "state": "not-available",
                 "exit": 1,
-                "problems": [website_messages.cause(failure, language, plugin)],
+                "problems": [website_messages.cause(texts, failure, language, plugin)],
                 "codes": [failure.code],
-                "message": website_messages.message(failure, language, plugin, "setup"),
+                "message": website_messages.message(texts, failure, language, plugin, "setup"),
             },
             indent=2,
             ensure_ascii=False,
@@ -150,12 +150,13 @@ def main(argv=None, runner=None, out=None, err=None, *, context) -> int:
         )
 
         def not_available(args, language, stream):
-            return refuse(failure, language, plugin, "--json" in argv, stream)
+            return refuse(context.texts, failure, language, plugin, "--json" in argv, stream)
 
         # the words of such a call are not parsed: only its language goes into the command frame
         return website_messages.run_command(
+            context.texts,
             "setup",
-            ["--language", language_in(argv)],
+            ["--language", website_messages.language_in(argv)],
             plugin,
             lambda p: None,
             not_available,
@@ -165,7 +166,9 @@ def main(argv=None, runner=None, out=None, err=None, *, context) -> int:
 
     def body(args, language, stream):
         if args.command == "plan" and args.target not in ("create", "adopt"):
-            return refuse(Failure("PLAN_NEEDS_OPERATION"), language, plugin, args.json, stream)
+            return refuse(
+                context.texts, Failure("PLAN_NEEDS_OPERATION"), language, plugin, args.json, stream
+            )
         try:
             result = run(args, language, context, runner)
         except Failure:
@@ -173,7 +176,7 @@ def main(argv=None, runner=None, out=None, err=None, *, context) -> int:
         except Exception as error:  # a command that writes: whether anything changed is not known
             raise Failure(
                 "FILE_OPERATION_FAILED",
-                changed=website_messages.changed("unsure", language),
+                changed=website_messages.changed(context.texts, "unsure", language),
                 more=str(error),
             ) from error
         stream.write(
@@ -188,4 +191,6 @@ def main(argv=None, runner=None, out=None, err=None, *, context) -> int:
             err.write(result["message"] + "\n")
         return result["exit"]
 
-    return website_messages.run_command("setup", argv, plugin, build_parser, body, out, err)
+    return website_messages.run_command(
+        context.texts, "setup", argv, plugin, build_parser, body, out, err
+    )

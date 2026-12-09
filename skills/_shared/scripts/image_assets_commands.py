@@ -74,6 +74,7 @@ def caller(argv) -> str:
 def main(argv=None, out=None, err=None, *, context) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     return run_command(
+        context.texts,
         caller(argv),
         argv,
         context.plugin,

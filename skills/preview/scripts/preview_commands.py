@@ -154,10 +154,20 @@ def main(argv=None, out=None, err=None, *, context) -> int:
             Exception
         ) as error:  # the launch entry is written: whether anything changed is not known
             raise Failure(
-                "FILE_OPERATION_FAILED", changed=changed("unsure", language), more=str(error)
+                "FILE_OPERATION_FAILED",
+                changed=changed(context.texts, "unsure", language),
+                more=str(error),
             ) from error
         stream.write(sites.as_json(result) + "\n")
 
     return run_command(
-        "preview", argv, context.plugin, configure, body, out or sys.stdout, err or sys.stderr, Ask
+        context.texts,
+        "preview",
+        argv,
+        context.plugin,
+        configure,
+        body,
+        out or sys.stdout,
+        err or sys.stderr,
+        Ask,
     )

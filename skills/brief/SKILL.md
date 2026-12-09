@@ -62,5 +62,5 @@ A stop of the helper (`state: stop`, or a message on stderr) carries the finishe
 Read and follow `../_shared/flows/failure.md` (Codex: the same call with the absolute script path). Without a message from a script:
 
 ```
-python3 -B "${CLAUDE_SKILL_DIR}/../_shared/scripts/messages_base.py" --skill brief --language <operator language>
+python3 -B "${CLAUDE_SKILL_DIR}/../_shared/scripts/messages_base.py" --skill brief --message-language <operator language>
 ```

@@ -2,6 +2,7 @@
 words, every code the scripts raise has an entry with all its facts, and no entry is unused (R7)."""
 
 import ast
+import json
 import re
 import string
 import unittest
@@ -10,13 +11,42 @@ from pathlib import Path
 import messages_base
 import website_messages
 
+from tests.support.context import CONTEXT
+
 ROOT = Path(__file__).resolve().parents[2]
 SKILLS = ROOT / "skills"
+FILES = SKILLS / "_shared" / "messages" / "plugin"
+TEXTS = CONTEXT.texts
 
+
+def _file(language):
+    return json.loads((FILES / f"{language}.json").read_text(encoding="utf-8"))
+
+
+_NEUTRAL = json.loads((FILES / "neutral.json").read_text(encoding="utf-8"))["commands"]
+_OWN = {language: _file(language) for language in messages_base.LANGUAGES}
 OWN = {
-    code: entry
-    for code, entry in website_messages.CATALOGUE.items()
-    if code not in messages_base.BASE_CATALOGUE
+    code: {
+        **{
+            key: {language: _OWN[language]["failures"][code][key] for language in _OWN}
+            for key in ("cause", "fix")
+        },
+        **(
+            {"after": {language: _OWN[language]["failures"][code]["after"] for language in _OWN}}
+            if "after" in _OWN["en"]["failures"][code]
+            else {}
+        ),
+        **({"commands": _NEUTRAL[code]} if code in _NEUTRAL else {}),
+    }
+    for code in _OWN["en"]["failures"]
+}
+QUESTIONS = {
+    code: {language: _OWN[language]["questions"][code] for language in _OWN}
+    for code in _OWN["en"]["questions"]
+}
+POINTS = {
+    code: {language: _OWN[language]["points"][code] for language in _OWN}
+    for code in _OWN["en"]["points"]
 }
 GIVEN = {"plugin", "skill"}  # filled by render_failure, not by the raise site
 TECHNICAL = re.compile(
@@ -77,7 +107,7 @@ class CatalogueTests(unittest.TestCase):
             for language in messages_base.LANGUAGES:
                 facts = {name: "x" for name in needed(entry)}
                 text = website_messages.message(
-                    website_messages.Failure(code, **facts), language, "p", "s"
+                    TEXTS, website_messages.Failure(code, **facts), language, "p", "s"
                 )
                 paragraphs = text.split("\n\n")
                 if entry.get(
@@ -114,28 +144,47 @@ class CatalogueTests(unittest.TestCase):
                         code,
                     )
 
+    def test_every_entry_of_the_own_texts_stands_in_both_languages_with_the_same_placeholders(self):
+        first, second = (_OWN[language] for language in messages_base.LANGUAGES)
+        self.assertEqual(sorted(first), sorted(second))
+        for section in first:
+            if isinstance(first[section], dict):
+                self.assertEqual(sorted(first[section]), sorted(second[section]), section)
+        for code in first["failures"]:
+            for key in ("cause", "fix", "after"):
+                one, two = (
+                    first["failures"][code].get(key, ""),
+                    second["failures"][code].get(key, ""),
+                )
+                self.assertEqual(placeholders(one), placeholders(two), (code, key))
+        for section in ("changed", "questions", "points"):
+            for code in first[section]:
+                self.assertEqual(
+                    placeholders(first[section][code]), placeholders(second[section][code]), code
+                )
+
+    def test_the_own_texts_hold_no_layout_and_every_code_is_new_to_the_base(self):
+        base = set(TEXTS.failures("en")) - set(OWN)
+        self.assertNotIn("layout", _OWN["en"])
+        self.assertFalse(set(OWN) & base)
+
     def test_every_raised_code_has_an_entry_and_receives_its_facts(self):
-        for file, line, code, keywords in raise_sites("Failure") + raise_sites("Conflict"):
-            self.assertIn(code, website_messages.CATALOGUE, f"{file}:{line}")
+        for file, line, code, keywords in raise_sites("Failure"):
+            self.assertIn(code, set(OWN) | set(TEXTS.failures("en")), f"{file}:{line}")
             if keywords is None:
                 continue
-            entry = website_messages.CATALOGUE[code]
-            self.assertLessEqual(needed(entry), keywords, f"{file}:{line} {code}")
+            if code in OWN:
+                self.assertLessEqual(needed(OWN[code]), keywords, f"{file}:{line} {code}")
 
     def test_every_question_has_a_wording_in_both_languages(self):
         for file, line, code, keywords in raise_sites("Ask"):
-            self.assertIn(code, website_messages.QUESTIONS, f"{file}:{line}")
-        for code, entry in website_messages.QUESTIONS.items():
+            self.assertIn(code, QUESTIONS, f"{file}:{line}")
+        for code, entry in QUESTIONS.items():
             self.assertEqual(set(entry), set(messages_base.LANGUAGES), code)
 
     def test_no_entry_is_unused(self):
-        used = {
-            code
-            for _, _, code, _ in raise_sites("Failure")
-            + raise_sites("Conflict")
-            + raise_sites("Ask")
-        }
-        self.assertEqual(sorted((set(OWN) | set(website_messages.QUESTIONS)) - used), [])
+        used = {code for _, _, code, _ in raise_sites("Failure") + raise_sites("Ask")}
+        self.assertEqual(sorted((set(OWN) | set(QUESTIONS)) - used), [])
 
     def test_causes_name_no_setting_option_or_decision_word(self):
         """Field names and words a person must type belong in the request, not in the cause."""
@@ -173,16 +222,18 @@ class CatalogueTests(unittest.TestCase):
         failure = website_messages.Failure(
             "APPLY_NOT_APPROVED", value="SEO-001", status=website_messages.term("deferred")
         )
-        self.assertIn("zurückgestellt ist", website_messages.message(failure, "de", "p", "review"))
-        self.assertIn("is deferred", website_messages.message(failure, "en", "p", "review"))
+        self.assertIn(
+            "zurückgestellt ist", website_messages.message(TEXTS, failure, "de", "p", "review")
+        )
+        self.assertIn("is deferred", website_messages.message(TEXTS, failure, "en", "p", "review"))
         failure = website_messages.Failure(
             "BRIEF_OPEN_FIELDS", value=website_messages.terms(["site_language", "visitor_action"])
         )
         self.assertIn(
             "Sprache der Website, gewünschte Aktion der Besucher",
-            website_messages.message(failure, "de", "p", "brief"),
+            website_messages.message(TEXTS, failure, "de", "p", "brief"),
         )
-        self.assertNotIn("_", website_messages.cause(failure, "en"))
+        self.assertNotIn("_", website_messages.cause(TEXTS, failure, "en"))
 
     def test_every_named_point_is_worded_in_both_languages_and_used(self):
         source = "".join(
@@ -191,8 +242,8 @@ class CatalogueTests(unittest.TestCase):
             if path.name != "website_messages.py"
         )
         used = set(re.findall(r"""_point\([\s\S]*?,\s*["']([A-Z_]{4,})["']""", source))
-        self.assertEqual(sorted(used), sorted(website_messages.POINTS))
-        for code, entry in website_messages.POINTS.items():
+        self.assertEqual(sorted(used), sorted(POINTS))
+        for code, entry in POINTS.items():
             self.assertEqual(set(entry), set(messages_base.LANGUAGES), code)
             for language, wording in entry.items():
                 self.assertIsNone(

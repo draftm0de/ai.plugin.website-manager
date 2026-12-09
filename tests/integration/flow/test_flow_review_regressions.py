@@ -348,7 +348,7 @@ class BriefAndHistoryTests(unittest.TestCase):
         folder = f.write_variants(self.root, 1)
         (folder / "manifest.json").write_text("orphan\n")
         with self.assertRaises(Failure):
-            flowstate.design_register(self.root, SITE, 1)
+            flowstate.design_register(CONTEXT.texts, self.root, SITE, 1)
         self.assertEqual((folder / "manifest.json").read_text(), "orphan\n")
 
 
@@ -443,7 +443,7 @@ class RegisteredArtifactIntegrityTests(unittest.TestCase):
                     with self.assertRaises(Failure):
                         flowstate.design_approve(CONTEXT, root, SITE, 1, "A", "ja")
                     with self.assertRaises(Failure):
-                        flowstate.design_register(root, SITE, 1)
+                        flowstate.design_register(CONTEXT.texts, root, SITE, 1)
 
     def test_a_manipulated_comparison_page_after_the_approval_blocks_status_and_implementation(
         self,
@@ -480,7 +480,7 @@ class NewApprovalKeepsHandChangesTests(unittest.TestCase):
         flowstate.direction_choose(root, SITE, "Richtung B", "B bitte.")
         self.assertEqual(flowstate.design_new(CONTEXT, root, SITE)["revision"], 2)
         f.write_variants(root, 2, b=f.page_b(extra="<aside><p>heller</p></aside>"))
-        flowstate.design_register(root, SITE, 2)
+        flowstate.design_register(CONTEXT.texts, root, SITE, 2)
         flowstate.design_approve(
             CONTEXT, root, SITE, 2, "B", "Ja, Revision 2 Variante B setzen wir so um."
         )

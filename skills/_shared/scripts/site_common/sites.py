@@ -68,7 +68,7 @@ def resolve(components: list, root: Path, query=None, cwd=None, last=None) -> di
             raise Failure(
                 "SITE_UNKNOWN", query=query, sites=", ".join(c["name"] for c in components)
             )
-        raise Ask("SITE_AMBIGUOUS", [_label(c) for c in found], query=query)
+        raise Ask("SITE_AMBIGUOUS", [_label(c) for c in found], query=query)  # caught here
     if cwd:
         here = Path(cwd).resolve()
         for c in components:
@@ -85,7 +85,7 @@ def resolve(components: list, root: Path, query=None, cwd=None, last=None) -> di
                 "reason": "last used in this conversation",
                 "confirm": True,
             }
-    raise Ask("SITE_WHICH", [_label(c) for c in components])
+    raise Ask("SITE_WHICH", [_label(c) for c in components])  # caught here
 
 
 def as_json(obj) -> str:

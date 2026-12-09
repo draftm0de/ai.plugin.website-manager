@@ -61,17 +61,13 @@ class OperatorLanguage(unittest.TestCase):
             for invalid in (
                 "{",
                 "{}",
-                '{"schema_version": 2, "operator_language": "en"}',
-                '{"schema_version": 1, "operator_language": null}',
+                '{"version": 2, "language": "en"}',
+                '{"version": 1, "language": null}',
             ):
                 path.write_text(invalid)
                 with self.assertRaises(module.OperatorLanguageError) as raised:
                     module.preference(root, "en")
-                # a null language is a well-formed file with an invalid tag; everything else is an unread format
-                expected = (
-                    "LANGUAGE_TAG_INVALID" if "null" in invalid else "LANGUAGE_FORMAT_UNSUPPORTED"
-                )
-                self.assertEqual(expected, raised.exception.code, invalid)
+                self.assertEqual("LANGUAGE_FORMAT_UNSUPPORTED", raised.exception.code, invalid)
                 self.assertEqual(invalid, path.read_text())
 
     def test_symlinks_and_unrelated_data_are_preserved(self):

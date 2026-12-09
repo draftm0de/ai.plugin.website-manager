@@ -116,7 +116,7 @@ def with_variants(domain="demo-a.com"):
     root = confirmed_project(domain)
     flowstate.design_new(CONTEXT, root, SITE)
     write_variants(root, 1)
-    flowstate.design_register(root, SITE, 1)
+    flowstate.design_register(CONTEXT.texts, root, SITE, 1)
     return root
 
 
