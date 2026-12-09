@@ -3,13 +3,14 @@
 This module is the only place that builds the layout of a failure message (standards/messages.md). The wording is data in
 the folder skills/_shared/messages: base/<language>.json and base/neutral.json are managed, plugin/<language>.json and
 plugin/neutral.json belong to the plugin. A plugin raises Failure with a code and facts and calls render_failure; it never builds the layout itself."""
+
 import argparse
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
-LANGUAGES = ('en', 'de')
-DEFAULT_LANGUAGE = 'en'
+LANGUAGES = ("en", "de")
+DEFAULT_LANGUAGE = "en"
 
 
 class Failure(Exception):
@@ -24,7 +25,7 @@ class Failure(Exception):
 def pick_language(tag):
     """The catalogue language of a language tag (de, en-GB, pt-BR); anything else falls back to English."""
     if isinstance(tag, str):
-        primary = tag.split('-')[0].lower()
+        primary = tag.split("-")[0].lower()
         if primary in LANGUAGES:
             return primary
     return DEFAULT_LANGUAGE
@@ -33,7 +34,9 @@ def pick_language(tag):
 def saved_language_in(root):
     """The operator language saved in a project folder, else None. Reads only."""
     try:
-        return json.loads((Path(root) / '.project' / 'operator.json').read_text(encoding='utf-8'))['language']
+        return json.loads((Path(root) / ".project" / "operator.json").read_text(encoding="utf-8"))[
+            "language"
+        ]
     except (OSError, ValueError, KeyError, TypeError):
         return None
 
@@ -43,11 +46,11 @@ def plugin_name_from(entry_file):
     A local Codex package holds only .codex-plugin/plugin.json.
     Allowed use of the file location (standards/coding.md): the name is never a constant."""
     for folder in Path(entry_file).resolve().parents:
-        for relative in ('plugin.json', '.claude-plugin/plugin.json', '.codex-plugin/plugin.json'):
+        for relative in ("plugin.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json"):
             path = folder / relative
             if path.is_file():
                 try:
-                    name = json.loads(path.read_text(encoding='utf-8')).get('name')
+                    name = json.loads(path.read_text(encoding="utf-8")).get("name")
                 except (OSError, ValueError, AttributeError):
                     name = None
                 if isinstance(name, str) and name:
@@ -55,11 +58,13 @@ def plugin_name_from(entry_file):
     return None
 
 
-LAYOUT_KEYS = ('failed', 'stopped', 'then', 'nothing', 'unsure')
+LAYOUT_KEYS = ("failed", "stopped", "then", "nothing", "unsure")
 # The one wording in code: used only when the text files themselves are missing or damaged.
-EMERGENCY = ('The {action} action could not be completed, because the message texts of the plugin cannot be read. '
-             'Whether anything was changed is not known.')
-EMERGENCY_FIX = 'Please update or reinstall the plugin and open a new session.'
+EMERGENCY = (
+    "The {action} action could not be completed, because the message texts of the plugin cannot be read. "
+    "Whether anything was changed is not known."
+)
+EMERGENCY_FIX = "Please update or reinstall the plugin and open a new session."
 
 
 class TextsError(ValueError):
@@ -78,7 +83,7 @@ class Texts:
         if not required and not path.exists():
             return {}
         try:
-            data = json.loads(path.read_text(encoding='utf-8'))
+            data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError) as exc:
             raise TextsError(str(path)) from exc
         if not isinstance(data, dict):
@@ -86,34 +91,42 @@ class Texts:
         return data
 
     def _own(self, language):
-        data = self._read('plugin/' + pick_language(language) + '.json', required=(self.folder / 'plugin').is_dir())
-        if 'layout' in data:  # the layout is managed
-            raise TextsError(str(self.folder / 'plugin'))
+        data = self._read(
+            "plugin/" + pick_language(language) + ".json",
+            required=(self.folder / "plugin").is_dir(),
+        )
+        if "layout" in data:  # the layout is managed
+            raise TextsError(str(self.folder / "plugin"))
         return data
 
     def layout(self, language):
-        found = self._read('base/' + pick_language(language) + '.json').get('layout')
-        if not isinstance(found, dict) or any(not isinstance(found.get(key), str) for key in LAYOUT_KEYS):
-            raise TextsError('layout')  # caught here
+        found = self._read("base/" + pick_language(language) + ".json").get("layout")
+        if not isinstance(found, dict) or any(
+            not isinstance(found.get(key), str) for key in LAYOUT_KEYS
+        ):
+            raise TextsError("layout")  # caught here
         return found
 
     def failures(self, language):
         """{code: entry}; an own entry replaces the base entry of the same code as a whole."""
         found = {}
-        for data in (self._read('base/' + pick_language(language) + '.json'), self._own(language)):
-            entries = data.get('failures', {})
+        for data in (self._read("base/" + pick_language(language) + ".json"), self._own(language)):
+            entries = data.get("failures", {})
             if not isinstance(entries, dict) or any(
-                    not isinstance(entry, dict) or not isinstance(entry.get('cause'), str) or not isinstance(entry.get('fix'), str)
-                    for entry in entries.values()):
-                raise TextsError('failures')  # caught here
+                not isinstance(entry, dict)
+                or not isinstance(entry.get("cause"), str)
+                or not isinstance(entry.get("fix"), str)
+                for entry in entries.values()
+            ):
+                raise TextsError("failures")  # caught here
             found.update(entries)
         return found
 
     def findings(self, language):
         """{code: wording} of the findings of the checks: the section `findings` of the managed base texts."""
-        found = self._read('base/' + pick_language(language) + '.json').get('findings')
+        found = self._read("base/" + pick_language(language) + ".json").get("findings")
         if not isinstance(found, dict) or any(not isinstance(text, str) for text in found.values()):
-            raise TextsError(str(self.folder / 'base'))
+            raise TextsError(str(self.folder / "base"))
         return found
 
     def section(self, name, language):
@@ -126,8 +139,14 @@ class Texts:
     def neutral(self, name, default=None):
         """A part of the neutral texts, what is the same in every language, such as shell commands: base/neutral.json
         (managed) and plugin/neutral.json (own). Mappings are merged by key and an own entry replaces the base entry."""
-        found = [data[name] for data in (self._read('base/neutral.json', required=False), self._read('plugin/neutral.json', required=False))
-                 if name in data]
+        found = [
+            data[name]
+            for data in (
+                self._read("base/neutral.json", required=False),
+                self._read("plugin/neutral.json", required=False),
+            )
+            if name in data
+        ]
         if not found:
             if default is None:
                 raise TextsError(name)
@@ -137,37 +156,50 @@ class Texts:
         return found[-1]
 
 
-def render_failure(texts, code, language, plugin, skill, changed=None, stopped=False, unsure=False, **facts):
+def render_failure(
+    texts, code, language, plugin, skill, changed=None, stopped=False, unsure=False, **facts
+):
     """The finished two-paragraph message from `texts`. A code without an entry is reported as not known.
     `changed` is the sentence about what was already changed; without it the message says that nothing was changed, or,
     with `unsure`, that this is not known. A code with commands in a neutral.json ends its request with a colon, the
     commands stand in one code block and the remaining sentences follow it."""
     try:
-        return _build(texts, code, pick_language(language), plugin, skill, changed, stopped, unsure, facts)
+        return _build(
+            texts, code, pick_language(language), plugin, skill, changed, stopped, unsure, facts
+        )
     except (TextsError, KeyError, IndexError, ValueError, TypeError, AttributeError):
-        first = EMERGENCY.format(action=skill or 'language')
-        again = ' Then call /{0}:{1} (in Codex: ${0}:{1}) again.'.format(plugin, skill) if plugin and skill else ''
-        return first + '\n\n' + EMERGENCY_FIX + again
+        first = EMERGENCY.format(action=skill or "language")
+        again = (
+            " Then call /{0}:{1} (in Codex: ${0}:{1}) again.".format(plugin, skill)
+            if plugin and skill
+            else ""
+        )
+        return first + "\n\n" + EMERGENCY_FIX + again
 
 
 def _build(texts, code, language, plugin, skill, changed, stopped, unsure, facts):
     entries = texts.failures(language)
     if code not in entries:
-        code, facts = 'UNKNOWN', {}
+        code, facts = "UNKNOWN", {}
     layout, entry = texts.layout(language), entries[code]
-    values = _Facts(dict(facts, plugin=plugin or '', skill=skill or ''))
-    first = layout['stopped' if stopped else 'failed'].format(
-        action=skill or 'language', cause=entry['cause'].format_map(values),
-        changed=changed or layout['unsure' if unsure else 'nothing'])
-    request = entry['fix'].format_map(values)
-    rest = [entry['after'].format_map(values)] if entry.get('after') else []
+    values = _Facts(dict(facts, plugin=plugin or "", skill=skill or ""))
+    first = layout["stopped" if stopped else "failed"].format(
+        action=skill or "language",
+        cause=entry["cause"].format_map(values),
+        changed=changed or layout["unsure" if unsure else "nothing"],
+    )
+    request = entry["fix"].format_map(values)
+    rest = [entry["after"].format_map(values)] if entry.get("after") else []
     if plugin and skill:
-        rest.append(layout['then'].format(plugin=plugin, skill=skill))
-    commands = texts.neutral('commands', {}).get(code)
+        rest.append(layout["then"].format(plugin=plugin, skill=skill))
+    commands = texts.neutral("commands", {}).get(code)
     if commands:
-        block = '\n'.join(line.format_map(values) for line in commands)
-        return '\n\n'.join([first, request + ':\n\n```bash\n' + block + '\n```'] + ([' '.join(rest)] if rest else []))
-    return first + '\n\n' + ' '.join([request + '.'] + rest)
+        block = "\n".join(line.format_map(values) for line in commands)
+        return "\n\n".join(
+            [first, request + ":\n\n```bash\n" + block + "\n```"]
+            + ([" ".join(rest)] if rest else [])
+        )
+    return first + "\n\n" + " ".join([request + "."] + rest)
 
 
 def finding_text(texts, code, language, /, **facts):
@@ -181,24 +213,24 @@ def finding_text(texts, code, language, /, **facts):
 
 class _Facts(dict):
     def __missing__(self, key):
-        return '{' + key + '}'
+        return "{" + key + "}"
 
 
 class _Parser(argparse.ArgumentParser):
     def error(self, message):
-        raise Failure('ARGS_INVALID')
+        raise Failure("ARGS_INVALID")
 
 
 def language_in(argv):
     """The message language named by --message-language in an argument list, before the arguments are parsed."""
     for index, item in enumerate(argv[:-1]):
-        if item == '--message-language':
+        if item == "--message-language":
             return pick_language(argv[index + 1])
     return DEFAULT_LANGUAGE
 
 
 def _flag(value):
-    return value is True or value in ('True', 'true', '1')
+    return value is True or value in ("True", "true", "1")
 
 
 def failure_message(texts, failure, language, plugin, skill, changed=None):
@@ -206,17 +238,26 @@ def failure_message(texts, failure, language, plugin, skill, changed=None):
     the plugin's own section `changed`; the call may name it too), `stopped` and `unsure`; every other fact is for the wording.
     A cause that is not known says that it is not known whether anything changed unless the call knows better."""
     facts = dict(failure.facts)
-    changed = facts.pop('changed', None) or changed
-    stopped, unsure = _flag(facts.pop('stopped', None)), _flag(facts.pop('unsure', None))
+    changed = facts.pop("changed", None) or changed
+    stopped, unsure = _flag(facts.pop("stopped", None)), _flag(facts.pop("unsure", None))
     sentence = None
-    if changed not in (None, 'none', 'unsure'):
+    if changed not in (None, "none", "unsure"):
         try:
-            sentence = texts.section('changed', pick_language(language))[changed]
+            sentence = texts.section("changed", pick_language(language))[changed]
         except (TextsError, KeyError, TypeError):
             sentence = None  # render_failure words the rest
-    known = changed == 'none' or sentence is not None
-    return render_failure(texts, failure.code, language, plugin, skill, changed=sentence, stopped=stopped,
-                          unsure=unsure or changed == 'unsure' or (failure.code == 'UNKNOWN' and not known), **facts)
+    known = changed == "none" or sentence is not None
+    return render_failure(
+        texts,
+        failure.code,
+        language,
+        plugin,
+        skill,
+        changed=sentence,
+        stopped=stopped,
+        unsure=unsure or changed == "unsure" or (failure.code == "UNKNOWN" and not known),
+        **facts,
+    )
 
 
 def run(skill, argv, plugin, out, err, configure, body, texts, saved_language=None):
@@ -229,12 +270,12 @@ def run(skill, argv, plugin, out, err, configure, body, texts, saved_language=No
     language, args = language_in(argv), None
     try:
         parser = _Parser(prog=skill, add_help=False)
-        parser.add_argument('--message-language')
+        parser.add_argument("--message-language")
         configure(parser)
         for action in parser._actions:  # the option stands before or after a subcommand
             if isinstance(action, argparse._SubParsersAction):
                 for subparser in action.choices.values():
-                    subparser.add_argument('--message-language', default=argparse.SUPPRESS)
+                    subparser.add_argument("--message-language", default=argparse.SUPPRESS)
         args = parser.parse_args(argv)
         if args.message_language:
             language = pick_language(args.message_language)
@@ -243,12 +284,17 @@ def run(skill, argv, plugin, out, err, configure, body, texts, saved_language=No
                 language = pick_language(saved_language(args))
             except Exception:
                 language = DEFAULT_LANGUAGE
-        return 1 if body(args, language, out) else 0  # a check with findings answers with its result and returns 1
+        return (
+            1 if body(args, language, out) else 0
+        )  # a check with findings answers with its result and returns 1
     except Failure as failure:
         raised = failure
     except Exception:
-        raised = Failure('UNKNOWN')
-    err.write(failure_message(texts, raised, language, plugin, skill, getattr(args, 'changed', None)) + '\n')
+        raised = Failure("UNKNOWN")
+    err.write(
+        failure_message(texts, raised, language, plugin, skill, getattr(args, "changed", None))
+        + "\n"
+    )
     return 1
 
 
@@ -257,18 +303,28 @@ def main(argv, out, err, texts, plugin):
     python3 -B messages_base.py --skill <skill> [--message-language <tag>]. The model writes it unchanged."""
     language = language_in(argv)
     try:
-        parser = _Parser(prog='messages_base', add_help=False)
-        parser.add_argument('--skill', required=True)
-        parser.add_argument('--message-language')
+        parser = _Parser(prog="messages_base", add_help=False)
+        parser.add_argument("--skill", required=True)
+        parser.add_argument("--message-language")
         args = parser.parse_args(argv)
     except Failure as failure:
-        err.write(render_failure(texts, failure.code, language, plugin, None) + '\n')
+        err.write(render_failure(texts, failure.code, language, plugin, None) + "\n")
         return 1
     language = pick_language(args.message_language)
-    out.write(render_failure(texts, 'UNKNOWN', language, plugin, args.skill, unsure=True) + '\n')
+    out.write(render_failure(texts, "UNKNOWN", language, plugin, args.skill, unsure=True) + "\n")
     return 0
 
 
-if __name__ == '__main__':
-    here = Path(__file__).resolve()  # the entry file locates its own texts and the plugin it belongs to
-    sys.exit(main(sys.argv[1:], sys.stdout, sys.stderr, Texts(here.parents[1] / 'messages'), plugin_name_from(here)))
+if __name__ == "__main__":
+    here = Path(
+        __file__
+    ).resolve()  # the entry file locates its own texts and the plugin it belongs to
+    sys.exit(
+        main(
+            sys.argv[1:],
+            sys.stdout,
+            sys.stderr,
+            Texts(here.parents[1] / "messages"),
+            plugin_name_from(here),
+        )
+    )
