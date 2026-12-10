@@ -25,7 +25,7 @@ import tests.native as native
 from tests.support import external_cleanup as cleanup
 from tests.support import npm_profile
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[2]
 DOMAIN = "demo.example"
 MARK = "EDITMARKER7431"
 DUP = '<h1 class="page-header__lead">Fixture duplicate heading</h1>'

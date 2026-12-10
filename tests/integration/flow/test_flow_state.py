@@ -515,11 +515,5 @@ class CliTests(unittest.TestCase):
         self.assertEqual((code, json.loads(out)["next_step"]), (0, "design"))
 
 
-class PublishPlaceholderTests(unittest.TestCase):
-    def test_publish_stays_a_placeholder(self):
-        folder = f.sp.ROOT / "skills/publish"
-        self.assertEqual([p.name for p in folder.iterdir()], ["SKILL.md"])
-
-
 if __name__ == "__main__":
     unittest.main()

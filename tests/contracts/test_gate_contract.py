@@ -1,5 +1,5 @@
 """R35: which skills ask the gate and how their texts say so. Instruction text only; the behaviour is in
-tests/integration/shared/test_gate.py. No evidence of model behaviour."""
+tests/integration/gate/test_gate.py. No evidence of model behaviour."""
 
 import re
 import unittest

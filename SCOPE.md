@@ -91,7 +91,7 @@ Test: tests/contracts/test_documentation_contract.py
 Status: confirmed
 Acceptance: Das Plugin führt unter `skills/` die Skeleton-Vorlagen einschließlich `.gitignore.tpl`. Punktnamen sind dort nur dieser eine Dateiname und nur unterhalb eines `templates`-Ordners eines Skills. Unter `skills/` sind keine `.env*`-Dateien, Schlüsseldateien, Punktordner oder generierten Dateien committet. `setup` läuft aus den Dateien des Plugins in einem fremden Arbeitsprojekt, ohne Quellcheckout und ohne Marketplace, und erzeugt Skeleton, Ignore-Regeln und Manifest.
 Source: skills/setup/scripts/static_setup.py
-Test: tests/integration/package/test_package_setup.py
+Test: tests/integration/setup/test_setup_from_copy.py
 Test: tests/contracts/test_template_files.py
 
 ## Runtime und übergreifende Regeln
@@ -109,7 +109,7 @@ Test: tests/contracts/test_shared_runtime_contract.py
 Test: tests/contracts/test_setup_contract.py
 Test: tests/contracts/test_preview_contract.py
 Test: tests/contracts/test_review_contract.py
-Test: tests/integration/shared/test_which_site_entry.py
+Test: tests/integration/sites/test_which_site_entry.py
 Test: tests/integration/preview/test_side_effects_and_copy.py
 Test: tests/integration/review/test_isolated_copy.py
 
@@ -119,7 +119,7 @@ Status: confirmed
 Acceptance: Es gibt nur das aktuelle Format: keine Aliase für Plugin- oder Skill-Namen, keine Altformat-Erkennung, keine Fallback-Suche und keine automatische Migration; Dateien, die das Plugin im Websiteprojekt anlegt oder pflegt, sind Startdateien (seed): ein erneutes Einrichten oder Abgleichen überschreibt sie nie, und eine Änderung ihres Aufbaus verlangt eine ausdrückliche Migration (eine abweichende Schemakopie ergibt in `setup` `conflict`, auch eine unveränderte frühere; die Person verschiebt sie, danach wird die aktuelle angelegt); nicht unterstützte Formen (Typ `astro`, entfernte Felder, ungültiges Manifest) werden mit konkretem Grund vor jedem Schreibzugriff, Build, Prozessstart und jeder Installation abgelehnt, Nutzerdaten bleiben byte-gleich.
 Source: skills/_shared/scripts/site_common/manifest.py
 Source: skills/setup/scripts/static_setup.py
-Test: tests/unit/shared/test_manifest.py
+Test: tests/unit/manifest/test_manifest.py
 Test: tests/integration/setup/test_manifest_contract.py
 Test: tests/integration/preview/test_manifest_contract.py
 Test: tests/integration/review/test_manifest_contract.py
@@ -135,7 +135,7 @@ Source: skills/_shared/scripts/website_messages.py
 Source: skills/review/SKILL.md
 Test: tests/integration/review/test_report_text.py
 Test: tests/contracts/test_style_contract.py
-Test: tests/unit/review/test_page_names.py
+Test: tests/unit/website_messages/test_page_names.py
 
 ## R7: Exit-Codes, Belegpflicht, Geheimnisse
 
@@ -145,10 +145,12 @@ Source: skills/_shared/scripts/site_common/errors.py
 Source: skills/_shared/scripts/website_messages.py
 Source: skills/_shared/scripts/site_common/redact.py
 Test: tests/contracts/test_messages.py
-Test: tests/integration/shared/test_redaction.py
-Test: tests/integration/shared/test_shared_messages.py
-Test: tests/unit/shared/test_sites.py
-Test: tests/integration/shared/test_which_site_entry.py
+Test: tests/integration/redact/test_redaction.py
+Test: tests/integration/sites/test_which_site_messages.py
+Test: tests/unit/sites/test_sites.py
+Test: tests/integration/sites/test_which_site_entry.py
+Test: tests/integration/messages_base/test_fallback_call.py
+Test: tests/unit/redact/test_redact.py
 Test: tests/integration/preview/test_control.py
 Test: tests/integration/review/test_audit.py
 Test: tests/integration/review/test_report_and_guard.py
@@ -172,11 +174,12 @@ Status: confirmed
 Acceptance: Deterministische Tests liegen unter `tests/unit/`, `tests/integration/`, `tests/contracts/` auf fiktiven Fixtures in isolierten Verzeichnissen; kein Test liest echte Website-Inhalte oder private Projektdaten; Tests werden nach tatsächlichem Verhalten klassifiziert (ein Netzwerk-/`npm`-Test ist kein Hostnachweis); Preview-Tests dürfen eigene lokale Prozesse starten, `127.0.0.1`-Ports verwenden und ausschließlich eigene, eindeutig identifizierte Testprozesse beenden; Tests mit echten externen Werkzeugen (Host-CLIs, `npm`) liegen unter `tests/native/` und verwenden isolierte Profile (`npm`: eigenes `HOME`, eigener Cache und eigene Konfiguration); echte `npm`-Tests laufen nur nach gesonderter Freigabe; Tests mit Modell oder GUI liegen unter `tests/behavior/`; `tests/behavior/` und `tests/native/` laufen nie im Standardlauf; fehlende oder nicht gelaufene Suiten melden `NOT RUN`, nie Abnahme; strukturelle und Textprüfungen gelten nicht als Verhaltensnachweis.
 Source: scripts/run_tests.py
 Source: scripts/run_external_tests.py
-Test: tests/contracts/test_external_separation.py
+Test: tests/integration/run_tests/test_native_separation.py
+Test: tests/integration/run_tests/test_empty_selection.py
 Test: tests/unit/npm_profile/test_npm_profile.py
 Test: tests/contracts/test_shared_runtime_contract.py
-Test: tests/unit/shared/test_manifest.py
-Test: tests/integration/shared/test_which_site_entry.py
+Test: tests/unit/manifest/test_manifest.py
+Test: tests/integration/sites/test_which_site_entry.py
 
 ## R24: Aufrufpfade und Auslieferung
 
@@ -192,7 +195,7 @@ Source: skills/review/SKILL.md
 Source: skills/edit/SKILL.md
 Source: skills/edit/scripts/edit.py
 Source: skills/publish/SKILL.md
-Test: tests/integration/shared/test_which_site_entry.py
+Test: tests/integration/sites/test_which_site_entry.py
 Test: tests/contracts/test_setup_contract.py
 Test: tests/contracts/test_preview_contract.py
 Test: tests/contracts/test_review_contract.py
@@ -211,9 +214,9 @@ Acceptance: Jede Operation, die ein vorhandenes Websiteprojekt verwendet (`previ
 Source: skills/_shared/scripts/site_common/manifest.py
 Source: skills/setup/scripts/manifest.py
 Source: skills/setup/scripts/static_setup.py
-Test: tests/unit/shared/test_manifest.py
+Test: tests/unit/manifest/test_manifest.py
 Test: tests/unit/setup/test_schema.py
-Test: tests/integration/shared/test_which_site_entry.py
+Test: tests/integration/sites/test_which_site_entry.py
 Test: tests/integration/setup/test_manifest_contract.py
 Test: tests/integration/setup/test_static_create.py
 Test: tests/integration/preview/test_manifest_contract.py
@@ -227,7 +230,7 @@ Acceptance: Das Manifest hat `version` 2. `name` ist die stabile interne Site-ID
 Source: skills/_shared/scripts/site_common/manifest.py
 Source: skills/_shared/scripts/site_common/consistency.py
 Source: skills/setup/scripts/static_setup.py
-Test: tests/unit/shared/test_consistency.py
+Test: tests/unit/consistency/test_consistency.py
 Test: tests/integration/setup/test_manifest_v2.py
 
 ## R21: Projektdatenformate
@@ -246,9 +249,9 @@ Test: tests/integration/edit/test_manifest_contract.py
 Status: confirmed
 Acceptance: Die Website wird nie geraten; Reihenfolge: vom Nutzer genannt (Site-ID, Domain, Ordner, Titel, Alias) > Arbeitsverzeichnis liegt in einer Site > nur eine Site vorhanden > zuletzt in der Unterhaltung benutzte Site (mit ausgesprochener Bestätigung) > Rückfrage; genannt ist eine Site nur mit einer ganzen solchen Angabe, nie mit einem Wortteil; eine unbekannte ausdrückliche Site ergibt STOP (Exit 1), eine mehrdeutige ASK (Exit 2) mit Optionen; `preview status` und `preview stop` verwenden die „zuletzt benutzt“-Regel nur nach Bestätigung; alle Skills mit Standortwahl verwenden denselben gemeinsamen Resolver.
 Source: skills/_shared/scripts/site_common/sites.py
-Test: tests/unit/shared/test_sites.py
-Test: tests/integration/shared/test_which_site_entry.py
-Test: tests/unit/preview/test_launch.py
+Test: tests/unit/sites/test_sites.py
+Test: tests/integration/sites/test_which_site_entry.py
+Test: tests/integration/preview/test_launch.py
 Test: tests/integration/preview/test_control.py
 Test: tests/integration/review/test_manifest_contract.py
 Test: tests/integration/edit/test_prerequisites.py
@@ -260,7 +263,8 @@ Acceptance: Alle Skills lesen vor fachlichen Rückfragen oder Aktionen die Opera
 Source: skills/_shared/references/operator-language.md
 Source: skills/_shared/scripts/operator_language.py
 Source: skills/setup/SKILL.md
-Test: tests/integration/shared/test_operator_language.py
+Test: tests/integration/operator_language/test_operator_language.py
+Test: tests/contracts/test_language_gate.py
 
 ## R28: Lokale Website-Arbeit ohne Git
 
@@ -270,7 +274,7 @@ Source: skills/_shared/scripts/site_common/project_files.py
 Source: skills/setup/scripts/static_setup.py
 Source: skills/edit/scripts/edit.py
 Source: skills/review/scripts/audit.py
-Test: tests/unit/shared/test_project_files.py
+Test: tests/unit/project_files/test_project_files.py
 Test: tests/integration/setup/test_without_git.py
 Test: tests/integration/edit/test_without_git.py
 Test: tests/integration/review/test_without_git.py
@@ -282,7 +286,11 @@ Acceptance: Der versionierte Projektzustand (`flow.json`, schema_version 1; `.pl
 Source: skills/_shared/scripts/site_common/flowstate.py
 Source: skills/_shared/scripts/flow.py
 Test: tests/integration/flow/test_flow_state.py
-Test: tests/integration/flow/test_flow_review_regressions.py
+Test: tests/integration/flow/test_state_validation.py
+Test: tests/integration/flow/test_brief_history.py
+Test: tests/integration/flow/test_new_or_incomplete_project.py
+Test: tests/integration/flow/test_registered_artifacts.py
+Test: tests/integration/flow/test_hand_changes.py
 
 ## Skill setup
 
@@ -295,10 +303,12 @@ Source: skills/setup/scripts/static_setup.py
 Source: skills/setup/scripts/ownership.py
 Source: skills/setup/references/setup.md
 Test: tests/integration/setup/test_static_create.py
-Test: tests/integration/setup/test_review_fixes.py
+Test: tests/integration/setup/test_staging_files.py
+Test: tests/integration/setup/test_adopt_repetition.py
+Test: tests/integration/setup/test_ownership_record.py
 Test: tests/contracts/test_setup_contract.py
-Test: tests/contracts/test_external_separation.py
-Test: tests/native/website/test_real_tools.py
+Test: tests/integration/run_tests/test_native_separation.py
+Test: tests/native/test_real_tools.py
 
 ## R9: setup – übernehmen, prüfen, Ablehnungen
 
@@ -332,11 +342,11 @@ Source: skills/preview/scripts/preview.py
 Source: skills/preview/references/preview.md
 Test: tests/integration/preview/test_control.py
 Test: tests/integration/preview/test_side_effects_and_copy.py
-Test: tests/unit/preview/test_launch.py
-Test: tests/unit/preview/test_launch_links.py
+Test: tests/integration/preview/test_launch.py
+Test: tests/integration/preview/test_launch_links.py
 Test: tests/integration/preview/test_state_area_and_launch_links.py
-Test: tests/integration/preview/test_state_inside.py
-Test: tests/native/website/test_real_tools.py
+Test: tests/unit/preview/test_state_inside.py
+Test: tests/native/test_real_tools.py
 
 ## R11: preview – Seitenprüfung und Zuständigkeit
 
@@ -359,7 +369,7 @@ Source: skills/review/references/review.md
 Test: tests/integration/review/test_audit.py
 Test: tests/integration/review/test_report_and_guard.py
 Test: tests/unit/review/test_findings.py
-Test: tests/native/website/test_real_tools.py
+Test: tests/native/test_real_tools.py
 
 ## R55: review – Nur lesende Prüfung
 Status: confirmed
@@ -369,7 +379,7 @@ Source: skills/review/scripts/store.py
 Test: tests/integration/review/test_report_and_guard.py
 Test: tests/integration/review/test_source_state_links.py
 Test: tests/integration/review/test_store.py
-Test: tests/unit/shared/test_project_files.py
+Test: tests/unit/project_files/test_project_files.py
 Test: tests/integration/review/test_isolated_copy.py
 Test: tests/contracts/test_review_contract.py
 
@@ -424,6 +434,7 @@ Acceptance: Das Laufergebnis trennt neue, noch offene (einschließlich freigegeb
 Source: skills/review/scripts/audit.py
 Source: skills/review/scripts/run_report.py
 Test: tests/integration/review/test_report_text.py
+Test: tests/unit/review/test_report_wording.py
 Test: tests/integration/review/test_audit.py
 
 ## R62: review – Der Bericht als fertiger Text
@@ -457,6 +468,7 @@ Source: skills/review/resources/collect.js
 Source: skills/review/resources/focus.js
 Source: skills/review/SKILL.md
 Test: tests/integration/review/test_browser.py
+Test: tests/unit/review/test_browser_rules.py
 Test: tests/contracts/test_review_contract.py
 
 ## R50: review – Helle und dunkle Darstellung
@@ -600,7 +612,8 @@ Test: tests/integration/edit/test_backup_and_state.py
 Test: tests/integration/edit/test_symlink_reads.py
 Test: tests/integration/edit/test_manifest_contract.py
 Test: tests/unit/edit/test_edit_unit.py
-Test: tests/native/website/test_real_tools.py
+Test: tests/unit/redact/test_redact.py
+Test: tests/native/test_real_tools.py
 
 ## Skill publish
 
@@ -650,8 +663,9 @@ Source: skills/_shared/scripts/flow.py
 Source: skills/_shared/scripts/site_common/media.py
 Test: tests/integration/flow/test_flow_state.py
 Test: tests/integration/flow/test_design_drafts.py
-Test: tests/integration/flow/test_flow_review_regressions.py
-Test: tests/integration/flow/test_images.py
+Test: tests/integration/flow/test_registered_artifacts.py
+Test: tests/integration/flow/test_hand_changes.py
+Test: tests/integration/image_assets/test_images.py
 
 ## R35: Gate vor schreibenden Skills
 
@@ -660,9 +674,9 @@ Acceptance: `brief`, `design`, `implement`, `preview`, `edit` und `review` frage
 Source: skills/_shared/scripts/gate.py
 Source: skills/_shared/scripts/site_common/flowstate.py
 Source: skills/_shared/flows/gate.md
-Test: tests/integration/shared/test_gate.py
+Test: tests/integration/gate/test_gate.py
 Test: tests/contracts/test_gate_contract.py
-Test: tests/integration/compat/test_compat_fixture.py
+Test: tests/integration/project_layout/test_stored_project.py
 
 ## R36: Zustandsordner je Site
 
@@ -671,7 +685,7 @@ Acceptance: Alles, was das Plugin je Website als Arbeitsstand führt (Briefing m
 Source: skills/_shared/scripts/site_common/project_layout.py
 Source: skills/_shared/scripts/site_common/flowstate.py
 Source: skills/setup/scripts/static_setup.py
-Test: tests/integration/shared/test_project_layout.py
+Test: tests/integration/project_layout/test_project_layout.py
 Test: tests/integration/review/test_store.py
 
 ## R42: Ablage der Entwürfe
@@ -681,7 +695,7 @@ Acceptance: In `.project/` liegen keine Entwürfe. Entwürfe liegen unter `.draf
 Source: skills/_shared/scripts/site_common/project_layout.py
 Source: skills/_shared/scripts/site_common/flowstate.py
 Test: tests/integration/flow/test_design_drafts.py
-Test: tests/integration/compat/test_compat_fixture.py
+Test: tests/integration/project_layout/test_stored_project.py
 
 ## R43: Drei Richtungen vor der Ausarbeitung
 
@@ -710,7 +724,7 @@ Source: skills/design/SKILL.md
 Source: skills/design/references/rules.md
 Source: skills/design/resources/layout-check.js
 Test: tests/contracts/test_guided_flow_contract.py
-Test: tests/integration/flow/test_layout_check.py
+Test: tests/integration/design/test_layout_check.py
 
 ## R47: Bilder in Entwürfen
 
@@ -720,7 +734,7 @@ Source: skills/_shared/scripts/image_assets.py
 Source: skills/_shared/scripts/site_common/media.py
 Source: skills/_shared/scripts/site_common/flowstate.py
 Source: skills/design/references/images.md
-Test: tests/integration/flow/test_images.py
+Test: tests/integration/image_assets/test_images.py
 Test: tests/contracts/test_guided_flow_contract.py
 
 ## R48: Mitgelieferte Schriften
@@ -729,7 +743,7 @@ Status: confirmed
 Acceptance: Das Plugin liefert die frei lizenzierten Schriften Archivo, Fraunces und Manrope (SIL Open Font License 1.1) mit Lizenztext mit. `design` darf ohne eigene Rückfrage weitere Schriften nachladen, ausschließlich aus dem OFL-Teil der Google-Fonts-Sammlung (`github.com/google/fonts`), und nennt der Person jede geladene Schrift; übertragen wird dabei nur der Schriftname. Schlägt das Laden fehl, wird nichts gespeichert. Entwürfe können diese Schriften nutzen: Das Skript legt Schrift und Lizenz in den `assets/`-Ordner des Entwurfs und nennt die Stilregel; eine Datei, die ein anderer Server liefern würde, wird nicht geladen. Beim Umsetzen werden verwendete Schriften mit ihrer Lizenz als neue Dateien nach `public/design/` der Site kopiert, ohne etwas zu überschreiben.
 Source: skills/_shared/scripts/site_common/media.py
 Source: skills/_shared/scripts/site_common/flowstate.py
-Test: tests/integration/flow/test_images.py
+Test: tests/integration/image_assets/test_images.py
 
 ## R68: Seitenplan und Vorlagen
 
@@ -748,7 +762,7 @@ Source: skills/implement/SKILL.md
 Source: skills/implement/references/implement.md
 Source: skills/_shared/scripts/site_common/building.py
 Source: skills/_shared/scripts/flow.py
-Test: tests/integration/flow/test_building.py
+Test: tests/integration/building/test_building.py
 Test: tests/integration/flow/test_flow_state.py
 Test: tests/contracts/test_guided_flow_contract.py
 
@@ -769,7 +783,7 @@ Deterministische Tests (fiktive Fixtures, Fake-`npm`, lokale Prozesse) belegen L
 - Die Browserprüfungen nach R38 in einem Hostlauf (Messskripte nur an einer erfundenen Testseite in der Claude-Desktop-App erprobt).
 - Verfügbarkeit von Browserwerkzeugen je Host, Wirkung von `"autoPort": false` in `.claude/launch.json` (Claude Desktop) und jede tatsächliche Sichtprüfung im Browser.
 - Modellverhalten: Passung eines Auftrags, Rückfragen, keine erfundenen Fakten, Qualität von Vorschlägen und Designs, Textprüfung von `review` (R46), Befolgen der Gestaltungsregeln und der Selbstprüfung (R45).
-- Nur durch Anweisungstext und Vertragstests belegt, nicht durch Verhaltenstests (laut Teststandard kein Nachweis von Produktverhalten): R2, R16, R17, R23, R30, R43, R44, R60 und R61 sowie der Teil von R27, der das Fragen nach der Sprache beschreibt. Modellfälle (`tests/behavior/`, ohne `tests/fixtures/skills/cases.json` `NOT RUN`) und das Handbuch `tests/behavior/operator_language_acceptance.md` sind kein ausgeführter Beleg.
+- Nur durch Anweisungstext und Vertragstests belegt, nicht durch Verhaltenstests (laut Teststandard kein Nachweis von Produktverhalten): R2, R16, R17, R23, R30, R43, R44, R60 und R61 sowie der Teil von R27, der das Fragen nach der Sprache beschreibt. Modellfälle (`tests/behavior/`, ohne `tests/fixtures/skills/cases.json` `NOT RUN`) und das Handbuch `tests/behavior/operator_language/cases.md` sind kein ausgeführter Beleg.
 - Das Verhalten des Modells bei der Schlussfrage und der geführten Auswahl von `review` (R63, R64: nichts weiter fragen im selben Schritt, anklickbare Antworten, je Befund genau einmal): nur durch Anweisungstext belegt, nicht durch einen Verhaltenstest.
 - Das Verhalten des echten Codex beim Erzeugen von Bildern (R47: nur in Einzelläufen gesehen, nicht als Test belegt).
 - Das Nachladen weiterer Schriften aus dem Netz (R48) mit echtem Netzwerk.

@@ -85,7 +85,7 @@ What is specific to developing this plugin.
   processes on `127.0.0.1` and end only their own, uniquely identified ones. A skipped test never counts as passed.
 - Real `npm` tests (`tests/native/`) run only through `python3 -B scripts/run_external_tests.py --approved` after a
   separate release; without it they report `NOT RUN`. Inherited environment variables do not enable them.
-- Manual model and host cases of `edit` are listed in `tests/behavior/edit_cases.md`; listing is not running them.
+- Manual model and host cases of `edit` are listed in `tests/behavior/edit/cases.md`; listing is not running them.
 - Documentation: German is the default language and English says the same; change both together. Examples are marked as
   invented. A real screenshot names host, language and date and shows fictional data only. No developer paths in user
   pages. `tests/contracts/test_documentation_contract.py` checks structure, links and stated limits, not the prose.
@@ -99,7 +99,7 @@ Was für die Entwicklung dieses Plugins im Besonderen gilt:
   starten eigene lokale Prozesse auf `127.0.0.1` und beenden nur eigene, eindeutig erkannte. Übersprungen heißt nie bestanden.
 - Echte `npm`-Tests (`tests/native/`) laufen nur über `python3 -B scripts/run_external_tests.py --approved` nach
   gesonderter Freigabe; ohne sie melden sie `NOT RUN`. Geerbte Umgebungsvariablen schalten sie nicht frei.
-- Manuelle Modell- und Hostfälle von `edit` stehen in `tests/behavior/edit_cases.md`; die Liste ist kein Lauf.
+- Manuelle Modell- und Hostfälle von `edit` stehen in `tests/behavior/edit/cases.md`; die Liste ist kein Lauf.
 - Dokumentation: Deutsch ist die Standardsprache, Englisch sagt dasselbe; ändere beide gemeinsam. Beispiele sind als
   erfunden gekennzeichnet. Ein echter Screenshot nennt Host, Sprache und Datum und zeigt nur erfundene Daten. Keine
   Entwicklerpfade in Nutzerseiten. `tests/contracts/test_documentation_contract.py` prüft Struktur, Links und genannte

@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SHARED = ROOT / "skills" / "_shared"
 SCHEMA_FILE = SHARED / "resources" / "website.schema.json"
-OLDER_SCHEMA = ROOT / "tests" / "fixtures" / "shared" / "schema-foreign-older.json"
+OLDER_SCHEMA = ROOT / "tests" / "fixtures" / "manifest" / "schema-foreign-older.json"
 SITE = "alpha.example"
 
 

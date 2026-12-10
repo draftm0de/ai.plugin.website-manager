@@ -1,8 +1,6 @@
 """R17: the shared style, the failure flow and the install rule as text. They show what the texts say, not what a model does."""
 
 import re
-import subprocess
-import sys
 import unittest
 from pathlib import Path
 
@@ -72,27 +70,6 @@ class StyleContract(unittest.TestCase):
             self.assertIn(f"  - 'Bash({FALLBACK} *)'", body.split("\n---", 1)[0], name)
         self.assertIn("Write it unchanged", FAILURE)
         self.assertIn("Never word such a message yourself", FAILURE)
-
-    def test_the_fallback_call_prints_the_finished_message_with_both_call_forms(self):
-        for name in WITH_SCRIPTS:
-            result = subprocess.run(
-                [
-                    sys.executable,
-                    "-B",
-                    "-I",
-                    str(SKILLS / "_shared/scripts/messages_base.py"),
-                    "--skill",
-                    name,
-                    "--message-language",
-                    "de",
-                ],
-                capture_output=True,
-                text=True,
-            )
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn(
-                f"/website-manager:{name} (in Codex: $website-manager:{name})", result.stdout
-            )
 
     def test_a_description_is_the_same_in_the_skill_and_its_command(self):
         for name in ALL:

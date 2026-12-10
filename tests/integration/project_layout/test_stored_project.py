@@ -1,4 +1,4 @@
-"""A website project written by an earlier commit is read unchanged (tests/fixtures/compat/README.md).
+"""A website project written by an earlier commit is read unchanged (tests/fixtures/stored_project/README.md).
 
 Every command here is a read-only entry point of the plugin. They run on a throw-away copy; the copy and the stored
 fixture must both be byte-identical afterwards. No npm, no network.
@@ -16,9 +16,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 SKILLS = ROOT / "skills"
-COMPAT = ROOT / "tests" / "fixtures" / "compat"
-PROJECT = COMPAT / "website-project"
-CHECKSUMS = COMPAT / "website-project.sha256"
+STORED = ROOT / "tests" / "fixtures" / "stored_project"
+PROJECT = STORED / "website-project"
+CHECKSUMS = STORED / "website-project.sha256"
 SITE = "atelier-beispiel"
 
 
@@ -48,7 +48,7 @@ def files_of(snapshot: dict) -> dict:
     return {k: v for k, v in snapshot.items() if v != "dir"}
 
 
-class CompatFixtureTests(unittest.TestCase):
+class StoredProjectTests(unittest.TestCase):
     def setUp(self):
         base = Path(tempfile.mkdtemp()).resolve()
         self.addCleanup(shutil.rmtree, base, True)

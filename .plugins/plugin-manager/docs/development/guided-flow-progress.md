@@ -25,7 +25,7 @@ Status: **implemented in the source tree.** SCOPE.md (R29–R34) is the target; 
 
 ## Tests actually run (this state, after the last change)
 - Website repository, `python3 -B scripts/run_tests.py` (unit + integration + contracts, fake npm, no network): **944 tests, OK** (after the third review round; earlier counts 909 and 934 are superseded).
-  New: `tests/unit/shared/test_consistency.py` (12), `tests/integration/setup/test_manifest_v2.py` (23), `tests/integration/flow/test_flow_state.py` (31), `tests/integration/package/test_package_setup.py` (5), `tests/contracts/test_guided_flow_contract.py` (6).
+  New: `tests/unit/consistency/test_consistency.py` (12), `tests/integration/setup/test_manifest_v2.py` (23), `tests/integration/flow/test_flow_state.py` (31), `tests/integration/setup/test_setup_from_copy.py` (5), `tests/contracts/test_guided_flow_contract.py` (6).
 - `python3 scripts/plugin.py check`: no drift in the derived host manifest.
 - Marketplace repository `ai.plugins`, `python3 -B scripts/run_tests.py`: **33 tests, 1 FAIL**: `test_canonical_standalone_runtime_copies_match`. Cause: the fixed packager `scripts/plugin_payload.py` must equal the copies under `plugins/plugin-manager/skills/_shared/templates/...` (another plugin). Those copies were **not** changed (no authorization). The new test `tests/integration/test_payload_dot_resources.py` (1) passes.
 - The marketplace packager applied to the real website checkout (one-off, not a repository test): both payloads contain `skills/setup/templates/astro-static/.gitignore.tpl` and `public/.gitkeep`.

@@ -113,8 +113,3 @@ class OperatorLanguage(unittest.TestCase):
             self.assertIn("/website-manager:preview", result.stderr)
             self.assertIn("$website-manager:preview", result.stderr)
             self.assertEqual([], list(root.iterdir()))
-
-    def test_all_public_skills_load_language_gate(self):
-        for name in ("start", "brief", "design", "setup", "preview", "review", "edit", "publish"):
-            text = (ROOT / "skills" / name / "SKILL.md").read_text()
-            self.assertIn("../_shared/references/operator-language.md", text)

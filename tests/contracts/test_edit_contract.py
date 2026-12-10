@@ -135,7 +135,7 @@ class RuntimeHygieneTests(unittest.TestCase):
 
     def test_the_session_folder_name(
         self,
-    ):  # the area folder is held by behaviour: unit/shared/test_state_folder.py
+    ):  # the area folder is held by behaviour: unit/context/test_state_folder.py
         self.assertIn("edit-{site['site']}-{stamp}", RUNTIME.read_text())
 
     def test_no_state_or_bytecode_in_the_installed_skill(self):

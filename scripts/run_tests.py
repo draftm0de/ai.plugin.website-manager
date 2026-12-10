@@ -45,7 +45,7 @@ def operate(args, language, out):
         return 1
     count = suite.countTestCases()
     if not count:
-        return 1 if group else 0  # every layer has reported NOT RUN above
+        return 1  # nothing selected is never a passed check; every layer has reported NOT RUN above
     if args.list:
 
         def identifiers(items):

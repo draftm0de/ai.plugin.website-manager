@@ -116,5 +116,10 @@ class PublishPlaceholder(unittest.TestCase):
             self.assertNotIn("scripts/publish", text)
 
 
+class PublishPlaceholderTests(unittest.TestCase):
+    def test_publish_stays_a_placeholder(self):
+        self.assertEqual([p.name for p in SKILL.iterdir()], ["SKILL.md"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -2,7 +2,7 @@
 
 `website-project/` is a fictional website project written by the plugin code at commit
 `45964a48caa049b40f330587de1fc89d947a42f2` (generated 2026-11-27, Python 3.15). Later code must read it unchanged:
-`tests/integration/compat/test_compat_fixture.py`. **Do not regenerate or edit it** to make later code pass;
+`tests/integration/project_layout/test_stored_project.py`. **Do not regenerate or edit it** to make later code pass;
 `website-project.sha256` records every file.
 
 `website-project/` ist ein fiktives Websiteprojekt, erzeugt mit dem Code des genannten Commits. Späterer Code muss es
