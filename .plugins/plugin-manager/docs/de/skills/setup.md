@@ -2,7 +2,7 @@
 
 **Deutsch** | [English](../../en/skills/setup.md)
 
-[Start](../../../../../README.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Begriffe](../concepts.md) · [Entwicklung](../development.md) · [Gemeinsame Dateien](../files.md)
+[Start](../../../../../README.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Begriffe](../concepts.md)
 
 ## Beschreibung
 

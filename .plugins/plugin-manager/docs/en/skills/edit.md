@@ -2,7 +2,7 @@
 
 [Deutsch](../../de/skills/edit.md) | **English**
 
-[Home](../../../../../README.en.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Concepts](../concepts.md) · [Development](../development.md) · [Shared files](../files.md)
+[Home](../../../../../README.en.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Concepts](../concepts.md)
 
 ## Description
 

@@ -2,7 +2,7 @@
 
 [Deutsch](../de/skills.md) | **English**
 
-[Home](../../../../README.en.md) · [Installation](installation.md) · [Skills](skills.md) · [Concepts](concepts.md) · [Development](development.md) · [Shared files](files.md)
+[Home](../../../../README.en.md) · [Installation](installation.md) · [Skills](skills.md) · [Concepts](concepts.md)
 
 A skill is comparable to a work instruction for an employee.
 

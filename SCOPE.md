@@ -72,7 +72,7 @@ Test: tests/contracts/test_documentation_contract.py
 ## R25: Dokumentation im Einzelnen
 
 Status: confirmed
-Acceptance: Die Dokumentation hat die Struktur des Plugin Managers: Startseite mit Schnellstart und einem Eintrag je Skill unter Features, je Sprache die erzeugten Seiten (Installation, Skills, Begriffe, Entwicklung, gemeinsame Dateien) und je Skill eine Seite unter `skills/` mit Beschreibung, Ablauf, Beispiel sowie Liest und schreibt. `README.md` und `.plugins/plugin-manager/docs/de/` sowie `README.en.md` und `.plugins/plugin-manager/docs/en/` beschreiben dieselben Fakten ohne Widerspruch zu diesem Dokument und zum Code, nennen die Grenzen (Platzhalter `publish`, Startseitenumfang von `edit`, getrennte Hostnachweise, bekannte Einschränkung zwischen `edit` und `setup`), enthalten die Installation nach dem Manager-Vertrag und duplizieren keine maßgeblichen Produktfakten.
+Acceptance: Die Dokumentation hat die Struktur des Plugin Managers: Startseite mit Schnellstart und einem Eintrag je Skill unter Features, je Sprache die erzeugten Seiten (Installation, Skills, Begriffe) und je Skill eine Seite unter `skills/` mit Beschreibung, Ablauf, Beispiel sowie Liest und schreibt. `README.md` und `.plugins/plugin-manager/docs/de/` sowie `README.en.md` und `.plugins/plugin-manager/docs/en/` beschreiben dieselben Fakten ohne Widerspruch zu diesem Dokument und zum Code, nennen die Grenzen (Platzhalter `publish`, Startseitenumfang von `edit`, getrennte Hostnachweise, bekannte Einschränkung zwischen `edit` und `setup`), enthalten die Installation nach dem Manager-Vertrag und duplizieren keine maßgeblichen Produktfakten.
 Source: tests/contracts/test_documentation_contract.py
 Test: tests/contracts/test_documentation_contract.py
 

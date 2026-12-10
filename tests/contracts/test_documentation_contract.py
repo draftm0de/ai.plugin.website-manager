@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / ".plugins/plugin-manager/docs"
 SKILLS = ["brief", "design", "edit", "implement", "preview", "publish", "review", "setup", "start"]
 # the pages of the Plugin Manager structure, relative to .plugins/plugin-manager/docs/<language>/
-PAGE_NAMES = ["concepts.md", "development.md", "files.md", "installation.md", "skills.md"] + [
+PAGE_NAMES = ["concepts.md", "installation.md", "skills.md"] + [
     f"skills/{s}.md" for s in SKILLS
 ]
 USER_PAGES = ["README.md", "README.en.md"] + [

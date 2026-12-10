@@ -76,7 +76,7 @@ Laufzeit der Skills, zusätzlich zu `docs/prerequisites.md`:
 
 ## Developing this plugin / Dieses Plugin entwickeln
 
-What the generated page `docs/<lang>/development.md` does not say, because it is the same for every plugin.
+What is specific to developing this plugin.
 
 - Identity: `plugin.json` names the plugin `website-manager` (display name "Website Manager"). The skills lie under
   `skills/<skill>/`, shared runtime and the manifest schema under `skills/_shared/`. The shipped runtime depends on no
@@ -90,7 +90,7 @@ What the generated page `docs/<lang>/development.md` does not say, because it is
   invented. A real screenshot names host, language and date and shows fictional data only. No developer paths in user
   pages. `tests/contracts/test_documentation_contract.py` checks structure, links and stated limits, not the prose.
 
-Was die erzeugte Seite `docs/<lang>/development.md` nicht sagt, weil sie für jedes Plugin gleich ist:
+Was für die Entwicklung dieses Plugins im Besonderen gilt:
 
 - Identität: `plugin.json` nennt das Plugin `website-manager` (Anzeigename „Website Manager“). Die Skills liegen unter
   `skills/<skill>/`, gemeinsame Laufzeit und Manifest-Schema unter `skills/_shared/`. Die ausgelieferte Laufzeit hängt an

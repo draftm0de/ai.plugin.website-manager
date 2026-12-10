@@ -2,7 +2,7 @@
 
 [Deutsch](../de/installation.md) | **English**
 
-[Home](../../../../README.en.md) · [Installation](installation.md) · [Skills](skills.md) · [Concepts](concepts.md) · [Development](development.md) · [Shared files](files.md)
+[Home](../../../../README.en.md) · [Installation](installation.md) · [Skills](skills.md) · [Concepts](concepts.md)
 
 You add the marketplace once and install Website Manager from it. Account access, repository permissions and your organisation's policies apply. Menu labels are those of the app and may differ.
 

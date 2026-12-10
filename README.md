@@ -4,7 +4,7 @@
 
 <img src="assets/icon.png" alt="Website Manager" width="48">
 
-[Start](README.md) · [Installation](.plugins/plugin-manager/docs/de/installation.md) · [Skills](.plugins/plugin-manager/docs/de/skills.md) · [Begriffe](.plugins/plugin-manager/docs/de/concepts.md) · [Entwicklung](.plugins/plugin-manager/docs/de/development.md) · [Gemeinsame Dateien](.plugins/plugin-manager/docs/de/files.md)
+[Start](README.md) · [Installation](.plugins/plugin-manager/docs/de/installation.md) · [Skills](.plugins/plugin-manager/docs/de/skills.md) · [Begriffe](.plugins/plugin-manager/docs/de/concepts.md)
 
 Mit **Website Manager** legst du statische Astro-Websites an, siehst sie lokal an, prüfst sie auf Auffindbarkeit (SEO) und Barrierefreiheit und gestaltest ihre Startseite. Du sagst im Chat, was du willst; Kenntnisse in Astro brauchst du nicht. Das Plugin ist für Claude und Codex gedacht.
 
