@@ -2,7 +2,7 @@
 
 **Deutsch** | [English](../en/development.md)
 
-[Start](../../README.md) · [Installation](installation.md) · [Skills](skills.md) · [Begriffe](concepts.md) · [Entwicklung](development.md) · [Gemeinsame Dateien](files.md)
+[Start](../../../../README.md) · [Installation](installation.md) · [Skills](skills.md) · [Begriffe](concepts.md) · [Entwicklung](development.md) · [Gemeinsame Dateien](files.md)
 
 Für alle, die an diesem Plugin arbeiten. Zum Benutzen brauchst du diese Seite nicht.
 

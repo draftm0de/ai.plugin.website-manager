@@ -5,7 +5,7 @@ Write your plugin's own instructions in CUSTOM.AGENTS.md.
 
 # Development rules
 
-Read SCOPE.md and docs/architecture.md before implementation. Clarify missing or
+Read SCOPE.md and .plugins/plugin-manager/docs/architecture.md before implementation. Clarify missing or
 contradictory requirements; never infer product requirements from existing code.
 Keep confirmed scope separate from implementation evidence. Preserve unrelated edits.
 
@@ -17,12 +17,12 @@ confirmed requirements. Generated structural tests do not establish product beha
 
 Use verify for read-only checks. Do not execute target code as part of verify.
 Tests, downloads, model access and desktop actions need the authorization that
-`docs/standards/testing.md` describes (sections "Reporting" and "Tests today"). Do not change scope to hide
+`.plugins/plugin-manager/docs/standards/testing.md` describes (sections "Reporting" and "Tests today"). Do not change scope to hide
 implementation gaps. Do not install tools, commit, push or publish without the corresponding authorization.
 
 ## Current formats only
 
-The rule stands in `docs/standards/coding.md`, section "Data and formats". Changes to rules may make an
+The rule stands in `.plugins/plugin-manager/docs/standards/coding.md`, section "Data and formats". Changes to rules may make an
 existing plugin fail verification. Update it only under an explicit implementation request; never weaken
 scope to accept outdated content.
 
@@ -34,7 +34,7 @@ skills. Persist the explicit preference per consuming project; never in the plug
 
 ## Standards
 
-Before implementing, read `docs/standards/coding.md`, `messages.md`, `testing.md`, `skills.md` and `documents.md`. They are
+Before implementing, read `.plugins/plugin-manager/docs/standards/coding.md`, `messages.md`, `testing.md`, `skills.md` and `documents.md`. They are
 managed by the plugin manager and identical in every plugin: never edit them here, never copy their text into
 SCOPE.md and never deviate from them. SCOPE.md holds only the goal and requirements of this plugin; when it
 contradicts a standard, the standard wins: `verify` reports what it can read mechanically (a missing, changed or copied
@@ -48,8 +48,8 @@ weakens a rule of this file or of the standards.
 Imports for Claude Code (other hosts read the files named above as text):
 
 @CUSTOM.AGENTS.md
-@docs/standards/coding.md
-@docs/standards/messages.md
-@docs/standards/testing.md
-@docs/standards/skills.md
-@docs/standards/documents.md
+@.plugins/plugin-manager/docs/standards/coding.md
+@.plugins/plugin-manager/docs/standards/messages.md
+@.plugins/plugin-manager/docs/standards/testing.md
+@.plugins/plugin-manager/docs/standards/skills.md
+@.plugins/plugin-manager/docs/standards/documents.md

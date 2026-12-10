@@ -2,7 +2,7 @@
 
 [Deutsch](../../de/skills/design.md) | **English**
 
-[Home](../../../README.en.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Concepts](../concepts.md) · [Development](../development.md) · [Shared files](../files.md)
+[Home](../../../../../README.en.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Concepts](../concepts.md) · [Development](../development.md) · [Shared files](../files.md)
 
 ## Description
 
@@ -48,4 +48,4 @@ Invented example, not a recorded run:
 
 - **Reads:** the confirmed brief, the remembered project knowledge and the flow state.
 - **Writes:** `.drafts/<site-id>/images/` (pictures), `.drafts/<site-id>/designs/` (directions, variants, comparison page, checksums, feedback; not in Git, for which the flow creates `.drafts/.gitignore` on the first write), `.project/sites/<site-id>/knowledge.json` (remembered facts and chosen direction), `flow.json` and, when you let the colours be chosen freely, the brief with its history. Registered revisions stay unchanged. Nothing is written under `sites/`.
-- **On first use:** your operator language in `.project/operator.json`.
+- **On first use:** your operator language in `.plugins/operator.json`.

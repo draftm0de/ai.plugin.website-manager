@@ -25,7 +25,7 @@
 Every command takes `--skill` (start, brief or design: the skill a message speaks about) and `--language`.
 A `status` that cannot simply go on (`resolve-*`, `report-damaged-state`) also carries `code` and the finished `message`.
 Exit codes: 0 ok, 1 stopped (`state: stop` with `code` and the finished `message`), 2 a question. Output: one JSON object; a
-bad call writes its message to stderr. Format and rules: docs/development/guided-flow.md.
+bad call writes its message to stderr. Format and rules: .plugins/plugin-manager/docs/development/guided-flow.md.
 Only `implement-start` writes into the site folder, new pictures and fonts below `public/design/`; the page itself is written only by
 the `edit` skill.
 """

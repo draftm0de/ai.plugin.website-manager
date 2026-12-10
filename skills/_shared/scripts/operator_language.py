@@ -19,7 +19,7 @@ class OperatorLanguageError(ValueError):
 
 def preference(root, language=None):
     root = Path(root).absolute()
-    path = root / ".project" / "operator.json"
+    path = root / ".plugins" / "operator.json"
     if any(p.is_symlink() for p in (path, *path.parents)):
         raise OperatorLanguageError("LANGUAGE_PATH_UNSAFE", path=str(path))
     if not root.is_dir():

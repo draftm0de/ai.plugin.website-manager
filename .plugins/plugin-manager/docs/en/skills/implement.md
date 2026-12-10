@@ -2,7 +2,7 @@
 
 [Deutsch](../../de/skills/implement.md) | **English**
 
-[Home](../../../README.en.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Concepts](../concepts.md) · [Development](../development.md) · [Shared files](../files.md)
+[Home](../../../../../README.en.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Concepts](../concepts.md) · [Development](../development.md) · [Shared files](../files.md)
 
 ## Description
 
@@ -30,4 +30,4 @@ Invented example, not a recorded run:
 
 - **Reads:** the approved design, the page plan and your existing pages.
 - **Writes:** pages, layouts and styles under `sites/<site-id>/src/`, pictures and fonts under `sites/<site-id>/public/design/`, backups under `.drafts/<site-id>/backup/` and the flow state. Never `package.json`, the configuration or the site's rules.
-- **On first use:** your operator language in `.project/operator.json`.
+- **On first use:** your operator language in `.plugins/operator.json`.

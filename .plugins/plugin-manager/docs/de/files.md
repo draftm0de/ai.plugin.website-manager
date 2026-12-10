@@ -2,7 +2,7 @@
 
 **Deutsch** | [English](../en/files.md)
 
-[Start](../../README.md) · [Installation](installation.md) · [Skills](skills.md) · [Begriffe](concepts.md) · [Entwicklung](development.md) · [Gemeinsame Dateien](files.md)
+[Start](../../../../README.md) · [Installation](installation.md) · [Skills](skills.md) · [Begriffe](concepts.md) · [Entwicklung](development.md) · [Gemeinsame Dateien](files.md)
 
 Wenn `setup` dein Repository einrichtet, legt er Dateien hinein. Damit alle Plugins und Marketplaces gleich funktionieren, gehören nicht alle davon dir. Es gibt zwei Arten.
 

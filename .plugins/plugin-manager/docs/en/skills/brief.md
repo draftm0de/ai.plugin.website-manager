@@ -2,7 +2,7 @@
 
 [Deutsch](../../de/skills/brief.md) | **English**
 
-[Home](../../../README.en.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Concepts](../concepts.md) · [Development](../development.md) · [Shared files](../files.md)
+[Home](../../../../../README.en.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Concepts](../concepts.md) · [Development](../development.md) · [Shared files](../files.md)
 
 ## Description
 
@@ -38,4 +38,4 @@ Invented example, not a recorded run:
 
 - **Reads:** the manifest, the selected site, the saved brief and the remembered project knowledge (`knowledge.json`).
 - **Writes:** `.project/sites/<site-id>/brief.json`, every saved version under `brief-history/` and the flow state `flow.json`. No file of the website.
-- **On first use:** your operator language in `.project/operator.json`.
+- **On first use:** your operator language in `.plugins/operator.json`.

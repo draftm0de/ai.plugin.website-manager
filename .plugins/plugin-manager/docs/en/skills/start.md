@@ -2,7 +2,7 @@
 
 [Deutsch](../../de/skills/start.md) | **English**
 
-[Home](../../../README.en.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Concepts](../concepts.md) · [Development](../development.md) · [Shared files](../files.md)
+[Home](../../../../../README.en.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Concepts](../concepts.md) · [Development](../development.md) · [Shared files](../files.md)
 
 ## Description
 
@@ -54,4 +54,4 @@ Invented example, not a recorded run:
 
 - **Reads:** the manifest `.project/specs/website.json`, the selected site and the flow state under `.project/sites/<site-id>/`. The status query itself writes nothing.
 - **Writes:** the flow state under `.project/sites/<site-id>/`. Everything else is written by the skill it calls.
-- **On first use:** the language it talks to you in, in `.project/operator.json`. That is not the language of the website.
+- **On first use:** the language it talks to you in, in `.plugins/operator.json`. That is not the language of the website.

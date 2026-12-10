@@ -16,14 +16,14 @@ from pathlib import Path
 from tests.support.context import CONTEXT
 
 ROOT = Path(__file__).resolve().parents[2]
-DOCS = ROOT / "docs"
+DOCS = ROOT / ".plugins/plugin-manager/docs"
 SKILLS = ["brief", "design", "edit", "implement", "preview", "publish", "review", "setup", "start"]
-# the pages of the Plugin Manager structure, relative to docs/<language>/
+# the pages of the Plugin Manager structure, relative to .plugins/plugin-manager/docs/<language>/
 PAGE_NAMES = ["concepts.md", "development.md", "files.md", "installation.md", "skills.md"] + [
     f"skills/{s}.md" for s in SKILLS
 ]
 USER_PAGES = ["README.md", "README.en.md"] + [
-    f"docs/{lang}/{n}" for lang in ("de", "en") for n in PAGE_NAMES
+    f".plugins/plugin-manager/docs/{lang}/{n}" for lang in ("de", "en") for n in PAGE_NAMES
 ]
 SECTIONS = {
     "de": ["Beschreibung", "Ablauf", "Beispiel", "Liest und schreibt"],
@@ -71,7 +71,7 @@ def normalised_links(rel):
             continue
         target = (
             target.replace("README.en.md", "README.md")
-            .replace("docs/en/", "docs/de/")
+            .replace(".plugins/plugin-manager/docs/en/", ".plugins/plugin-manager/docs/de/")
             .replace("/en/", "/de/")
         )
         targets.append(target)
@@ -137,7 +137,7 @@ class Metadata(unittest.TestCase):
     def test_documentation_manifest_uses_only_the_current_format(
         self,
     ):
-        data = json.loads(read("docs/documentation.json"))
+        data = json.loads(read(".plugins/plugin-manager/docs/documentation.json"))
         self.assertEqual(
             set(data),
             {
@@ -175,7 +175,8 @@ class UserDocumentation(unittest.TestCase):
 
     def test_paired_pages_carry_the_same_structure_commands_and_links(self):
         pairs = [("README.md", "README.en.md")] + [
-            (f"docs/de/{n}", f"docs/en/{n}") for n in PAGE_NAMES
+            (f".plugins/plugin-manager/docs/de/{n}", f".plugins/plugin-manager/docs/en/{n}")
+            for n in PAGE_NAMES
         ]
         for de, en in pairs:
             with self.subTest(page=de):
@@ -219,7 +220,7 @@ class UserDocumentation(unittest.TestCase):
             self.assertEqual(sorted(re.findall(r"(?m)^### :(\w+)$", features)), SKILLS, rel)
         for lang, expected in SECTIONS.items():
             for skill in SKILLS:
-                rel = f"docs/{lang}/skills/{skill}.md"
+                rel = f".plugins/plugin-manager/docs/{lang}/skills/{skill}.md"
                 self.assertEqual([h[3:] for h in headings(read(rel))], expected, rel)
                 for call in (f"/website-manager:{skill}", f"$website-manager:{skill}"):
                     self.assertIn(call, section(rel, SECTIONS[lang][1]), (rel, call))
@@ -240,10 +241,20 @@ class UserDocumentation(unittest.TestCase):
         self.assertEqual(self.broken_links(USER_PAGES + ["CHANGELOG.md"]), [])
 
     def test_links_of_the_generated_skill_overview_resolve(self):
-        self.assertEqual(self.broken_links(["docs/de/skills.md", "docs/en/skills.md"]), [])
+        self.assertEqual(
+            self.broken_links(
+                [
+                    ".plugins/plugin-manager/docs/de/skills.md",
+                    ".plugins/plugin-manager/docs/en/skills.md",
+                ]
+            ),
+            [],
+        )
         for lang in ("de", "en"):
             for skill in SKILLS:
-                self.assertIn(f"(skills/{skill}.md)", read(f"docs/{lang}/skills.md"))
+                self.assertIn(
+                    f"(skills/{skill}.md)", read(f".plugins/plugin-manager/docs/{lang}/skills.md")
+                )
 
     def test_user_pages_have_no_developer_paths_template_comments_skeleton_wording_or_inflated_claims(
         self,
@@ -295,9 +306,9 @@ class UserDocumentation(unittest.TestCase):
             ],
         }
         for lang, words in required.items():
-            text = "\n".join(read(f"docs/{lang}/{n}") for n in PAGE_NAMES) + read(
-                "README.md" if lang == "de" else "README.en.md"
-            )
+            text = "\n".join(
+                read(f".plugins/plugin-manager/docs/{lang}/{n}") for n in PAGE_NAMES
+            ) + read("README.md" if lang == "de" else "README.en.md")
             for word in words:
                 self.assertIn(word, text, f"{lang}: {word}")
         limits = {
@@ -308,12 +319,15 @@ class UserDocumentation(unittest.TestCase):
                     "src/pages/index.astro",
                     "modified (kept)",
                 ],
-                "docs/de/skills/publish.md": ["nicht verfügbar", "Platzhalter"],
-                "docs/de/skills/edit.md": [
+                ".plugins/plugin-manager/docs/de/skills/publish.md": [
+                    "nicht verfügbar",
+                    "Platzhalter",
+                ],
+                ".plugins/plugin-manager/docs/de/skills/edit.md": [
                     "src/pages/index.astro",
                     "technically checked, visual check open",
                 ],
-                "docs/de/skills/setup.md": [
+                ".plugins/plugin-manager/docs/de/skills/setup.md": [
                     "Bekannte Einschränkung",
                     "modified (kept)",
                     "website.schema.json",
@@ -328,12 +342,15 @@ class UserDocumentation(unittest.TestCase):
                     "src/pages/index.astro",
                     "modified (kept)",
                 ],
-                "docs/en/skills/publish.md": ["not available", "placeholder"],
-                "docs/en/skills/edit.md": [
+                ".plugins/plugin-manager/docs/en/skills/publish.md": [
+                    "not available",
+                    "placeholder",
+                ],
+                ".plugins/plugin-manager/docs/en/skills/edit.md": [
                     "src/pages/index.astro",
                     "technically checked, visual check open",
                 ],
-                "docs/en/skills/setup.md": [
+                ".plugins/plugin-manager/docs/en/skills/setup.md": [
                     "Known limitation",
                     "modified (kept)",
                     "website.schema.json",
@@ -351,7 +368,9 @@ class UserDocumentation(unittest.TestCase):
         self.assertFalse(list(DOCS.glob("**/*screenshot*")))
         for lang, mark in (("de", "Erfundenes Beispiel"), ("en", "Invented example")):
             for skill in SKILLS:
-                example = section(f"docs/{lang}/skills/{skill}.md", SECTIONS[lang][2])
+                example = section(
+                    f".plugins/plugin-manager/docs/{lang}/skills/{skill}.md", SECTIONS[lang][2]
+                )
                 self.assertIn(mark, example, (lang, skill))
         self.assertIn("keine echten Screenshots", read("README.md"))
         self.assertIn("no real screenshots", read("README.en.md"))
@@ -360,7 +379,7 @@ class UserDocumentation(unittest.TestCase):
         self,
     ):
         for lang in ("de", "en"):
-            text = read(f"docs/{lang}/installation.md")
+            text = read(f".plugins/plugin-manager/docs/{lang}/installation.md")
             for needle in (
                 "https://github.com/draftm0de/ai.plugins",
                 "website-manager@draftmode-ai-plugins",

@@ -160,7 +160,9 @@ class IdentityTests(unittest.TestCase):
             self.assertNotEqual(path.parent.name, "website-manager")
 
     def test_documentation_languages(self):
-        doc = json.loads((ROOT / "docs/documentation.json").read_text())["documentation"]
+        doc = json.loads((ROOT / ".plugins/plugin-manager/docs/documentation.json").read_text())[
+            "documentation"
+        ]
         self.assertEqual((doc["languages"], doc["default_language"]), (["de", "en"], "de"))
 
     def test_no_marketplace_catalog_or_version(self):

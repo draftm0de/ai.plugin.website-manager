@@ -26,7 +26,7 @@ class Context:
 
     @property
     def texts(self) -> Texts:
-        """The message texts of the plugin (docs/standards/messages.md)."""
+        """The message texts of the plugin (.plugins/plugin-manager/docs/standards/messages.md)."""
         return Texts(self.root / "skills" / "_shared" / "messages")
 
     @property

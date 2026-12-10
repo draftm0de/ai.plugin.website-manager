@@ -1,4 +1,4 @@
-"""The message catalogue against docs/standards/messages.md: every entry has the layout in every language without technical
+"""The message catalogue against .plugins/plugin-manager/docs/standards/messages.md: every entry has the layout in every language without technical
 words, every code the scripts raise has an entry with all its facts, and no entry is unused (R7)."""
 
 import ast

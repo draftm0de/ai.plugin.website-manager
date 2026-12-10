@@ -34,7 +34,7 @@ def pick_language(tag):
 def saved_language_in(root):
     """The operator language saved in a project folder, else None. Reads only."""
     try:
-        return json.loads((Path(root) / ".project" / "operator.json").read_text(encoding="utf-8"))[
+        return json.loads((Path(root) / ".plugins" / "operator.json").read_text(encoding="utf-8"))[
             "language"
         ]
     except (OSError, ValueError, KeyError, TypeError):

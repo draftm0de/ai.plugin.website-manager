@@ -2,7 +2,7 @@
 
 **Deutsch** | [English](../../en/skills/edit.md)
 
-[Start](../../../README.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Begriffe](../concepts.md) · [Entwicklung](../development.md) · [Gemeinsame Dateien](../files.md)
+[Start](../../../../../README.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Begriffe](../concepts.md) · [Entwicklung](../development.md) · [Gemeinsame Dateien](../files.md)
 
 ## Beschreibung
 
@@ -56,4 +56,4 @@ Erfundenes Beispiel, kein aufgezeichneter Lauf:
 - **Außerhalb von Projekt und Plugin:** die Sicherung mit dem unveränderten Original unter `<TMPDIR>/website-manager/`. Sie wird nur nach vollständigem Erfolg entfernt, sonst bleibt sie und wird genannt.
 - **Für die Sichtprüfung:** startet [`preview`](preview.md) den Server und trägt sich in `.claude/launch.json` ein; der Assistent sagt es.
 - **Nie:** die Arbeitsliste, Regeln, Marken- und Prüfdateien, `package.json`, Lockfile, Manifest, Schemakopie, Besitzprotokoll, Installation, Commit.
-- **Beim ersten Mal:** deine Bedienersprache in `.project/operator.json`.
+- **Beim ersten Mal:** deine Bedienersprache in `.plugins/operator.json`.

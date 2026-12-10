@@ -1,4 +1,4 @@
-"""Logic around the message texts of Website Manager (docs/standards/messages.md).
+"""Logic around the message texts of Website Manager (.plugins/plugin-manager/docs/standards/messages.md).
 
 The wording lives in the files of skills/_shared/messages (plugin/<language>.json and plugin/neutral.json); the layout of a
 failure message lives only in the managed messages_base.py. This module words the facts of a failure (decisions, points of

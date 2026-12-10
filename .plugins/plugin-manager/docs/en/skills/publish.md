@@ -2,7 +2,7 @@
 
 [Deutsch](../../de/skills/publish.md) | **English**
 
-[Home](../../../README.en.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Concepts](../concepts.md) · [Development](../development.md) · [Shared files](../files.md)
+[Home](../../../../../README.en.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Concepts](../concepts.md) · [Development](../development.md) · [Shared files](../files.md)
 
 ## Description
 
@@ -26,5 +26,5 @@ Invented example, not a recorded run:
 
 ## Reads and writes
 
-- **Reads:** only your operator language in `.project/operator.json`. No manifest, no website files, no network.
+- **Reads:** only your operator language in `.plugins/operator.json`. No manifest, no website files, no network.
 - **Writes:** at most that language on first use. No workflow file, no commit, no push, no deployment.

@@ -44,7 +44,7 @@ class OperatorLanguageTests(unittest.TestCase):
         self.assertEqual("de", json.loads(call(self.project).stdout)["operator_language"])
         self.assertEqual(
             {"version": 1, "language": "de"},
-            json.loads((self.project / ".project/operator.json").read_text()),
+            json.loads((self.project / ".plugins/operator.json").read_text()),
         )
         other = self.project / "other"
         other.mkdir()
@@ -63,7 +63,7 @@ class OperatorLanguageTests(unittest.TestCase):
         )
         self.assertEqual("en", json.loads(call(self.project).stdout)["operator_language"])
         self.assertEqual("de", json.loads(call(other).stdout)["operator_language"])
-        self.assertEqual(["operator.json"], [p.name for p in (self.project / ".project").iterdir()])
+        self.assertEqual(["operator.json"], [p.name for p in (self.project / ".plugins").iterdir()])
 
     def test_an_invalid_tag_is_rejected_with_a_finished_message_and_nothing_is_written(self):
         result = call(
@@ -76,8 +76,8 @@ class OperatorLanguageTests(unittest.TestCase):
         self.assertEqual([], list(self.project.iterdir()))
 
     def test_a_corrupt_or_unsupported_saved_setting_is_rejected_and_preserved(self):
-        (self.project / ".project").mkdir()
-        path = self.project / ".project/operator.json"
+        (self.project / ".plugins").mkdir()
+        path = self.project / ".plugins/operator.json"
         for content in ("{broken", json.dumps({"version": 2, "language": "de"})):
             path.write_text(content)
             result = call(self.project, "--set", "en")

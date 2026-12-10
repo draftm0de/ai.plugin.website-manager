@@ -2,7 +2,7 @@
 
 **Deutsch** | [English](../../en/skills/publish.md)
 
-[Start](../../../README.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Begriffe](../concepts.md) · [Entwicklung](../development.md) · [Gemeinsame Dateien](../files.md)
+[Start](../../../../../README.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Begriffe](../concepts.md) · [Entwicklung](../development.md) · [Gemeinsame Dateien](../files.md)
 
 ## Beschreibung
 
@@ -26,5 +26,5 @@ Erfundenes Beispiel, kein aufgezeichneter Lauf:
 
 ## Liest und schreibt
 
-- **Liest:** nur deine Bedienersprache in `.project/operator.json`. Kein Manifest, keine Website-Dateien, kein Netzwerk.
+- **Liest:** nur deine Bedienersprache in `.plugins/operator.json`. Kein Manifest, keine Website-Dateien, kein Netzwerk.
 - **Schreibt:** höchstens diese Sprache beim ersten Mal. Keine Workflow-Datei, kein Commit, kein Push, kein Deployment.

@@ -439,7 +439,7 @@
   },
   "findings": {
     "docs_skill_page_unknown": "{name}: no skill of the plugin has this name",
-    "docs_former_page": "docs/{language}/{page}: page of the former structure; remove it (nothing is converted)",
+    "docs_former_page": ".plugins/plugin-manager/docs/{language}/{page}: page of the former structure; remove it (nothing is converted)",
     "docs_page_missing": "{name}: missing page",
     "docs_placeholders": "{name}: unresolved template placeholders",
     "docs_fence_unclosed": "{name}: unclosed fenced block",
@@ -458,7 +458,7 @@
     "docs_next": "Run /plugin-manager:docs (in Codex: $plugin-manager:docs) to create the missing pages; write the texts yourself.",
     "docs_feature_missing": "{name}: Features lacks the entry ### :{skill}",
     "docs_feature_unknown": "{name}: Features names {title}, which is no skill of the plugin",
-    "docs_feature_link": "{name}: the feature :{skill} needs a link to docs/{language}/skills/{skill}.md",
+    "docs_feature_link": "{name}: the feature :{skill} needs a link to .plugins/plugin-manager/docs/{language}/skills/{skill}.md",
     "docs_feature_empty": "{name}: the feature :{skill} has no explanation",
     "docs_feature_long": "{name}: the explanation of :{skill} has {length} characters, at most {limit}",
     "docs_section_open": "{name}: \"{heading}\" is still to be written",

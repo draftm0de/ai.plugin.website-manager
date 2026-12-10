@@ -2,7 +2,7 @@
 
 [Deutsch](../../de/skills/edit.md) | **English**
 
-[Home](../../../README.en.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Concepts](../concepts.md) · [Development](../development.md) · [Shared files](../files.md)
+[Home](../../../../../README.en.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Concepts](../concepts.md) · [Development](../development.md) · [Shared files](../files.md)
 
 ## Description
 
@@ -56,4 +56,4 @@ Invented example, not a recorded run:
 - **Outside project and plugin:** the backup with the unchanged original under `<TMPDIR>/website-manager/`. It is removed only after complete success, otherwise it stays and is named.
 - **For the visual check:** [`preview`](preview.md) starts the server and adds its entry to `.claude/launch.json`; the assistant says so.
 - **Never:** the work list, rules, brand and check files, `package.json`, lockfile, manifest, schema copy, ownership record, install, commit.
-- **On first use:** your operator language in `.project/operator.json`.
+- **On first use:** your operator language in `.plugins/operator.json`.

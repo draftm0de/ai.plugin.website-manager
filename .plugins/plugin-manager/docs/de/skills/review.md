@@ -2,7 +2,7 @@
 
 **Deutsch** | [English](../../en/skills/review.md)
 
-[Start](../../../README.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Begriffe](../concepts.md) · [Entwicklung](../development.md) · [Gemeinsame Dateien](../files.md)
+[Start](../../../../../README.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Begriffe](../concepts.md) · [Entwicklung](../development.md) · [Gemeinsame Dateien](../files.md)
 
 ## Beschreibung
 
@@ -76,6 +76,6 @@ Erfundenes Beispiel, kein aufgezeichneter Lauf:
 - **Ändert deine Site nur bei der Umsetzung:** die eine Projektdatei des freigegebenen Vorschlags, oder von Hand genau im beschriebenen Umfang.
 - **Startet für die Browserprüfung:** die lokale Vorschau (wie [`preview`](preview.md)), dabei kann `.claude/launch.json` einen Eintrag bekommen.
 - **Nie:** Installation, Commit, Push, Änderung von Regeln, `package.json`, Lockfile oder Manifest.
-- **Beim ersten Mal:** deine Bedienersprache in `.project/operator.json`.
+- **Beim ersten Mal:** deine Bedienersprache in `.plugins/operator.json`.
 
 Geheimnisse in der Prüfausgabe werden musterbasiert geschwärzt; das erkennt nicht alles.

@@ -2,7 +2,7 @@
 
 [Deutsch](../../de/skills/review.md) | **English**
 
-[Home](../../../README.en.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Concepts](../concepts.md) · [Development](../development.md) · [Shared files](../files.md)
+[Home](../../../../../README.en.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Concepts](../concepts.md) · [Development](../development.md) · [Shared files](../files.md)
 
 ## Description
 
@@ -76,6 +76,6 @@ Invented example, not a recorded run:
 - **Changes your site only when implementing:** the one project file of the approved proposal, or by hand exactly within the described scope.
 - **Starts for the browser checks:** the local preview (like [`preview`](preview.md)); `.claude/launch.json` may get an entry.
 - **Never:** install, commit, push, changes to rules, `package.json`, lockfile or manifest.
-- **On first use:** your operator language in `.project/operator.json`.
+- **On first use:** your operator language in `.plugins/operator.json`.
 
 Secrets in the check output are redacted by pattern; this does not catch everything.

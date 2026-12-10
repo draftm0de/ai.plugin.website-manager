@@ -2,7 +2,7 @@
 
 **Deutsch** | [English](../../en/skills/preview.md)
 
-[Start](../../../README.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Begriffe](../concepts.md) · [Entwicklung](../development.md) · [Gemeinsame Dateien](../files.md)
+[Start](../../../../../README.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Begriffe](../concepts.md) · [Entwicklung](../development.md) · [Gemeinsame Dateien](../files.md)
 
 ## Beschreibung
 
@@ -62,4 +62,4 @@ Erfundenes Beispiel, kein aufgezeichneter Lauf:
 - **Außerhalb des Projekts:** Besitzprotokoll und Log des Servers unter `<TMPDIR>/website-manager/` (änderbar mit `WEBSITE_MANAGER_STATE_DIR`).
 - **Startet:** den Entwicklungsserver (`npm run dev`) und Anfragen an `127.0.0.1`.
 - **Nie:** Installation, Änderungen an der Site, Commit, Beenden fremder Prozesse.
-- **Beim ersten Mal:** deine Bedienersprache in `.project/operator.json`.
+- **Beim ersten Mal:** deine Bedienersprache in `.plugins/operator.json`.

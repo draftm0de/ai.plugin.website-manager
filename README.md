@@ -4,13 +4,13 @@
 
 <img src="assets/icon.png" alt="Website Manager" width="48">
 
-[Start](README.md) · [Installation](docs/de/installation.md) · [Skills](docs/de/skills.md) · [Begriffe](docs/de/concepts.md) · [Entwicklung](docs/de/development.md) · [Gemeinsame Dateien](docs/de/files.md)
+[Start](README.md) · [Installation](.plugins/plugin-manager/docs/de/installation.md) · [Skills](.plugins/plugin-manager/docs/de/skills.md) · [Begriffe](.plugins/plugin-manager/docs/de/concepts.md) · [Entwicklung](.plugins/plugin-manager/docs/de/development.md) · [Gemeinsame Dateien](.plugins/plugin-manager/docs/de/files.md)
 
 Mit **Website Manager** legst du statische Astro-Websites an, siehst sie lokal an, prüfst sie auf Auffindbarkeit (SEO) und Barrierefreiheit und gestaltest ihre Startseite. Du sagst im Chat, was du willst; Kenntnisse in Astro brauchst du nicht. Das Plugin ist für Claude und Codex gedacht.
 
 **Veröffentlichen ist nicht verfügbar** (`publish` ist ein Platzhalter). Das Plugin steht im Marketplace `draftmode-ai-plugins`; die Installation von dort ist noch nicht geprüft. Hostabnahme in Claude und Codex, Modellverhalten und tatsächliche Sichtprüfungen stehen aus (NOT RUN). Echte npm-Läufe sind nur an einer erfundenen Site belegt (Node v26.12.1, npm 11.20.0, macOS arm64); weitere Versionen und Plattformen sowie die Node-Untergrenze 22.23.4 von `review` sind offen. Ein Nachweis für Claude gilt nie für Codex und umgekehrt. Es gibt keine echten Screenshots; die Beispiele in dieser Doku sind erfunden.
 
-Lizenz: MIT ([Lizenz](docs/license.md)). Änderungen: [CHANGELOG](CHANGELOG.md).
+Lizenz: MIT ([Lizenz](.plugins/plugin-manager/docs/license.md)). Änderungen: [CHANGELOG](CHANGELOG.md).
 
 ## ⚡ Schnellstart
 
@@ -22,11 +22,11 @@ Lizenz: MIT ([Lizenz](docs/license.md)). Änderungen: [CHANGELOG](CHANGELOG.md).
 - Für die Vorschau zusätzlich `ps` und `lsof` (unter Windows nicht vorhanden).
 - Einen lokalen Ordner als **Websiteprojekt**. Git ist nicht nötig.
 
-Kein Skill installiert Werkzeuge. Alles Weitere steht in den [Voraussetzungen](docs/prerequisites.md) und in der [Architektur](docs/architecture.md).
+Kein Skill installiert Werkzeuge. Alles Weitere steht in den [Voraussetzungen](.plugins/plugin-manager/docs/prerequisites.md) und in der [Architektur](.plugins/plugin-manager/docs/architecture.md).
 
 ### Erste Schritte
 
-1. Installiere das Plugin über den Marketplace: [Installation](docs/de/installation.md). Danach öffne eine neue Unterhaltung. Wird es nicht angeboten, prüfe den Zugriff auf das Repository, synchronisiere den Marketplace und starte die App neu.
+1. Installiere das Plugin über den Marketplace: [Installation](.plugins/plugin-manager/docs/de/installation.md). Danach öffne eine neue Unterhaltung. Wird es nicht angeboten, prüfe den Zugriff auf das Repository, synchronisiere den Marketplace und starte die App neu.
 2. Öffne den Ordner deines Websiteprojekts.
 3. Rufe den geführten Einstieg auf: `/website-manager:start` (Codex: `$website-manager:start`) und sage zum Beispiel „Erstelle eine Website für demo.example“. Beim ersten Mal fragt dich der Assistent nach der Sprache, in der er mit dir sprechen soll.
 4. Er führt dich über Einrichtung, Briefing und Entwürfe zur Startseite. Installiere die Pakete selbst (`npm install` im Site-Ordner) oder bestätige es, wenn er danach fragt.
@@ -51,52 +51,52 @@ Willst du zuerst nur sehen, was passieren würde: „Zeig mir, was das Anlegen v
 
 Geführter Einstieg: sagt, wo deine Website steht, und führt dich zum nächsten Schritt bis zur umgesetzten Website.
 
-📖 [:start – Mehr dazu](docs/de/skills/start.md)
+📖 [:start – Mehr dazu](.plugins/plugin-manager/docs/de/skills/start.md)
 
 ### :setup
 
 Legt eine statische Astro-Site an oder übernimmt einen Ordner, zeigt Änderungen vorab und prüft Build und Check.
 
-📖 [:setup – Mehr dazu](docs/de/skills/setup.md)
+📖 [:setup – Mehr dazu](.plugins/plugin-manager/docs/de/skills/setup.md)
 
 ### :brief
 
 Klärt mit dir Zweck, Zielgruppe, Angebot, Ton und Farben, bevor etwas gestaltet wird.
 
-📖 [:brief – Mehr dazu](docs/de/skills/brief.md)
+📖 [:brief – Mehr dazu](.plugins/plugin-manager/docs/de/skills/brief.md)
 
 ### :design
 
 Zeigt drei Richtungen zur Auswahl, arbeitet eine zum Entwurf der Startseite aus, verbessert ihn mit deinem Feedback und hält deine Freigabe fest.
 
-📖 [:design – Mehr dazu](docs/de/skills/design.md)
+📖 [:design – Mehr dazu](.plugins/plugin-manager/docs/de/skills/design.md)
 
 ### :implement
 
 Überträgt das freigegebene Design auf deine Website und übernimmt vorhandene Inhalte.
 
-📖 [:implement – Mehr dazu](docs/de/skills/implement.md)
+📖 [:implement – Mehr dazu](.plugins/plugin-manager/docs/de/skills/implement.md)
 
 ### :preview
 
 Zeigt deine Site lokal: Server starten, abfragen, beenden und die gelieferte Seite prüfen.
 
-📖 [:preview – Mehr dazu](docs/de/skills/preview.md)
+📖 [:preview – Mehr dazu](.plugins/plugin-manager/docs/de/skills/preview.md)
 
 ### :review
 
 Prüft Auffindbarkeit in Suchmaschinen, Barrierefreiheit, Texte, fehlende Angaben und fremde Anbieter und setzt nur um, was du freigibst.
 
-📖 [:review – Mehr dazu](docs/de/skills/review.md)
+📖 [:review – Mehr dazu](.plugins/plugin-manager/docs/de/skills/review.md)
 
 ### :edit
 
 Ändert Texte und Bilder der gebauten Seiten, mit Sicherung, Build und Prüfung.
 
-📖 [:edit – Mehr dazu](docs/de/skills/edit.md)
+📖 [:edit – Mehr dazu](.plugins/plugin-manager/docs/de/skills/edit.md)
 
 ### :publish
 
 Platzhalter: sagt ehrlich, dass Veröffentlichen nicht verfügbar ist.
 
-📖 [:publish – Mehr dazu](docs/de/skills/publish.md)
+📖 [:publish – Mehr dazu](.plugins/plugin-manager/docs/de/skills/publish.md)

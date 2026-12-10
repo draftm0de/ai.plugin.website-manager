@@ -31,7 +31,7 @@ getrennt berichten; fachliche Erfüllung braucht Source-Review und passende Test
 
 
 The cross-skill communication preference lives in the selected website project's
-`.project/operator.json`, separate from its website manifest. The shared
+`.plugins/operator.json`, separate from its website manifest. The shared
 `operator_language.py` owns only that versioned file; installed plugin files and
 website/content/documentation language settings are never changed by it.
 
@@ -48,7 +48,7 @@ optional `domain`); `site_common/consistency.py` checks it against the domain-de
 The plugin has nine skills; `_shared` has no `SKILL.md`.
 
 Der geführte Ablauf hat einen eigenen versionierten Zustand je Site unter `.project/sites/<site-id>/`; Entwürfe liegen
-unter `.drafts/<site-id>/designs/`, außerhalb von `sites/` und nicht in Git. Dort liegt auch die Arbeitsliste `optimize.json`. Die Bedienersprache steht in `.project/operator.json` des Websiteprojekts, getrennt von Manifest und Website-Sprache. Lokale Arbeit nutzt den gewählten Projektordner ohne Git; `site_common/project_files.py` wertet dessen Ignore-Regeln aus und sichert Quelldateien. Das Manifest ist Version 2 (`name` = Site-ID, optionale `domain`). Das Plugin hat neun Skills.
+unter `.drafts/<site-id>/designs/`, außerhalb von `sites/` und nicht in Git. Dort liegt auch die Arbeitsliste `optimize.json`. Die Bedienersprache steht in `.plugins/operator.json` des Websiteprojekts, getrennt von Manifest und Website-Sprache. Lokale Arbeit nutzt den gewählten Projektordner ohne Git; `site_common/project_files.py` wertet dessen Ignore-Regeln aus und sichert Quelldateien. Das Manifest ist Version 2 (`name` = Site-ID, optionale `domain`). Das Plugin hat neun Skills.
 
 ## Prerequisites / Voraussetzungen
 

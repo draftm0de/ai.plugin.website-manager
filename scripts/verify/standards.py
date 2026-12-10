@@ -13,10 +13,10 @@ from common import Problems, failure, kind_of, outcome, run_command, strict_json
 STANDARDS = {
     "plugin": (
         tuple(
-            "docs/standards/" + n + ".md"
+            ".plugins/plugin-manager/docs/standards/" + n + ".md"
             for n in ("coding", "messages", "testing", "skills", "documents")
         ),
-        "docs/standards",
+        ".plugins/plugin-manager/docs/standards",
         ("SCOPE.md", "CUSTOM.AGENTS.md"),
     ),
     "marketplace": (("SCOPE.md",), "SCOPE.md", ("CUSTOM.AGENTS.md",)),

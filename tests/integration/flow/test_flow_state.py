@@ -128,7 +128,7 @@ class BriefTests(unittest.TestCase):
 
     def test_operator_language_and_website_language_are_separate(self):
         flowstate.brief_save(self.root, SITE, f.brief(site_language=f.field("en")))
-        self.assertFalse((self.root / ".project/operator.json").exists())
+        self.assertFalse((self.root / ".plugins/operator.json").exists())
         self.assertEqual(
             json.loads((self.root / ".project/sites" / SITE / "brief.json").read_text())["fields"][
                 "site_language"

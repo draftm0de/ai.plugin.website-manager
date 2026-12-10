@@ -2,7 +2,7 @@
 
 **Deutsch** | [English](../../en/skills/start.md)
 
-[Start](../../../README.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Begriffe](../concepts.md) · [Entwicklung](../development.md) · [Gemeinsame Dateien](../files.md)
+[Start](../../../../../README.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Begriffe](../concepts.md) · [Entwicklung](../development.md) · [Gemeinsame Dateien](../files.md)
 
 ## Beschreibung
 
@@ -54,4 +54,4 @@ Erfundenes Beispiel, kein aufgezeichneter Lauf:
 
 - **Liest:** das Manifest `.project/specs/website.json`, die gewählte Site und den Ablaufstand unter `.project/sites/<site-id>/`. Die Statusabfrage selbst schreibt nichts.
 - **Schreibt:** den Ablaufstand unter `.project/sites/<site-id>/`. Alles andere schreibt der jeweils aufgerufene Skill.
-- **Beim ersten Mal:** die Sprache, in der er mit dir spricht, in `.project/operator.json`. Das ist nicht die Sprache der Website.
+- **Beim ersten Mal:** die Sprache, in der er mit dir spricht, in `.plugins/operator.json`. Das ist nicht die Sprache der Website.

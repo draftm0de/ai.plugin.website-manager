@@ -18,6 +18,9 @@ stored work list with the same findings and decisions. That one file was therefo
 With R42 the design revisions moved on purpose from `.project/sites/atelier-beispiel/design/` to
 `.drafts/atelier-beispiel/designs/`; the files are byte-identical.
 
+The operator language moved on purpose from `.project/operator.json` to `.plugins/operator.json`; the file is
+byte-identical. The old place is not read any more.
+
 ## How it was produced
 
 Only the plugin's own command lines, in an isolated temporary folder with its own `HOME`, `TMPDIR` and

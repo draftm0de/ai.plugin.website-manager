@@ -23,7 +23,7 @@ class OperatorLanguage(unittest.TestCase):
             second = Path(directory).resolve() / "second"
             second.mkdir()
             self.assertTrue(module.preference(first)["needs_choice"])
-            self.assertFalse((first / ".project").exists())
+            self.assertFalse((first / ".plugins").exists())
             plugin_before = {
                 str(p): p.read_bytes() for p in (ROOT / "skills").rglob("*") if p.is_file()
             }
@@ -57,7 +57,7 @@ class OperatorLanguage(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
             module.preference(root, "de")
-            path = root / ".project/operator.json"
+            path = root / ".plugins/operator.json"
             for invalid in (
                 "{",
                 "{}",
@@ -74,14 +74,14 @@ class OperatorLanguage(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
             module.preference(root, "de")
-            other = root / ".project/sites.json"
+            other = root / ".plugins/sites.json"
             other.write_text("fictional website data")
             with self.assertRaises(module.OperatorLanguageError) as raised:
                 module.preference(root, "../bad")
             self.assertEqual("LANGUAGE_TAG_INVALID", raised.exception.code)
             module.preference(root, "en")
             self.assertEqual("fictional website data", other.read_text())
-            preference = root / ".project/operator.json"
+            preference = root / ".plugins/operator.json"
             preference.unlink()
             preference.symlink_to(other)
             with self.assertRaises(module.OperatorLanguageError) as raised:

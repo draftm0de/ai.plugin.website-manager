@@ -2,7 +2,7 @@
 
 **Deutsch** | [English](../../en/skills/implement.md)
 
-[Start](../../../README.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Begriffe](../concepts.md) · [Entwicklung](../development.md) · [Gemeinsame Dateien](../files.md)
+[Start](../../../../../README.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Begriffe](../concepts.md) · [Entwicklung](../development.md) · [Gemeinsame Dateien](../files.md)
 
 ## Beschreibung
 
@@ -30,4 +30,4 @@ Erfundenes Beispiel, kein aufgezeichneter Lauf:
 
 - **Liest:** den freigegebenen Entwurf, den Seitenplan und deine vorhandenen Seiten.
 - **Schreibt:** Seiten, Vorlagen und Stile unter `sites/<site-id>/src/`, Bilder und Schriften unter `sites/<site-id>/public/design/`, Sicherungen unter `.drafts/<site-id>/backup/` und den Ablaufstand. Nie `package.json`, die Konfiguration oder die Regeln der Site.
-- **Beim ersten Mal:** deine Bedienersprache in `.project/operator.json`.
+- **Beim ersten Mal:** deine Bedienersprache in `.plugins/operator.json`.

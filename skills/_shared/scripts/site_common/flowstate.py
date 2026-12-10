@@ -14,7 +14,7 @@ Layout (all inside the selected website project, never in the installed plugin, 
 
 Drafts may be deleted at any time: a revision folder that is gone as a whole is not damage.
 
-Principles (docs/development/guided-flow.md):
+Principles (.plugins/plugin-manager/docs/development/guided-flow.md):
 * A file never proves a finished step. Every derived state is computed from the record AND the hashes of the real artifacts.
 * Nothing is deleted or overwritten automatically. A changed brief or a newer design revision marks dependent results *stale*;
   variants, approvals and implementation records stay.

@@ -2,7 +2,7 @@
 
 [Deutsch](../../de/skills/preview.md) | **English**
 
-[Home](../../../README.en.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Concepts](../concepts.md) · [Development](../development.md) · [Shared files](../files.md)
+[Home](../../../../../README.en.md) · [Installation](../installation.md) · [Skills](../skills.md) · [Concepts](../concepts.md) · [Development](../development.md) · [Shared files](../files.md)
 
 ## Description
 
@@ -62,4 +62,4 @@ Invented example, not a recorded run:
 - **Outside the project:** ownership record and log of the server under `<TMPDIR>/website-manager/` (can be changed with `WEBSITE_MANAGER_STATE_DIR`).
 - **Starts:** the development server (`npm run dev`) and requests to `127.0.0.1`.
 - **Never:** install, changes to the site, commit, stopping other processes.
-- **On first use:** your operator language in `.project/operator.json`.
+- **On first use:** your operator language in `.plugins/operator.json`.
