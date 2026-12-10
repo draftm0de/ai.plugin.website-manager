@@ -1,0 +1,51 @@
+{
+  "layout": {
+    "failed": "Die Aktion {action} konnte nicht abgeschlossen werden, weil {cause}. {changed}",
+    "stopped": "Die Aktion {action} wurde abgebrochen, weil {cause}. {changed}",
+    "then": "Rufe danach /{plugin}:{skill} (in Codex: ${plugin}:{skill}) erneut auf.",
+    "nothing": "Es wurde nichts geändert.",
+    "unsure": "Ob etwas geändert wurde, ist nicht bekannt."
+  },
+  "failures": {
+    "ARGS_INVALID": {
+      "cause": "der Aufruf unvollständig ist oder eine unbekannte Option enthält",
+      "fix": "Bitte wiederhole den Aufruf, wie es im Skill beschrieben ist"
+    },
+    "UNKNOWN": {
+      "cause": "die Ursache nicht bekannt ist (ein unerwarteter Fehler)",
+      "fix": "Bitte öffne eine neue Sitzung; bleibt der Fehler, melde ihn beim Anbieter des Plugins"
+    },
+    "ENSURE_SKILL_MISSING": {
+      "cause": "es den Skill unter {path} nicht gibt",
+      "fix": "Bitte rufe einen Skill auf, den das Plugin hat"
+    },
+    "ENSURE_TARGET_MISSING": {
+      "cause": "es den Ordner {path} nicht gibt",
+      "fix": "Bitte wähle den Ordner deines Repositorys"
+    },
+    "ENSURE_OWN_INSTALLATION": {
+      "cause": "{path} zur Installation des laufenden Plugins gehört",
+      "fix": "Bitte wähle den Ordner deines eigenen Repositorys"
+    },
+    "ENSURE_LINK": {
+      "cause": "{path} eine Verknüpfung ist oder über eine führt",
+      "fix": "Bitte ersetze die Verknüpfung durch eine echte Datei oder einen echten Ordner"
+    },
+    "ENSURE_NOT_A_FILE": {
+      "cause": "an der Stelle {path} etwas anderes liegt, als dort gebraucht wird",
+      "fix": "Bitte verschiebe es oder benenne es um"
+    },
+    "ENSURE_MARKERS": {
+      "cause": "die Markierungen des Abschnitts in {path} unvollständig oder doppelt sind",
+      "fix": "Bitte sorge dafür, dass dort genau eine Anfangs- und danach eine Endmarkierung steht, oder entferne beide"
+    },
+    "ENSURE_CONFLICT": {
+      "cause": "zwei Vorlagen des Plugins dieselbe Datei beschreiben, eine davon ist {path}",
+      "fix": "Bitte aktualisiere das Plugin oder melde den Fehler dort"
+    },
+    "ENSURE_WRITE_FAILED": {
+      "cause": "{path} nicht geschrieben werden konnte",
+      "fix": "Bitte prüfe die Schreibrechte und den freien Speicherplatz"
+    }
+  }
+}

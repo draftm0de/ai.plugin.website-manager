@@ -1,0 +1,51 @@
+{
+  "layout": {
+    "failed": "The {action} action could not be completed, because {cause}. {changed}",
+    "stopped": "The {action} action was stopped, because {cause}. {changed}",
+    "then": "Then call /{plugin}:{skill} (in Codex: ${plugin}:{skill}) again.",
+    "nothing": "Nothing was changed.",
+    "unsure": "Whether anything was changed is not known."
+  },
+  "failures": {
+    "ARGS_INVALID": {
+      "cause": "the call is incomplete or contains an unknown option",
+      "fix": "Please repeat the call as the skill describes it"
+    },
+    "UNKNOWN": {
+      "cause": "the cause is not known (an unexpected error)",
+      "fix": "Please open a new session; if the error stays, report it to the publisher of the plugin"
+    },
+    "ENSURE_SKILL_MISSING": {
+      "cause": "there is no skill at {path}",
+      "fix": "Please call a skill the plugin has"
+    },
+    "ENSURE_TARGET_MISSING": {
+      "cause": "the folder {path} does not exist",
+      "fix": "Please choose the folder of your repository"
+    },
+    "ENSURE_OWN_INSTALLATION": {
+      "cause": "{path} belongs to the installation of the running plugin",
+      "fix": "Please choose the folder of your own repository"
+    },
+    "ENSURE_LINK": {
+      "cause": "{path} is a link or leads through one",
+      "fix": "Please replace the link with a real file or folder"
+    },
+    "ENSURE_NOT_A_FILE": {
+      "cause": "something else lies at {path} than is needed there",
+      "fix": "Please move or rename it"
+    },
+    "ENSURE_MARKERS": {
+      "cause": "the markers of the section in {path} are incomplete or doubled",
+      "fix": "Please make sure it holds exactly one start marker followed by one end marker, or remove both"
+    },
+    "ENSURE_CONFLICT": {
+      "cause": "two templates of the plugin describe the same file, one of them is {path}",
+      "fix": "Please update the plugin or report the error there"
+    },
+    "ENSURE_WRITE_FAILED": {
+      "cause": "{path} could not be written",
+      "fix": "Please check the write permission and the free space"
+    }
+  }
+}

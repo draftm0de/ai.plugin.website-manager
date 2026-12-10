@@ -53,3 +53,10 @@ Imports for Claude Code (other hosts read the files named above as text):
 @.plugins/plugin-manager/docs/standards/testing.md
 @.plugins/plugin-manager/docs/standards/skills.md
 @.plugins/plugin-manager/docs/standards/documents.md
+
+<!-- plugin:plugin-manager -->
+## Plugin Manager
+
+- Add a skill to this plugin or change its description: `/plugin-manager:skill` (Codex: `$plugin-manager:skill`).
+- Bring the files the Plugin Manager needs up to date: `/plugin-manager:setup` (Codex: `$plugin-manager:setup`).
+<!-- /plugin:plugin-manager -->

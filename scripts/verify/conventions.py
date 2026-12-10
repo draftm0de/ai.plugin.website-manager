@@ -24,7 +24,11 @@ MESSAGES = "skills/_shared/messages"
 
 
 # The texts that come with ensure (from the plugin manager), then base/ (managed) and plugin/ (own).
-TEXT_FOLDERS = ("skills/_shared/ensure/texts", MESSAGES + "/base", MESSAGES + "/plugin")
+TEXT_FOLDERS = (
+    "skills/_plugins/plugin-manager/ensure/texts",
+    MESSAGES + "/base",
+    MESSAGES + "/plugin",
+)
 
 
 LANGUAGES = ("de", "en")
