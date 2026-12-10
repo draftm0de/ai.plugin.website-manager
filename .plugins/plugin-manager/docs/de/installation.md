@@ -92,4 +92,4 @@ In den Desktop-Apps entfernst du das Plugin in den Plugin-Einstellungen.
 
 <hr>
 
-Diese Seite wird automatisch über `/plugin-manager:docs` erstellt. Ändere sie nicht von Hand.
+Diese Seite wird automatisch über `/plugin-manager:docs` (in Codex: `$plugin-manager:docs`) erstellt. Ändere sie nicht von Hand.

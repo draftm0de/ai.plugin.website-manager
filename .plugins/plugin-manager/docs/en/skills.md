@@ -24,7 +24,7 @@ Works out the content direction of a website with you before anything is designe
 
 `/website-manager:design` · Codex: `$website-manager:design`
 
-Develops the design of your start page from the confirmed brief: first three directions to choose from, then one worked out and improved with your feedback until you approve it. Your website does not change.
+Develops the design of your start page from the confirmed brief: first three directions to choose from, then one of them worked out and improved with your feedback until you approve it. Your website does not change.
 
 📖 [/website-manager:design – More](skills/design.md)
 
@@ -32,7 +32,7 @@ Develops the design of your start page from the confirmed brief: first three dir
 
 `/website-manager:edit` · Codex: `$website-manager:edit`
 
-Changes texts, sections and pictures on the start page and the built pages. New pages, blog, new sites and publishing are not available.
+Changes texts, sections and pictures on a concrete order: on the start page (`src/pages/index.astro`) and on all pages [`implement`](skills/implement.md) built, also for example “a new hero picture”. New pages, layout changes, blog, new sites and publishing are not available.
 
 📖 [/website-manager:edit – More](skills/edit.md)
 
@@ -40,7 +40,7 @@ Changes texts, sections and pictures on the start page and the built pages. New 
 
 `/website-manager:implement` · Codex: `$website-manager:implement`
 
-Transfers an approved design with all pages to your real website and carries over existing content. Nothing is published.
+Transfers an approved design to your real website, with all pages of the page plan. What is already on your website is carried over. Nothing is published.
 
 📖 [/website-manager:implement – More](skills/implement.md)
 
@@ -80,10 +80,10 @@ Creates the folder of a static Astro website or adopts an existing one and check
 
 `/website-manager:start` · Codex: `$website-manager:start`
 
-The guided entry: it tells you where your website project stands and leads you to the next step. This gets you from “I need a website” to an implemented start page without knowing the single skills. Publishing is not available.
+The guided entry: it tells you where your website project stands and leads you to the next step. This gets you from “I need a website” to an implemented website without knowing the single skills. Publishing is not available.
 
 📖 [/website-manager:start – More](skills/start.md)
 
 <hr>
 
-This page is created automatically by `/plugin-manager:docs`. Do not edit it by hand.
+This page is created automatically by `/plugin-manager:docs` (in Codex: `$plugin-manager:docs`). Do not edit it by hand.

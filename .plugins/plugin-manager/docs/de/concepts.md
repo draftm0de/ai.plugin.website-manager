@@ -53,4 +53,4 @@ Du installierst das Plugin einmal und hast beide Skills. Der Skill „Interviewt
 
 <hr>
 
-Diese Seite wird automatisch über `/plugin-manager:docs` erstellt. Ändere sie nicht von Hand.
+Diese Seite wird automatisch über `/plugin-manager:docs` (in Codex: `$plugin-manager:docs`) erstellt. Ändere sie nicht von Hand.

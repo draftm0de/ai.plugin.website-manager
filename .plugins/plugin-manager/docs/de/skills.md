@@ -24,7 +24,7 @@ Erarbeitet mit dir die inhaltliche Richtung einer Website, bevor etwas gestaltet
 
 `/website-manager:design` · Codex: `$website-manager:design`
 
-Entwickelt aus dem bestätigten Briefing den Entwurf deiner Startseite: zuerst drei Richtungen zur Auswahl, dann eine ausgearbeitet und mit deinem Feedback verbessert, bis du sie freigibst. Deine Website ändert sich dabei nicht.
+Entwickelt aus dem bestätigten Briefing den Entwurf deiner Startseite: zuerst drei Richtungen zur Auswahl, dann eine davon ausgearbeitet und mit deinem Feedback verbessert, bis du sie freigibst. Deine Website ändert sich dabei nicht.
 
 📖 [/website-manager:design – Mehr dazu](skills/design.md)
 
@@ -32,7 +32,7 @@ Entwickelt aus dem bestätigten Briefing den Entwurf deiner Startseite: zuerst d
 
 `/website-manager:edit` · Codex: `$website-manager:edit`
 
-Ändert Texte, Abschnitte und Bilder auf der Startseite und den gebauten Seiten. Neue Seiten, Blog, neue Sites und Veröffentlichung sind nicht verfügbar.
+Ändert Texte, Abschnitte und Bilder auf einen konkreten Auftrag: auf der Startseite (`src/pages/index.astro`) und auf allen Seiten, die [`implement`](skills/implement.md) gebaut hat, auch etwa „ein neues Hero-Bild“. Neue Seiten, Layoutänderungen, Blog, neue Sites und Veröffentlichung sind nicht verfügbar.
 
 📖 [/website-manager:edit – Mehr dazu](skills/edit.md)
 
@@ -40,7 +40,7 @@ Entwickelt aus dem bestätigten Briefing den Entwurf deiner Startseite: zuerst d
 
 `/website-manager:implement` · Codex: `$website-manager:implement`
 
-Überträgt ein freigegebenes Design mit allen Seiten auf deine echte Website und übernimmt dabei vorhandene Inhalte. Veröffentlicht wird nichts.
+Überträgt ein freigegebenes Design auf deine echte Website, mit allen Seiten aus dem Seitenplan. Was schon auf deiner Website steht, wird übernommen. Veröffentlicht wird nichts.
 
 📖 [/website-manager:implement – Mehr dazu](skills/implement.md)
 
@@ -80,10 +80,10 @@ Legt den Ordner einer statischen Astro-Website an oder übernimmt einen vorhande
 
 `/website-manager:start` · Codex: `$website-manager:start`
 
-Der geführte Einstieg: Er sagt dir, wo dein Websiteprojekt steht, und führt dich zum nächsten Schritt. So kommst du von „Ich brauche eine Website“ bis zur umgesetzten Startseite, ohne die einzelnen Skills zu kennen. Veröffentlichen ist nicht verfügbar.
+Der geführte Einstieg: Er sagt dir, wo dein Websiteprojekt steht, und führt dich zum nächsten Schritt. So kommst du von „Ich brauche eine Website“ bis zur umgesetzten Website, ohne die einzelnen Skills zu kennen. Veröffentlichen ist nicht verfügbar.
 
 📖 [/website-manager:start – Mehr dazu](skills/start.md)
 
 <hr>
 
-Diese Seite wird automatisch über `/plugin-manager:docs` erstellt. Ändere sie nicht von Hand.
+Diese Seite wird automatisch über `/plugin-manager:docs` (in Codex: `$plugin-manager:docs`) erstellt. Ändere sie nicht von Hand.

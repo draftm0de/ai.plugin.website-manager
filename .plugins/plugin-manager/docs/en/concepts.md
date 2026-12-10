@@ -53,4 +53,4 @@ You install the plugin once and have both skills. The skill "Interview training"
 
 <hr>
 
-This page is created automatically by `/plugin-manager:docs`. Do not edit it by hand.
+This page is created automatically by `/plugin-manager:docs` (in Codex: `$plugin-manager:docs`). Do not edit it by hand.
