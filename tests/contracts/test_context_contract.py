@@ -23,10 +23,11 @@ ALLOWED = (
 
 
 def runtime():
+    """The own runtime. What lies below skills/_plugins comes from another plugin and is tested there."""
     return [
         p
         for p in (ROOT / "skills").rglob("*.py")
-        if p.name not in MANAGED and "templates" not in p.parts
+        if p.name not in MANAGED and not {"templates", "_plugins"} & set(p.parts)
     ]
 
 
