@@ -23,6 +23,10 @@ TEST_FOLDERS = {"unit", "integration", "contracts", "behavior", "native", "fixtu
 MESSAGES = "skills/_shared/messages"
 
 
+# The texts that come with ensure (from the plugin manager), then base/ (managed) and plugin/ (own).
+TEXT_FOLDERS = ("skills/_shared/ensure/texts", MESSAGES + "/base", MESSAGES + "/plugin")
+
+
 LANGUAGES = ("de", "en")
 
 
@@ -59,15 +63,15 @@ def free_text_raises(root, texts):
 
 
 def wording(root, problems):
-    """The failure codes with a wording in every language, read from base/ (managed) and plugin/ (own)."""
+    """The failure codes with a wording in every language, read from every folder of TEXT_FOLDERS that exists."""
     found = {language: {} for language in LANGUAGES}
-    for part in ("base", "plugin"):
-        folder = root / MESSAGES / part
+    for part in TEXT_FOLDERS:
+        folder = root / part
         if not folder.is_dir():
             continue
         entries = {}
         for language in LANGUAGES:
-            relative = MESSAGES + "/" + part + "/" + language + ".json"
+            relative = part + "/" + language + ".json"
             try:
                 data = json.loads((root / relative).read_text(encoding="utf-8"))
                 failures = data.get("failures", {})
@@ -84,7 +88,7 @@ def wording(root, problems):
             except (OSError, ValueError, KeyError, TypeError, AttributeError):
                 problems.append(failure("MESSAGE_TEXTS_UNREADABLE", path=str(root / relative)))
                 continue
-            if part == "plugin" and "layout" in data:
+            if part == MESSAGES + "/plugin" and "layout" in data:
                 problems.append(failure("MESSAGE_LAYOUT_OWN", path=str(root / relative)))
             found[language].update(entries[language])
         if len(entries) == len(LANGUAGES):
@@ -95,7 +99,7 @@ def wording(root, problems):
                         failure(
                             "FAILURE_CODE_LANGUAGE",
                             failure_code=code,
-                            folder=str(root / MESSAGES / part),
+                            folder=str(folder),
                         )
                     )
                 elif first[code] != second[code]:
@@ -103,7 +107,7 @@ def wording(root, problems):
                         failure(
                             "FAILURE_CODE_PLACEHOLDERS",
                             failure_code=code,
-                            folder=str(root / MESSAGES / part),
+                            folder=str(folder),
                         )
                     )
     return set.intersection(*(set(entries) for entries in found.values()))

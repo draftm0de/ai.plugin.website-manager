@@ -101,8 +101,18 @@ def raise_sites(function):
     return found
 
 
+def development_codes():
+    """Codes only the development checks under scripts/ use. Their reader develops the plugin, so technical words are fine."""
+    source = "".join(
+        p.read_text(encoding="utf-8") for p in sorted((ROOT / "scripts").rglob("*.py"))
+    )
+    quoted = {code for code in OWN if re.search(rf"""["']{code}["']""", source)}
+    return quoted - {code for _, _, code, _ in raise_sites("Failure")}
+
+
 class CatalogueTests(unittest.TestCase):
     def test_every_entry_has_the_layout_in_both_languages_without_technical_words(self):
+        development = development_codes()
         for code, entry in OWN.items():
             for language in messages_base.LANGUAGES:
                 facts = {name: "x" for name in needed(entry)}
@@ -135,7 +145,8 @@ class CatalogueTests(unittest.TestCase):
                 for key in ("cause", "fix"):
                     wording = entry[key][language]
                     plain = re.sub(r"\{\w+\}|\S*\.(json|gitignore)\S*|/\S+", " ", wording)
-                    self.assertIsNone(TECHNICAL.search(plain), (code, language, wording))
+                    if code not in development:
+                        self.assertIsNone(TECHNICAL.search(plain), (code, language, wording))
                     self.assertFalse(wording.endswith("."), (code, language, wording))
                 if language == "de":
                     self.assertNotRegex(
@@ -184,6 +195,7 @@ class CatalogueTests(unittest.TestCase):
 
     def test_no_entry_is_unused(self):
         used = {code for _, _, code, _ in raise_sites("Failure") + raise_sites("Ask")}
+        used |= development_codes()
         self.assertEqual(sorted((set(OWN) | set(QUESTIONS)) - used), [])
 
     def test_causes_name_no_setting_option_or_decision_word(self):

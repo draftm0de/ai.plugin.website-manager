@@ -2,7 +2,6 @@
 """Build the hash files of sync templates (R16): skills/<skill>/manifests/<kind>.sync.json from templates/<kind>/sync/,
 keeping the `removed` entries. A plugin without such templates has nothing to build. Managed by the plugin manager: do not edit."""
 
-import json
 import os
 import stat
 import sys
@@ -93,13 +92,8 @@ def add_arguments(parser):
 
 
 def notice(texts, language, name, **facts):
-    """A sentence of the section `notices` of the managed base texts, in the language of the call."""
-    from messages_base import pick_language
-
-    data = json.loads(
-        (texts.folder / "base" / (pick_language(language) + ".json")).read_text(encoding="utf-8")
-    )
-    return data["notices"][name].format(**facts)
+    """A sentence of the section `notices` of the plugin's own texts, in the language of the call."""
+    return texts.section("notices", language)[name].format(**facts)
 
 
 def operate(args, language, out):
