@@ -3,6 +3,10 @@
   "name": "website-manager",
   "description": "Create, manage and maintain websites: guided setup of new or existing sites, brief and start page design, local preview, SEO and accessibility audits with a work list, implementing an approved design, editing of the start page. Publishing is not available yet.",
   "extensions": {
+    "io.draftmode.marketplace": {
+      "name": "draftmode-ai-plugins",
+      "url": "https://github.com/draftm0de/ai.plugins"
+    },
     "io.draftmode.distribution": {
       "skillRoot": "skills",
       "catalogs": false

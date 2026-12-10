@@ -32,7 +32,7 @@
     ]
   },
   "local_configuration": {
-    "plugin": ".project/plugins/plugin-manager/local.json",
+    "plugin": ".plugins/plugin-manager/local.json",
     "marketplace": ".local/marketplace.json"
   }
 }

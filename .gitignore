@@ -8,4 +8,4 @@ __pycache__/
 .venv/
 node_modules/
 .local/
-/.project/plugins/*/local.json
+/.plugins/*/local.json
